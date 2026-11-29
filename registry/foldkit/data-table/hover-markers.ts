@@ -1,3 +1,4 @@
+import * as dt from '../../shared/data-table/classes';
 import type { Column, Row } from '@tanstack/table-core';
 import type { HtmlBuilder } from 'foldkit/html';
 import type { HoverMarker } from '../table';
@@ -19,12 +20,13 @@ export function hoverMarkers<T>(
   return rows.map((row, index) => ({
     index,
     content: h.div(
-      [h.Class('ff-data-table-markers')],
+      [h.DataAttribute('slot', 'data-table-markers'), h.Class('pointer-coarse:hidden')],
       [
         reorder
           ? h.span(
               [
-                h.Class('ff-data-table-marker ff-data-table-marker-grip'),
+                h.DataAttribute('slot', 'data-table-marker-grip'),
+                h.Class(dt.marker + ' ' + dt.markerGrip),
                 h.DataAttribute('shown', String(row.depth === 0)),
               ],
               [icon('grip-vertical', props.icons, h)],
@@ -33,14 +35,20 @@ export function hoverMarkers<T>(
         boxLeft >= 0
           ? h.span(
               [
-                h.Class('ff-data-table-marker ff-data-table-marker-check'),
+                h.DataAttribute('slot', 'data-table-marker-check'),
+                h.Class(dt.marker),
                 h.Style({ left: `${boxLeft}px` }),
                 h.DataAttribute(
                   'shown',
                   String(row.getCanSelect() && !row.getIsSelected() && !row.getIsSomeSelected()),
                 ),
               ],
-              [h.span([h.Class('ff-data-table-marker-box')], [])],
+              [
+                h.span(
+                  [h.DataAttribute('slot', 'data-table-marker-box'), h.Class(dt.markerBox)],
+                  [],
+                ),
+              ],
             )
           : null,
       ],

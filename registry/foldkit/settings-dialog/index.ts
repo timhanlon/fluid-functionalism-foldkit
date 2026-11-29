@@ -11,7 +11,7 @@ import * as Switch from '../switch';
 import * as Button from '../button';
 import * as ScrollArea from '../scroll-area';
 import { icon, type IconName } from '../icons';
-import '../../shared/settings-dialog/styles.css';
+import * as styles from '../../shared/settings-dialog/classes';
 
 import { Section, sections } from '../../shared/settings-dialog/sections';
 export { sections };
@@ -33,27 +33,37 @@ export const Message = defineMessageUnion({
   Toggled: { key: Schema.String, checked: Schema.Boolean },
 });
 export type Message = typeof Message.Type;
+export interface InitConfig {
+  readonly id: string;
+  readonly defaultSection?: Section;
+  readonly defaultOpen?: boolean;
+}
+const dialogConfig = (id: string) => ({
+  id,
+  focusSelector: '[data-sidebar="menu-button"][aria-current="page"]',
+});
 export const init = ({
   id,
   defaultSection = 'general',
-}: {
-  readonly id: string;
-  readonly defaultSection?: Section;
-}): Model => ({
+}: Omit<InitConfig, 'defaultOpen'>): Model => ({
   // Focus the selected navigation row, as upstream does. The scrollable
   // sidebar viewport otherwise receives initial focus and paints a rectangular
   // ring clipped by the dialog's rounded corners. On mobile the hidden row
   // is skipped by Dialog's focusability check, falling back to the picker.
-  dialog: Dialog.init({
-    id,
-    focusSelector: '[data-sidebar="menu-button"][aria-current="page"]',
-  }),
+  dialog: Dialog.init(dialogConfig(id)),
   sidebar: Sidebar.init({ id: `${id}-sidebar`, width: '13rem' }),
   section: defaultSection,
   selects: {},
   values: {},
   toggles: {},
 });
+export const boot = ({
+  defaultOpen = false,
+  ...config
+}: InitConfig): Update.Return<Model, Message> =>
+  defaultOpen
+    ? update(init(config), Message.Dialog({ message: Dialog.Message.RequestedOpen() }))
+    : { model: init(config) };
 const resetFields = (model: Model): Model => ({
   ...model,
   values: {},
@@ -158,13 +168,13 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     rows.map(([value, label]) => ({ value, label }));
   const row = (label: string, description: string, control: Html) =>
     h.div(
-      [h.Class('ff-settings-row')],
+      [h.Class(styles.row)],
       [
         h.div(
-          [h.Class('ff-settings-row-copy')],
-          [h.span([], [label]), h.span([h.Class('ff-settings-caption')], [description])],
+          [h.Class(styles.rowCopy)],
+          [h.span([], [label]), h.span([h.Class(styles.caption)], [description])],
         ),
-        h.div([h.Class('ff-settings-control')], [control]),
+        h.div([h.Class(styles.control)], [control]),
       ],
     );
   const toggle = (key: string, label: string, description: string, initial: boolean) =>
@@ -179,7 +189,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
           size,
           checked: model.toggles[key] ?? initial,
           onToggle: (checked) => Message.Toggled({ key, checked }),
-          className: 'ff-settings-switch',
+          className: styles.switchLabel,
         },
         h,
       ),
@@ -280,13 +290,13 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               ),
             ),
           ),
-          h.div([h.Class('ff-settings-invite')], [button('Invite people')]),
+          h.div([h.Class(styles.invite)], [button('Invite people')]),
         ],
       );
       break;
     default:
       content = h.div(
-        [h.Class('ff-settings-general')],
+        [h.Class(styles.general)],
         [
           InputGroup.view(
             {
@@ -364,21 +374,21 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       size,
       radius,
       icons: props.icons,
-      className: 'ff-settings-dialog',
+      className: styles.dialog,
       renderContent: () =>
         Sidebar.provider(
           model.sidebar,
-          { shortcut: null, mobileBreakpoint: 640, className: 'ff-settings-shell' },
+          { shortcut: null, mobileBreakpoint: 640, className: styles.shell },
           [
             ...Sidebar.sidebar(
               model.sidebar,
               {
                 collapsible: 'none',
                 height: 'h-full',
-                className: 'ff-settings-sidebar hidden sm:flex',
+                className: styles.sidebar,
               },
               [
-                h.div([h.Class('ff-settings-sidebar-heading')], [h.h2([], ['Settings'])]),
+                h.div([h.Class(styles.sidebarHeading)], [h.h2([], ['Settings'])]),
                 Sidebar.content(
                   model.sidebar,
                   [
@@ -407,28 +417,28 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               kit,
             ),
             h.div(
-              [h.Class('ff-settings-main')],
+              [h.Class(styles.main)],
               [
                 h.div(
-                  [h.Class('ff-settings-panel-heading')],
+                  [h.Class(styles.panelHeading)],
                   [
                     h.div(
-                      [h.Class('ff-settings-mobile')],
+                      [h.Class(styles.mobile)],
                       [
                         h.h2([], ['Settings']),
                         picker('section', 'Section', model.section, choices),
                       ],
                     ),
-                    h.h3([h.Class('ff-settings-desktop')], [current.label]),
-                    h.p([h.Class('ff-settings-desktop')], [current.description]),
+                    h.h3([h.Class(styles.desktopTitle)], [current.label]),
+                    h.p([h.Class(styles.desktopDescription)], [current.description]),
                   ],
                 ),
                 ScrollArea.view(
                   {
                     label: `${current.label} settings`,
-                    className: 'ff-settings-scroll',
+                    className: styles.scroll,
                     radius,
-                    children: [h.div([h.Class('ff-settings-panel')], [content])],
+                    children: [h.div([h.Class(styles.panel)], [content])],
                   },
                   h,
                 ),

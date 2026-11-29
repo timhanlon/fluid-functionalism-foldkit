@@ -1,3 +1,4 @@
+import { ghost as ghostClasses } from '../../shared/data-table/classes';
 // The Effect UI DataTable's drag ghosts, as the Foldkit drag.ts draws them:
 // a copy of the dragged header or rows that follows the pointer, with the
 // drop line, while a pointer drag is under way.
@@ -58,7 +59,8 @@ export function Ghosts<T>(h: Html.H<Msg>, model: DataTableModel, table: Table<T>
       ? ColumnGhostSurface(h)
           .key('column-ghost')
           .attrs({ 'aria-hidden': 'true', inert: '', popover: 'manual' })
-          .class('ff-data-table ff-data-table-ghost ff-data-table-column-ghost')
+          .attr('data-slot', 'data-table-ghost')
+          .class(ghostClasses)
           .ffDataTableDragPoint({
             x: column.current.clientX,
             y: column.current.clientY,
@@ -72,7 +74,8 @@ export function Ghosts<T>(h: Html.H<Msg>, model: DataTableModel, table: Table<T>
       ? RowGhostSurface(h)
           .key('row-ghost')
           .attrs({ 'aria-hidden': 'true', inert: '', popover: 'manual' })
-          .class('ff-data-table ff-data-table-ghost ff-data-table-row-ghost')
+          .attr('data-slot', 'data-table-ghost')
+          .class(ghostClasses)
           .ffDataTableDragPoint({
             x: row.current.clientX,
             y: row.current.clientY,

@@ -1,3 +1,5 @@
+import * as sidebarStyle from '../../shared/sidebar/classes';
+import { weightClass } from '../../shared/icons/classes';
 import { defineSilentMountWithArgs } from '../silent-mount';
 import { shapeClass } from '../../shared/shape';
 import { Effect, Schema } from 'effect';
@@ -8,7 +10,6 @@ import { icon, type IconName } from '../icons';
 import { tooltip, type Kit } from './index';
 import type { Model } from './state';
 import { CollapseMounted } from './runtime';
-import '../../../src/fluid-hover/styles.css';
 
 /* Upstream's sidebar-menu, data-driven: a row is a button (or link) with an
  * icon or status dot, a label that animates between weights without
@@ -77,16 +78,7 @@ export interface MenuRow<P> {
 
 import { rowGutter } from '../../shared/sidebar/gutter';
 export { rowGutter };
-const BADGE_TOP = 'top-[calc((var(--row-h,32px)_-_20px)/2)]';
-const ACTION_TOP = 'top-[calc((var(--row-h,32px)_-_24px)/2)]';
-const BUTTON_BASE =
-  'peer/menu-button relative z-10 flex w-full cursor-pointer select-none items-center gap-2 pl-2 text-left outline-none disabled:opacity-50 disabled:pointer-events-none transition-[padding] duration-80 pr-[var(--row-gutter)] group-hover/menu-item:pr-[var(--row-gutter-hover)] group-focus-within/menu-item:pr-[var(--row-gutter-hover)] group-hover/menu-sub-item:pr-[var(--row-gutter-hover)] group-focus-within/menu-sub-item:pr-[var(--row-gutter-hover)] group-data-[action-open]/menu-item:pr-[var(--row-gutter-hover)] group-data-[action-open]/menu-sub-item:pr-[var(--row-gutter-hover)]';
-const SUB_BUTTON_BASE =
-  'relative z-10 flex w-full cursor-pointer select-none items-center gap-2 pl-2 text-left outline-none transition-[padding] duration-80 pr-[var(--row-gutter)] group-hover/menu-sub-item:pr-[var(--row-gutter-hover)] group-focus-within/menu-sub-item:pr-[var(--row-gutter-hover)] group-data-[action-open]/menu-sub-item:pr-[var(--row-gutter-hover)]';
-const body = (compact: boolean) =>
-  compact
-    ? 'text-[length:var(--fs-body-compact,12px)] leading-[var(--lh-body-compact,18px)]'
-    : 'text-[length:var(--fs-body,13px)] leading-[var(--lh-body,20px)]';
+const { BADGE_TOP, ACTION_TOP, BUTTON_BASE, SUB_BUTTON_BASE, body } = sidebarStyle;
 const semibold = "'wght' 550, 'opsz' 18",
   normal = "'wght' 400, 'opsz' 14";
 
@@ -125,10 +117,10 @@ export function menuList<P>(children: readonly Html[], props: MenuProps, kit: Ki
   return h.ul(
     [
       h.DataAttribute('sidebar', 'menu'),
-      h.DataAttribute('ff-sidebar-menu', ''),
+      h.DataAttribute('sidebar-menu-list', ''),
       h.DataAttribute('radius', kit.radius ?? 'rounded'),
       ...(props.label ? [h.AriaLabel(props.label)] : []),
-      h.Class(cn('relative flex w-full min-w-0 flex-col select-none', props.className)),
+      h.Class(cn(sidebarStyle.menuHover, sidebarStyle.menuList, props.className)),
       h.OnMount(MenuMounted({ focusRing: props.focusRing ?? true })),
     ],
     children,
@@ -146,6 +138,7 @@ function label<P>(row: MenuRow<P>, kit: Kit<P>, active: boolean, compact: boolea
           h.Class(
             cn(
               'flex min-w-0 flex-1 items-center gap-2 transition-colors duration-80',
+              sidebarStyle.labelHover,
               active ? 'text-foreground' : 'text-muted-foreground',
               text,
             ),
@@ -176,6 +169,7 @@ function label<P>(row: MenuRow<P>, kit: Kit<P>, active: boolean, compact: boolea
             h.Class(
               cn(
                 'col-start-1 row-start-1 truncate pt-[0.25em] -mt-[0.25em] pb-[0.25em] -mb-[0.25em] transition-[color,font-variation-settings] duration-80 [text-box:trim-both_cap_alphabetic]',
+                sidebarStyle.labelHover,
                 active ? 'text-foreground' : 'text-muted-foreground',
               ),
             ),
@@ -226,7 +220,7 @@ function item<P>(
           h.span(
             [
               h.Class(
-                'ff-sidebar-row-icon shrink-0 inline-flex transition-[color,stroke-width] duration-80',
+                `${sidebarStyle.rowIcon} ${weightClass.sidebarIcon} shrink-0 inline-flex transition-[color,stroke-width] duration-80`,
               ),
               h.DataAttribute('lit', String(active)),
               h.Style({ '--icon-size': `${iconSize}px` }),
@@ -248,6 +242,7 @@ function item<P>(
                     h.DataAttribute('dot', dot),
                     h.Class(
                       cn(
+                        sidebarStyle.dotHover,
                         'size-2 rounded-full transition-colors duration-80',
                         dot === 'filled'
                           ? active
@@ -376,6 +371,7 @@ function item<P>(
                     ? 'text-[length:var(--fs-micro-compact,10px)] leading-[var(--lh-micro-compact,12px)]'
                     : 'text-[length:var(--fs-micro,11px)] leading-[var(--lh-micro,14px)]',
                   'transition-[color,font-variation-settings] duration-80',
+                  sidebarStyle.labelHover,
                   active ? 'text-foreground' : 'text-muted-foreground',
                 ),
               ),
@@ -422,9 +418,7 @@ function item<P>(
                   h.DataAttribute('sidebar', 'menu-sub'),
                   h.DataAttribute('state', row.sub.open ? 'open' : 'closed'),
                   ...(row.sub.open ? [] : [h.AriaHidden(true)]),
-                  h.Class(
-                    'relative ml-[15px] flex min-w-0 flex-col border-l border-border pl-2 select-none',
-                  ),
+                  h.Class(sidebarStyle.subMenu),
                 ],
                 row.sub.rows.map((child) =>
                   item(child, kit, true, false, model, [...path, child.key]),

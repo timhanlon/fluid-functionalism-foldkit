@@ -1,6 +1,6 @@
 // Adapted from Fluid Functionalism f801409, registry/default/data-table.tsx.
 import type { HighlightFrame } from '../table/properties';
-import './frozen.css';
+import { bottomFade, fadeEdgeClass, fadeGradient, fadeHairline, frozenParts } from './classes';
 
 const projections = new WeakMap<
   HTMLElement,
@@ -20,7 +20,7 @@ export function refreshLayout(viewport: HTMLElement) {
  * Layout is sampled on layout changes; live hover frames only write paint. */
 export function mountFrozen(host: HTMLElement): () => void {
   const frame = host.parentElement;
-  const viewport = frame?.querySelector<HTMLElement>(':scope > .ff-table');
+  const viewport = frame?.querySelector<HTMLElement>(':scope > [data-table-root]');
   const table = viewport?.querySelector<HTMLElement>(':scope > table');
   if (!frame || !viewport || !table) return () => {};
   const doc = host.ownerDocument;
@@ -31,21 +31,30 @@ export function mountFrozen(host: HTMLElement): () => void {
     parent.append(node);
     return node;
   };
-  const back = make(host, 'ff-data-table-fade-plane');
-  const backRide = make(back, 'ff-data-table-ride');
-  const bands = make(backRide, 'ff-data-table-selection-fades');
-  const fadeHover = make(backRide, 'ff-data-table-hover-band');
-  for (const side of ['left', 'right']) make(fadeHover, 'ff-data-table-fade-band', side);
-  const front = make(host, 'ff-data-table-pin-plane');
-  make(front, 'ff-data-table-bottom-fade');
+  const part = (parent: HTMLElement, name: keyof typeof frozenParts, side?: string) => {
+    const node = make(parent, frozenParts[name], side);
+    node.dataset.part = name;
+    if (name === 'fade-band' && side) node.classList.add(fadeEdgeClass(side));
+    return node;
+  };
+  const back = part(host, 'fade-plane');
+  const backRide = part(back, 'ride');
+  const bands = part(backRide, 'selection-fades');
+  const fadeHover = part(backRide, 'hover-band');
+  for (const side of ['left', 'right']) part(fadeHover, 'fade-band', side);
+  const front = part(host, 'pin-plane');
+  const fade = make(front, bottomFade);
+  fade.dataset.slot = 'data-table-bottom-fade';
+  make(fade, fadeGradient);
+  make(fade, fadeHairline);
   const mirrors = ['left', 'right'].map((side) => {
-    const clip = make(front, 'ff-data-table-pin-clip', side);
-    const rider = make(clip, 'ff-data-table-ride');
-    return make(rider, 'ff-data-table-pin-mirror', side);
+    const clip = part(front, 'pin-clip', side);
+    const rider = part(clip, 'ride');
+    return part(rider, 'pin-mirror', side);
   });
-  const hoverRide = make(front, 'ff-data-table-ride');
-  const pinHover = make(hoverRide, 'ff-data-table-hover-band');
-  for (const side of ['left', 'right']) make(pinHover, 'ff-data-table-pin-hover', side);
+  const hoverRide = part(front, 'ride');
+  const pinHover = part(hoverRide, 'hover-band');
+  for (const side of ['left', 'right']) part(pinHover, 'pin-hover', side);
   const riders = [backRide, hoverRide, ...mirrors.map((node) => node.parentElement!)];
   const properties = new Map<string, string>();
   const set = (key: string, value: string) => {
@@ -85,7 +94,7 @@ export function mountFrozen(host: HTMLElement): () => void {
     flag('data-x-start', scrolledRight);
     flag('data-x-end', moreRight);
     flag('data-y-start', scrollTop > 0.5);
-    flag('data-more-below', moreBelow);
+    frame.toggleAttribute('data-more-below', moreBelow);
     // A scroll timeline takes precedence over the inline fallback where supported.
     for (const rider of riders) rider.style.transform = `translateY(${-scrollTop}px)`;
     set('--ff-head', `${headHeight}px`);
@@ -159,10 +168,10 @@ export function mountFrozen(host: HTMLElement): () => void {
     set('--pin-l', `${pinLeft}px`);
     set('--pin-r', `${pinRight}px`);
     set('--ff-scroll-y', `${scrollRange}px`);
-    set('--ff-view-width', `${width}px`);
-    set('--ff-view-height', `${height}px`);
-    set('--ff-view-left', `${leftOffset}px`);
-    set('--ff-view-top', `${topOffset}px`);
+    set('--view-width', `${width}px`);
+    set('--view-height', `${height}px`);
+    set('--view-left', `${leftOffset}px`);
+    set('--view-top', `${topOffset}px`);
     flag('data-frozen-left', left.length > 0);
     flag('data-frozen-right', right.length > 0);
     const ids = frozenMirrorIds(viewport.dataset.frozenId ?? '');
@@ -178,7 +187,9 @@ export function mountFrozen(host: HTMLElement): () => void {
         ...runs.flatMap((run) =>
           ['left', 'right'].map((side) => {
             const band = doc.createElement('div');
-            band.className = 'ff-data-table-fade-band';
+            band.className = frozenParts['fade-band'];
+            band.classList.add(fadeEdgeClass(side));
+            band.dataset.part = 'fade-band';
             band.dataset.side = side;
             band.style.top = `${run.top}px`;
             band.style.height = `${run.bottom - run.top}px`;
@@ -197,7 +208,7 @@ export function mountFrozen(host: HTMLElement): () => void {
           [...record.addedNodes, ...record.removedNodes].some(
             (node) =>
               node instanceof Element &&
-              !node.matches('.ff-data-table-closing') &&
+              !node.matches('[data-table-closing]') &&
               (node.matches('thead,tbody,tr,th,td') || node.querySelector('tr,th,td')),
           ),
       )

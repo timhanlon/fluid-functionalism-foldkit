@@ -38,8 +38,8 @@ function animateSelectionBar(element: HTMLElement, entering: boolean) {
 }
 
 function observeSelectionCount(bar: HTMLElement) {
-  const count = bar.querySelector<HTMLElement>('.ff-data-table-selection-count');
-  const digits = count?.querySelector<HTMLElement>('.ff-data-table-selection-digits');
+  const count = bar.querySelector<HTMLElement>('[data-slot="data-table-selection-count"]');
+  const digits = count?.querySelector<HTMLElement>('[data-slot="data-table-selection-digits"]');
   if (!count || !digits) return () => {};
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const timing = { duration: spring.moderate.duration * 1000, easing: 'ease-out' };
@@ -122,7 +122,7 @@ export function mountSelectionPortal(
    * coordinates (the Effect UI port, whose renderer owns the node). */
   mode: 'move' | 'top-layer' = 'move',
 ): () => void {
-  const root = document.getElementById(rootId);
+  const root = element.closest<HTMLElement>('[data-ff-table]') ?? document.getElementById(rootId);
   if (!(element instanceof HTMLElement) || !root) return () => {};
   const dialog = root.closest<HTMLDialogElement>('dialog');
   const host = dialog ?? document.body;
@@ -135,7 +135,7 @@ export function mountSelectionPortal(
   let frame = 0;
   const place = () => {
     frame = 0;
-    const anchor = root.querySelector<HTMLElement>('.ff-data-table-frame') ?? root;
+    const anchor = root.querySelector<HTMLElement>('[data-table-root]')?.parentElement ?? root;
     const rect = anchor.getBoundingClientRect();
     const bounds = dialog?.getBoundingClientRect();
     const top = Math.max(0, bounds?.top ?? 0);
@@ -147,8 +147,11 @@ export function mountSelectionPortal(
     element.style.visibility =
       rect.bottom < top + 64 || rect.top > bottom - 64 ? 'hidden' : 'visible';
     const styles = getComputedStyle(root);
-    element.style.setProperty('--bar-bg', styles.getPropertyValue('--foreground'));
-    element.style.setProperty('--bar-fg', styles.getPropertyValue('--background'));
+    element.style.setProperty(
+      '--bar-bg',
+      styles.getPropertyValue(dialog ? '--surface-7' : '--surface-3'),
+    );
+    element.style.setProperty('--bar-fg', styles.getPropertyValue('--foreground'));
     let z = 50;
     for (let parent = root.parentElement; parent; parent = parent.parentElement)
       z = Math.max(z, (Number.parseInt(getComputedStyle(parent).zIndex, 10) || 0) + 1);
@@ -160,8 +163,11 @@ export function mountSelectionPortal(
   const observer = new ResizeObserver(schedule);
   observer.observe(root);
   if (dialog) observer.observe(dialog);
-  const anchor = root.querySelector('.ff-data-table-frame');
+  const anchor = root.querySelector('[data-table-root]')?.parentElement;
   if (anchor) observer.observe(anchor);
+  // Moving preceding content can change visibility without resizing the frame.
+  const intersection = new IntersectionObserver(schedule, { threshold: [0, 1] });
+  intersection.observe(anchor ?? root);
   const theme = new MutationObserver(schedule);
   theme.observe(document.documentElement, {
     attributes: true,
@@ -175,6 +181,7 @@ export function mountSelectionPortal(
   return () => {
     cancelAnimationFrame(frame);
     observer.disconnect();
+    intersection.disconnect();
     theme.disconnect();
     window.removeEventListener('scroll', schedule, { capture: true });
     window.removeEventListener('resize', schedule);

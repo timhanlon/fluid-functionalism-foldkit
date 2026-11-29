@@ -1,10 +1,27 @@
+import { KeyCaps } from '../key-cap';
+import { ariaKeyShortcuts } from '../../shared/key-cap/keys';
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Button as KitButton, type ButtonElement } from '@effect/ui-kit';
 import { circle, g, svg } from '../svg';
-import '../../shared/button/styles.css';
-export type Variant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'destructive';
-export type Size = 'default' | 'compact' | 'icon' | 'icon-compact';
+import {
+  buttonClass,
+  buttonSize,
+  buttonActive,
+  type PopupType,
+  surfaceClass,
+  contentClass,
+  reservedClass,
+  spinnerClass,
+  turnClass,
+  breatheClass,
+  renderedIconClass,
+  iconOnlyClass,
+  labelClass,
+  type Variant,
+  type Size,
+} from '../../shared/button/classes';
+export { buttonClass, type Variant, type Size } from '../../shared/button/classes';
 export interface ButtonProps<Msg> {
   readonly children: View.Input<Msg>;
   readonly onPress?: Msg;
@@ -14,24 +31,39 @@ export interface ButtonProps<Msg> {
   readonly disabled?: boolean;
   readonly loading?: boolean;
   readonly active?: boolean;
+  readonly 'aria-expanded'?: boolean | 'true' | 'false';
+  readonly 'aria-haspopup'?: PopupType;
   readonly type?: 'button' | 'submit' | 'reset';
   readonly label?: string;
   readonly leadingIcon?: View.Content<Msg>;
   readonly trailingIcon?: View.Content<Msg>;
+  readonly shortcut?: string | readonly string[];
   readonly className?: string;
 }
 
 /** The Fluid button's state attributes, for a native button another part
  * may own. */
 export function buttonAttributes<Msg>(props: ButtonProps<Msg>) {
-  const iconOnly = props.size === 'icon' || props.size === 'icon-compact';
+  const size = buttonSize(props.size);
+  const iconOnly = size === 'icon' || size === 'icon-compact';
   return {
     'data-variant': props.variant ?? 'primary',
-    'data-size': props.size ?? 'default',
+    'data-size': size,
     'data-radius': props.radius ?? 'rounded',
-    'data-active': String(!!props.active),
+    'data-active': String(
+      buttonActive(props.active, props['aria-expanded'], props['aria-haspopup']),
+    ),
+    ...(props['aria-expanded'] !== undefined
+      ? { 'aria-expanded': String(props['aria-expanded']) }
+      : {}),
+    ...(props['aria-haspopup'] !== undefined
+      ? { 'aria-haspopup': String(props['aria-haspopup']) }
+      : {}),
     'data-loading': String(!!props.loading),
-    'aria-busy': String(!!props.loading),
+    'aria-busy': props.loading ? 'true' : undefined,
+    ...(!iconOnly && props.shortcut?.length
+      ? { 'aria-keyshortcuts': ariaKeyShortcuts(props.shortcut) }
+      : {}),
     'aria-label': props.label,
     'data-leading': !iconOnly && props.leadingIcon ? '' : undefined,
     'data-trailing': !iconOnly && props.trailingIcon ? '' : undefined,
@@ -41,31 +73,51 @@ export function buttonAttributes<Msg>(props: ButtonProps<Msg>) {
 
 /** The Fluid button's background and content, with the spinner while loading. */
 export function ButtonContent<Msg>(h: Html.H<Msg>, props: ButtonProps<Msg>) {
-  const iconOnly = props.size === 'icon' || props.size === 'icon-compact';
-  const iconSize = props.size === 'compact' || props.size === 'icon-compact' ? '14' : '16';
+  const size = buttonSize(props.size);
+  const iconOnly = size === 'icon' || size === 'icon-compact';
+  const iconSize = size === 'compact' || size === 'icon-compact' ? '14' : '16';
+  const active = buttonActive(props.active, props['aria-expanded'], props['aria-haspopup']);
   const content: View.Input<Msg> = iconOnly
     ? props.children
     : [
-        props.leadingIcon ?? null,
-        h.span.class('ff-button-label').children(props.children),
-        props.trailingIcon ?? null,
+        props.leadingIcon
+          ? h.span
+              .class(renderedIconClass(iconSize === '14', !!props.loading))
+              .children(props.leadingIcon)
+          : null,
+        h.span.class(labelClass).children(props.children),
+        props.trailingIcon
+          ? h.span
+              .class(renderedIconClass(iconSize === '14', !!props.loading))
+              .children(props.trailingIcon)
+          : null,
+        props.shortcut?.length
+          ? KeyCaps(h, {
+              keys: props.shortcut,
+              tone: (props.variant ?? 'primary') === 'primary' ? 'inverted' : 'default',
+            }).attr('aria-hidden', 'true')
+          : null,
       ];
   return [
-    h.span.class('ff-button-background').attr('aria-hidden', 'true'),
-    h.span.class('ff-button-content').children(
-      h.span.class('ff-button-reserved').children(content),
+    h.span.class(surfaceClass({ ...props, active })).attr('aria-hidden', 'true'),
+    h.span.class(contentClass).children(
+      props.loading
+        ? h.span.class(reservedClass).children(content)
+        : iconOnly
+          ? h.span.class(iconOnlyClass).children(content)
+          : content,
       props.loading
         ? h.span
-            .class('ff-button-spinner')
+            .class(spinnerClass)
             .attr('aria-hidden', 'true')
             .children(
               svg<Msg>()
                 .attrs({ width: iconSize, height: iconSize, viewBox: '0 0 16 16', fill: 'none' })
                 .children(
                   g<Msg>()
-                    .class('ff-spinner-turn')
+                    .class(turnClass)
                     .children(
-                      circle<Msg>().class('ff-spinner-breathe').attrs({
+                      circle<Msg>().class(breatheClass).attrs({
                         cx: '8',
                         cy: '8',
                         r: '6.25',
@@ -90,10 +142,22 @@ export function ButtonDecoration<Msg, R>(
   element: ButtonElement<Msg, R>,
   props: ButtonProps<Msg>,
 ): ButtonElement<Msg, R> {
-  return element
-    .class('ff-button', props.className)
-    .attrs(buttonAttributes(props))
-    .children(...ButtonContent(h, props));
+  return element.forward((node) => {
+    const expanded = props['aria-expanded'] ?? node.elementAttrs['aria-expanded'];
+    const popup = props['aria-haspopup'] ?? node.elementAttrs['aria-haspopup'];
+    const look = {
+      ...props,
+      active: buttonActive(
+        props.active,
+        expanded as ButtonProps<Msg>['aria-expanded'],
+        popup as PopupType | undefined,
+      ),
+    };
+    return node
+      .class(buttonClass(look))
+      .attrs(buttonAttributes(look))
+      .children(...ButtonContent(h, look));
+  });
 }
 
 /** A Fluid button. Pass `element` to stack it on another part's trigger. */

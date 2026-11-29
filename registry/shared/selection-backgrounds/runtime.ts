@@ -9,7 +9,7 @@ import {
   type Runs,
 } from './state';
 import type { ItemRect } from '../../../src/fluid-hover/geometry';
-import './styles.css';
+import { fillClass } from './classes';
 import { resolveMirrors } from './mirrors';
 
 interface SelectionOptions {
@@ -146,13 +146,14 @@ export function mountSelections(
       const fresh = !entry;
       if (!entry) {
         const node = document.createElement('div');
-        node.className = 'ff-selection-background';
+        node.className = fillClass;
+        node.dataset.slot = 'selection-fill';
         node.setAttribute('data-selection-run', String(b.id));
         node.setAttribute('aria-hidden', 'true');
         if (restoring && !snapping && !reduced.matches) {
           node.setAttribute('data-selection-restored', '');
           node.addEventListener(
-            'animationend',
+            'transitionend',
             () => {
               node.removeAttribute('data-selection-restored');
               for (const mirror of nodes.get(b.id)?.mirrors.values() ?? [])

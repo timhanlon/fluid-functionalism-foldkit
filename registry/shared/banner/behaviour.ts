@@ -44,7 +44,7 @@ export function mountBanner(
   settled: (generation: number) => void,
 ): () => void {
   const root = element,
-    body = root.querySelector<HTMLElement>('.ff-banner-motion');
+    body = root.querySelector<HTMLElement>('[data-slot=banner-motion]');
   if (!body) return () => {};
   const reduce = matchMedia('(prefers-reduced-motion:reduce)');
   const parent = root.parentElement,

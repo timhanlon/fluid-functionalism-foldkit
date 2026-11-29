@@ -1,3 +1,4 @@
+import { weightClass } from '../../shared/icons/classes';
 import { Component, Mount, type View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Effect, Schema, type Scope } from 'effect';
@@ -8,7 +9,7 @@ import type { IconName } from '../../shared/icons/catalog';
 import { mountThinkingPanel } from '../../shared/thinking-steps/collapse';
 import { mountThinkingEntrance } from '../../shared/thinking-steps/entrance';
 import { mountThinkingTrigger } from '../../shared/thinking-steps/trigger';
-import '../../shared/thinking-steps/styles.css';
+import * as style from '../../shared/thinking-steps/classes';
 
 export type StepStatus = 'complete' | 'active' | 'pending' | 'upcoming' | 'error';
 type Children<Msg> = View.Children<Msg, Scope.Scope>;
@@ -49,7 +50,8 @@ export function ThinkingHeader<Msg>(h: Html.H<Msg>, props: ThinkingHeaderProps<M
   const label = props.children ?? ['Thinking'];
   const button = h.button
     .id(`${props.id}-button`)
-    .class('ff-thinking-trigger')
+    .attr('data-slot', 'thinking-trigger')
+    .class(style.trigger)
     .attrs({
       type: 'button',
       tabindex: '0',
@@ -63,29 +65,41 @@ export function ThinkingHeader<Msg>(h: Html.H<Msg>, props: ThinkingHeaderProps<M
       ? button.on('click', props.onOpenChange(!props.open))
       : button;
   return h.div
-    .class('ff-thinking-trigger-wrap')
+    .attr('data-slot', 'thinking-trigger-wrap')
+    .class(style.triggerWrap)
     .onMount(ThinkingTriggerMotion({}))
     .children(
-      h.span.class('ff-thinking-trigger-highlight').attr('aria-hidden', 'true'),
+      h.span
+        .attr('data-slot', 'thinking-trigger-highlight')
+        .class(style.triggerHighlight)
+        .attr('aria-hidden', 'true'),
       toggle.children(
         h.span
           .key('label')
-          .class('ff-thinking-trigger-label')
+          .attr('data-slot', 'thinking-trigger-label')
+          .class(style.triggerLabel)
           .children(
-            h.span.class('ff-thinking-trigger-reserve').attr('aria-hidden', 'true').children(label),
             h.span
-              .class(
-                'ff-thinking-trigger-text',
-                props.running ? 'ff-thinking-step-shimmer' : undefined,
-              )
+              .attr('data-slot', 'thinking-trigger-reserve')
+              .class(style.triggerReserve)
+              .attr('aria-hidden', 'true')
+              .children(label),
+            h.span
+              .attr('data-slot', 'thinking-trigger-text')
+              .class(style.triggerText(props.running))
               .children(label),
           ),
         props.meta === undefined
           ? null
-          : h.span.key('meta').class('ff-thinking-trigger-meta').children(props.meta),
+          : h.span
+              .key('meta')
+              .attr('data-slot', 'thinking-trigger-meta')
+              .class(style.triggerMeta)
+              .children(props.meta),
         h.span
           .key('chevron')
-          .class('ff-thinking-chevron')
+          .attr('data-slot', 'thinking-chevron')
+          .class(`${style.chevron} ${weightClass.thinkingChevron}`)
           .attr('aria-hidden', 'true')
           .children(Icon<Msg>('chevron-right', props.icons)),
       ),
@@ -95,18 +109,25 @@ export function ThinkingHeader<Msg>(h: Html.H<Msg>, props: ThinkingHeaderProps<M
 function Panel<Msg>(h: Html.H<Msg>, id: string, open: boolean, children: Children<Msg>) {
   return h.div
     .id(`${id}-panel`)
-    .class('ff-thinking-panel')
+    .attr('data-slot', 'thinking-panel')
+    .class(style.panel)
     .attr('data-open', String(open))
     .onMount(ThinkingPanelMotion({}))
     .children(
       h.div
-        .class('ff-thinking-panel-clip')
-        .children(h.div.class('ff-thinking-panel-inner').children(children)),
+        .attr('data-slot', 'thinking-panel-clip')
+        .class(style.panelClip)
+        .children(
+          h.div
+            .attr('data-slot', 'thinking-panel-inner')
+            .class(style.panelInner)
+            .children(children),
+        ),
     );
 }
 
 export const ThinkingContent = <Msg>(h: Html.H<Msg>, children: Children<Msg>) =>
-  h.div.class('ff-thinking-content').children(children);
+  h.div.attr('data-slot', 'thinking-content').class(style.content).children(children);
 
 /** Open follows the parent's choice, then running, then defaultOpen. */
 export const resolveOpen = (props: {
@@ -132,7 +153,8 @@ export interface ThinkingStepsProps<Msg> extends Toggle<Msg> {
 export function ThinkingSteps<Msg>(h: Html.H<Msg>, props: ThinkingStepsProps<Msg>) {
   const open = resolveOpen(props);
   return h.div
-    .class('ff-thinking-steps')
+    .attr('data-slot', 'thinking-steps')
+    .class(style.root)
     .attrs({ 'data-size': props.size ?? 'default', 'data-radius': props.radius ?? 'rounded' })
     .children(
       ThinkingHeader(h, {
@@ -169,56 +191,84 @@ export function ThinkingStep<Msg>(h: Html.H<Msg>, props: ThinkingStepProps<Msg>)
   if (props.status === 'pending') return null;
   const active = props.status === 'active';
   const href = props.href && /^(https?:\/\/|\/(?!\/))/i.test(props.href) ? props.href : undefined;
-  const labelClass = [
-    'ff-thinking-step-label',
-    active ? 'ff-thinking-step-shimmer' : undefined,
-  ] as const;
+  const labelClass = style.stepLabel(props.status, href);
   const label = [props.label, active ? '…' : null];
-  const root = h.div.class('ff-thinking-step').attr('data-status', props.status ?? 'complete');
+  const root = h.div
+    .attr('data-slot', 'thinking-step')
+    .class(style.step)
+    .attr('data-status', props.status ?? 'complete');
   return (props.key ? root.key(props.key) : root)
     .onMount(ThinkingEntrance({ kind: 'step', delay: props.delay ?? 0.08 }))
     .children(
-      h.div.class('ff-thinking-step-inner').children(
-        h.div.class('ff-thinking-step-row').children(
-          h.div
-            .class('ff-thinking-step-icon-column')
-            .children(
-              h.div
-                .class('ff-thinking-step-icon')
-                .children(
-                  props.showIcon === false
-                    ? h.span.class('ff-thinking-dot').attr('aria-hidden', 'true')
-                    : Icon<Msg>(props.icon ?? 'dot', props.icons),
-                ),
-              props.isLast
-                ? null
-                : h.div.class('ff-thinking-connector').attr('aria-hidden', 'true'),
-            ),
-          h.div.class('ff-thinking-step-copy').children(
-            h.span.class('ff-thinking-step-heading').children(
-              href
-                ? h.a
-                    .key('link')
-                    .class(...labelClass)
-                    .attrs({ href, target: '_blank', rel: 'noreferrer' })
-                    .children(label, h.span.class('sr-only').children(' (opens in a new tab)'))
-                : h.span
-                    .key('label')
-                    .class(...labelClass)
-                    .children(label),
-              props.meta === undefined
-                ? null
-                : h.span.key('meta').class('ff-thinking-step-meta').children(props.meta),
-            ),
-            props.description
-              ? h.span
-                  .key('description')
-                  .class('ff-thinking-step-description')
-                  .children(props.description)
-              : null,
-            props.children ?? [],
+      h.div.attr('data-slot', 'thinking-step-inner').children(
+        h.div
+          .attr('data-slot', 'thinking-step-row')
+          .class(style.stepRow)
+          .children(
+            h.div
+              .attr('data-slot', 'thinking-step-icon-column')
+              .class(style.stepIconColumn)
+              .children(
+                h.div
+                  .attr('data-slot', 'thinking-step-icon')
+                  .class(style.stepIcon(props.status))
+                  .children(
+                    props.showIcon === false
+                      ? h.span
+                          .attr('data-slot', 'thinking-dot')
+                          .class(style.dot)
+                          .attr('aria-hidden', 'true')
+                          .children(h.span.class(style.dotInner))
+                      : Icon<Msg>(props.icon ?? 'dot', props.icons),
+                  ),
+                props.isLast
+                  ? null
+                  : h.div
+                      .attr('data-slot', 'thinking-connector')
+                      .class(style.connector)
+                      .attr('aria-hidden', 'true'),
+              ),
+            h.div
+              .attr('data-slot', 'thinking-step-copy')
+              .class(style.stepCopy)
+              .children(
+                h.span
+                  .attr('data-slot', 'thinking-step-heading')
+                  .class(style.stepHeading)
+                  .children(
+                    href
+                      ? h.a
+                          .key('link')
+                          .attr('data-slot', 'thinking-step-label')
+                          .class(labelClass)
+                          .attrs({ href, target: '_blank', rel: 'noreferrer' })
+                          .children(
+                            label,
+                            h.span.class('sr-only').children(' (opens in a new tab)'),
+                          )
+                      : h.span
+                          .key('label')
+                          .attr('data-slot', 'thinking-step-label')
+                          .class(labelClass)
+                          .children(label),
+                    props.meta === undefined
+                      ? null
+                      : h.span
+                          .key('meta')
+                          .attr('data-slot', 'thinking-step-meta')
+                          .class(style.stepMeta)
+                          .children(props.meta),
+                  ),
+                props.description
+                  ? h.span
+                      .key('description')
+                      .attr('data-slot', 'thinking-step-description')
+                      .class(style.stepDescription)
+                      .children(props.description)
+                  : null,
+                props.children ?? [],
+              ),
           ),
-        ),
       ),
     );
 }
@@ -234,38 +284,50 @@ export interface ThinkingDetailsProps<Msg> extends Toggle<Msg> {
 }
 
 export function ThinkingDetails<Msg>(h: Html.H<Msg>, props: ThinkingDetailsProps<Msg>) {
-  return h.div.class('ff-thinking-details').children(
-    ThinkingHeader(h, {
-      id: props.id,
-      open: props.open,
-      onOpenChange: props.onOpenChange,
-      trigger: props.trigger,
-      children: [props.summary],
-      icons: props.icons,
-    }),
-    Panel(h, props.id, props.open, [
-      h.div.class('ff-thinking-detail-lines').children(
-        (props.details ?? []).map((text, index) =>
-          h.span.key(`line-${index}`).class('ff-thinking-detail-line').children(text),
-        ),
-        props.children ?? [],
-      ),
-    ]),
-  );
+  return h.div
+    .attr('data-slot', 'thinking-details')
+    .class(style.details)
+    .children(
+      ThinkingHeader(h, {
+        id: props.id,
+        open: props.open,
+        onOpenChange: props.onOpenChange,
+        trigger: props.trigger,
+        children: [props.summary],
+        icons: props.icons,
+      }),
+      Panel(h, props.id, props.open, [
+        h.div
+          .attr('data-slot', 'thinking-detail-lines')
+          .class(style.detailLines)
+          .children(
+            (props.details ?? []).map((text, index) =>
+              h.span
+                .key(`line-${index}`)
+                .attr('data-slot', 'thinking-detail-line')
+                .class(style.detailLine)
+                .children(text),
+            ),
+            props.children ?? [],
+          ),
+      ]),
+    );
 }
 
 export const ThinkingSources = <Msg>(h: Html.H<Msg>, children: Children<Msg>) =>
-  h.div.class('ff-thinking-sources').children(children);
+  h.div.attr('data-slot', 'thinking-sources').class(style.sources).children(children);
 
 export function ThinkingSource<Msg>(
   h: Html.H<Msg>,
   props: { readonly color?: Color; readonly delay?: number; readonly children: Children<Msg> },
 ) {
   return h.span
-    .class('ff-thinking-source')
+    .attr('data-slot', 'thinking-source')
+    .class(style.source)
     .onMount(ThinkingEntrance({ kind: 'source', delay: props.delay ?? 0 }))
     .children(
       Badge(h, {
+        className: style.item,
         variant: 'solid',
         size: 'sm',
         color: props.color ?? 'gray',
@@ -284,10 +346,16 @@ export function ThinkingImage<Msg>(
   },
 ) {
   return h.div
-    .class('ff-thinking-image')
+    .attr('data-slot', 'thinking-image')
+    .class(style.image)
     .onMount(ThinkingEntrance({ kind: 'image', delay: props.delay ?? 0 }))
     .children(
-      h.img.attrs({ src: props.src, alt: props.alt ?? '' }),
-      props.caption ? h.span.class('ff-thinking-image-caption').children(props.caption) : null,
+      h.img.class(style.photo).attrs({ src: props.src, alt: props.alt ?? '' }),
+      props.caption
+        ? h.span
+            .attr('data-slot', 'thinking-image-caption')
+            .class(style.imageCaption)
+            .children(props.caption)
+        : null,
     );
 }

@@ -12,6 +12,7 @@ export const Model = Schema.Struct({
   editing: Schema.Boolean,
   lifetime: Schema.Number,
   ownerId: Schema.String,
+  uncontrolledValue: Schema.optionalKey(Schema.String),
 });
 export type Model = typeof Model.Type;
 export const Message = defineMessageUnion({
@@ -25,15 +26,16 @@ export type Message = typeof Message.Type;
 export const OutMessage = defineMessageUnion({
   Selected: { value: Schema.String },
   Created: { query: Schema.String },
+  RequestedInputValue: { value: Schema.String },
 });
 export type OutMessage = typeof OutMessage.Type;
-export const init = ({
-  id,
-  lifetime = 0,
-}: {
+export interface InitConfig {
   readonly id: string;
   readonly lifetime?: number;
-}): Model => ({
+  /** Seeds the component model when the consumer leaves the selection uncontrolled. */
+  readonly defaultValue?: string;
+}
+export const init = ({ id, lifetime = 0, defaultValue }: InitConfig): Model => ({
   combo: Primitive.init({
     id: lifetime ? `${id}-instance-${lifetime}` : id,
     isAnimated: true,
@@ -43,6 +45,7 @@ export const init = ({
   query: '',
   lifetime,
   ownerId: id,
+  ...(defaultValue !== undefined ? { uncontrolledValue: defaultValue } : {}),
   editing: false,
 });
 export function update<Item extends ItemData>(
@@ -52,12 +55,17 @@ export function update<Item extends ItemData>(
   options: {
     readonly creatable?: boolean;
     readonly value?: string;
+    readonly inputValue?: string;
     readonly filter?: Filter<Item>;
   } = {},
 ): Update.ReturnWithOutMessage<Model, Message, OutMessage> {
   if (message.lifetime !== undefined && message.lifetime !== model.lifetime) return { model };
   if (message._tag === 'Unmounted') {
-    const fresh = init({ id: model.ownerId, lifetime: model.lifetime + 1 });
+    const fresh = init({
+      id: model.ownerId,
+      lifetime: model.lifetime + 1,
+      defaultValue: model.uncontrolledValue,
+    });
     return {
       model: {
         ...fresh,
@@ -85,7 +93,7 @@ export function update<Item extends ItemData>(
     if (
       !options.creatable ||
       !model.combo.isOpen ||
-      candidate(items, model.query) !== message.query
+      candidate(items, options.inputValue ?? model.query) !== message.query
     )
       return { model };
     const result = Primitive.create<string>().update(
@@ -121,12 +129,17 @@ export function update<Item extends ItemData>(
         ? OutMessage.Selected({ value: result.outMessage.value })
         : result.outMessage?._tag === 'ClearedSelection'
           ? OutMessage.Selected({ value: '' })
-          : undefined;
+          : event._tag === 'UpdatedInputValue' && options.inputValue !== undefined
+            ? OutMessage.RequestedInputValue({ value: event.value })
+            : undefined;
   return {
     model: {
       ...model,
       combo,
       query,
+      ...(outMessage?._tag === 'Selected' && model.uncontrolledValue !== undefined
+        ? { uncontrolledValue: outMessage.value }
+        : {}),
       editing: event._tag === 'UpdatedInputValue' ? true : !combo.isOpen ? false : model.editing,
     },
     outMessage,

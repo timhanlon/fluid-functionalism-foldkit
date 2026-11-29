@@ -1,9 +1,9 @@
+import * as styles from '../../shared/sidebar-menu/classes';
 import { Component, Mount, type View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Button as KitButton } from '@effect/ui-kit';
 import { Effect, Schema } from 'effect';
 import { mountSidebarMenu } from '../../shared/sidebar-menu/behaviour';
-import '../../shared/sidebar-menu/styles.css';
 
 export interface SidebarMenuItem<Msg> {
   readonly value: string;
@@ -37,10 +37,11 @@ export const SidebarMenuBehaviour = Mount.make(
 export function SidebarMenu<Msg>(h: Html.H<Msg>, props: SidebarMenuProps<Msg>) {
   const selected = props.items.findIndex((item) => item.value === props.value && !item.disabled);
   const tabStop = selected < 0 ? props.items.findIndex((item) => !item.disabled) : selected;
-  return h.div.class('ff-sidebar-group', props.className).children(
-    props.groupLabel ? h.div.class('ff-sidebar-group-label').children(props.groupLabel) : null,
+  return h.div.class(styles.group(props.className)).children(
+    props.groupLabel ? h.div.class(styles.groupLabel).children(props.groupLabel) : null,
     h.ul
-      .class('ff-sidebar-menu')
+      .attr('data-slot', 'sidebar-menu')
+      .class(styles.menu)
       .attrs({
         'aria-label': props.label,
         'data-size': props.size ?? 'default',
@@ -51,20 +52,20 @@ export function SidebarMenu<Msg>(h: Html.H<Msg>, props: SidebarMenuProps<Msg>) {
         props.items.map((item, index) =>
           h.li.key(item.value).children(
             KitButton(h, {
-              element: h.button.class('ff-sidebar-menu-button').attrs({
-                tabindex: index === tabStop ? '0' : '-1',
-                'aria-current': item.value === props.value ? 'page' : undefined,
-              }),
+              element: h.button
+                .attr('data-slot', 'sidebar-menu-button')
+                .class(styles.button(props))
+                .attrs({
+                  tabindex: index === tabStop ? '0' : '-1',
+                  'aria-current': item.value === props.value ? 'page' : undefined,
+                }),
               props: { disabled: item.disabled },
               onPress: props.onSelect(item.value),
             }).children(
               item.icon
-                ? h.span
-                    .class('ff-sidebar-menu-icon')
-                    .attr('aria-hidden', 'true')
-                    .children(item.icon)
+                ? h.span.class(styles.icon(props)).attr('aria-hidden', 'true').children(item.icon)
                 : null,
-              h.span.class('ff-sidebar-menu-label').children(item.label),
+              h.span.class(styles.label).children(item.label),
             ),
           ),
         ),

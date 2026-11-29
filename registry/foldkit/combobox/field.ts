@@ -1,3 +1,6 @@
+import * as styles from '../../shared/combobox/classes';
+import * as popupStyle from '../../shared/popup/classes';
+import { weightClass } from '../../shared/icons/classes';
 import { Combobox as Primitive } from '@foldkit/ui';
 import { Option } from 'effect';
 import { Mount } from 'foldkit';
@@ -18,6 +21,7 @@ export interface CommonProps<Data extends ItemData = ItemData> {
   readonly items: readonly Data[];
   /** Filter the item dataset passed to the primitive view. */
   readonly filter?: Filter<Data>;
+  readonly inputValue?: string;
   readonly label: string;
   readonly placeholder?: string;
   readonly emptyLabel?: string;
@@ -82,15 +86,18 @@ export function fieldInputs<Message, Data extends ItemData>(
     openOnFocus: false,
     formName: props.name,
     anchor: { placement: 'bottom-start', gap: 6, padding: 8, portal: true },
-    className: 'ff-combobox',
+    className: styles.root,
     attributes: childAttributes([
+      h.DataAttribute('slot', 'combobox'),
       h.DataAttribute('size', props.size ?? 'default'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.DataAttribute('variant', props.variant ?? 'bordered'),
       h.DataAttribute('multiple', String(!!state.multiple)),
     ]),
-    inputWrapperClassName: 'ff-combobox-input-wrapper',
+    inputWrapperClassName: styles.wrapper(props, !!state.multiple),
     inputWrapperAttributes: childAttributes([
+      h.DataAttribute('slot', 'combobox-input-wrapper'),
+      ...(props.disabled ? [h.DataAttribute('disabled', '')] : []),
       h.OnPointerDown((_kind, button, _sx, _sy, _time, _cx, _cy, _id, target) =>
         button === 0 &&
         !props.disabled &&
@@ -100,9 +107,10 @@ export function fieldInputs<Message, Data extends ItemData>(
           : Option.none(),
       ),
     ]),
-    inputClassName: 'ff-combobox-input',
+    inputClassName: styles.input(props, !!state.multiple),
     inputPlaceholder: props.placeholder ?? 'Search…',
     inputAttributes: childAttributes([
+      h.DataAttribute('slot', 'combobox-input'),
       h.Disabled(!!props.disabled),
       ...(!state.combo.isOpen && !props.disabled && !props.readOnly
         ? [
@@ -118,19 +126,27 @@ export function fieldInputs<Message, Data extends ItemData>(
         [h.Class('contents')],
         [
           props.icon
-            ? h.span([h.Class('ff-combobox-icon'), h.AriaHidden(true)], [props.icon])
+            ? h.span(
+                [
+                  h.Class(styles.icon(props, !!state.multiple)),
+                  h.DataAttribute('slot', 'combobox-icon'),
+                  h.AriaHidden(true),
+                ],
+                [props.icon],
+              )
             : null,
         ],
       ),
     renderInputSuffix: () =>
       props.clearable
         ? h.span(
-            [h.Class('ff-combobox-clear-slot')],
+            [h.Class(styles.clearSlot(props)), h.DataAttribute('slot', 'combobox-clear-slot')],
             [
               h.button(
                 [
                   h.Type('button'),
-                  h.Class('ff-combobox-clear'),
+                  h.Class(styles.clear(props)),
+                  h.DataAttribute('slot', 'combobox-clear'),
                   h.AriaLabel('Clear'),
                   h.Hidden(!state.display && !state.hasSelection),
                   h.Disabled(!!props.disabled || !!props.readOnly),
@@ -147,29 +163,39 @@ export function fieldInputs<Message, Data extends ItemData>(
           )
         : null,
     buttonContent: glyph('m6 9 6 6 6-6'),
-    buttonClassName: 'ff-combobox-toggle',
-    buttonAttributes: childAttributes([h.AriaLabel('Open'), h.Disabled(!!props.disabled)]),
-    backdropClassName: 'ff-popup-backdrop ff-combobox-backdrop',
+    buttonClassName: `${styles.toggle(props)} ${weightClass.regular}`,
+    buttonAttributes: childAttributes([
+      h.DataAttribute('slot', 'combobox-toggle'),
+      h.AriaLabel('Open'),
+      h.Disabled(!!props.disabled),
+    ]),
+    backdropClassName: popupStyle.shield,
     backdropAttributes: childAttributes([
+      h.DataAttribute('popup-backdrop', ''),
       h.AriaHidden(true),
       h.DataAttribute('slot', 'popup-shield'),
       h.DataAttribute('shield-for', `${state.combo.id}-items`),
       h.DataAttribute('shield-anchor', `${state.combo.id}-input-wrapper`),
     ]),
-    itemsClassName: 'ff-popup ff-combobox-popup',
+    itemsClassName: `${popupStyle.panel} ${styles.popup}`,
     itemsAttributes: childAttributes([
+      h.DataAttribute('combobox-popup', ''),
+      h.DataAttribute('popup', ''),
       h.DataAttribute('size', props.size ?? 'default'),
       h.DataAttribute('radius', props.radius === 'sharp' ? 'sharp' : 'rounded'),
       h.DataAttribute('selection', state.multiple ? 'multiple' : 'single'),
       h.DataAttribute('focus-owner', Primitive.inputId(state.combo.id)),
       h.DataAttribute('keyboard-navigation', String(state.combo.activationTrigger === 'Keyboard')),
     ]),
-    itemsScrollClassName: 'ff-popup-viewport ff-scroll-fade',
-    itemsScrollAttributes: childAttributes([h.OnMount(Mounted())]),
+    itemsScrollClassName: `${popupStyle.viewport} scroll-fade`,
+    itemsScrollAttributes: childAttributes([
+      h.DataAttribute('popup-viewport', ''),
+      h.OnMount(Mounted()),
+    ]),
     itemToConfig: (value) => {
       const item = rows.find((item) => itemValue(item) === value) ?? value;
       return {
-        className: 'ff-popup-row',
+        className: popupStyle.row,
         content: rowContent(
           {
             label: itemLabel(item),
@@ -184,7 +210,12 @@ export function fieldInputs<Message, Data extends ItemData>(
       rows.length
         ? null
         : h.div(
-            [h.Class('ff-combobox-empty'), h.Role('status'), h.Attribute('aria-live', 'polite')],
+            [
+              h.Class(styles.empty(props)),
+              h.DataAttribute('slot', 'combobox-empty'),
+              h.Role('status'),
+              h.Attribute('aria-live', 'polite'),
+            ],
             [props.emptyLabel ?? 'No results found.'],
           ),
   };

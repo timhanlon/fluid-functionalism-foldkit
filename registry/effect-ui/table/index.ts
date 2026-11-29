@@ -3,8 +3,7 @@ import { Html } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
 import { mountTable } from '../../shared/table/behaviour';
 import { frameCallbackProperty, type HighlightListener } from '../../shared/table/properties';
-import '../../../src/fluid-hover/styles.css';
-import '../../shared/table/styles.css';
+import * as tableStyle from '../../shared/table/classes';
 export { TABLE_HIGHLIGHT_EVENT } from '../../shared/table/highlight-runtime';
 export { refreshLayout } from '../../shared/table/behaviour';
 export type { HighlightFrame, HighlightListener } from '../../shared/table/properties';
@@ -61,9 +60,7 @@ export interface TableProps<Msg = never> {
   readonly hover?: boolean;
   /** Attributes for the positioned root rather than the table. */
   readonly rootAttributes?: Readonly<Record<string, string | undefined>>;
-  /** Classes beside `ff-table` on the positioned root, such as a scroll
-   * viewport's when the root is one (DataTable). Name `ff-table` among them
-   * to place it. */
+  /** Additional classes for the positioned root or scroll viewport. */
   readonly rootClassName?: string;
   /** Markers for body rows by index, shown over the lit row (DataTable's
    * grip and selection box). */
@@ -75,44 +72,48 @@ export interface TableProps<Msg = never> {
  * .children(TableHeader(h).children(...), TableBody(h).children(...))`. The
  * positioned root around it owns the shared hover layer. */
 export const Table = <Msg>(h: Html.H<Msg>, props: TableProps<Msg> = {}) =>
-  h.table.class('ff-table-element').forward((table) =>
-    TableSurface(h)
-      .class(
-        props.rootClassName?.split(' ').includes('ff-table')
-          ? props.rootClassName
-          : `ff-table ${props.rootClassName ?? ''}`.trim(),
-      )
-      .ffTableHighlightFrame(props.onHighlightFrame)
-      .attrs({
-        'data-size': props.size ?? 'default',
-        'data-radius': props.radius ?? 'rounded',
-        'data-selected-indices': (props.selectedIndices ?? []).join(','),
-        'data-selection-mirrors': JSON.stringify(props.selectionMirrors ?? []),
-        'data-snap-key':
-          props.snapKey === undefined ? '' : `${typeof props.snapKey}:${props.snapKey}`,
-        'data-hover': props.hover === false ? 'off' : 'on',
-        'data-hide-head-highlight': String(!!props.hideHeadHighlight),
-        'data-held-head-index': props.heldHeadIndex == null ? '' : String(props.heldHeadIndex),
-        ...props.rootAttributes,
-      })
-      .onMount(RunTable({}))
-      .children(
-        table,
-        MarkerStore(h)
-          .class('ff-table-markers')
-          .style({ display: 'none' })
-          .attrs({ 'aria-hidden': 'true', inert: '' })
-          .children(
-            ...(props.hoverMarkers ?? []).map((marker) =>
-              h.div
-                .key(String(marker.index))
-                .attr('data-table-hover-marker', String(marker.index))
-                .children(marker.content),
+  h.table
+    .attr('data-slot', 'table-element')
+    .class(tableStyle.element())
+    .forward((table) =>
+      TableSurface(h)
+        .attr('data-table-root', '')
+        .class(tableStyle.root, props.rootClassName)
+        .ffTableHighlightFrame(props.onHighlightFrame)
+        .attrs({
+          'data-size': props.size ?? 'default',
+          'data-radius': props.radius ?? 'rounded',
+          'data-selected-indices': (props.selectedIndices ?? []).join(','),
+          'data-selection-mirrors': JSON.stringify(props.selectionMirrors ?? []),
+          'data-snap-key':
+            props.snapKey === undefined ? '' : `${typeof props.snapKey}:${props.snapKey}`,
+          'data-hover': props.hover === false ? 'off' : 'on',
+          'data-hide-head-highlight': String(!!props.hideHeadHighlight),
+          'data-held-head-index': props.heldHeadIndex == null ? '' : String(props.heldHeadIndex),
+          ...props.rootAttributes,
+        })
+        .onMount(RunTable({}))
+        .children(
+          table,
+          MarkerStore(h)
+            .attr('data-slot', 'table-markers')
+            .class('hidden')
+            .style({ display: 'none' })
+            .attrs({ 'aria-hidden': 'true', inert: '' })
+            .children(
+              ...(props.hoverMarkers ?? []).map((marker) =>
+                h.div
+                  .key(String(marker.index))
+                  .attr('data-table-hover-marker', String(marker.index))
+                  .children(marker.content),
+              ),
             ),
-          ),
-        h.div.class('ff-table-marker-carrier').attrs({ 'aria-hidden': 'true', inert: '' }),
-      ),
-  );
+          h.div
+            .attr('data-slot', 'table-marker-carrier')
+            .class(tableStyle.markerCarrier)
+            .attrs({ 'aria-hidden': 'true', inert: '' }),
+        ),
+    );
 
 export const TableHeader = <Msg>(h: Html.H<Msg>) => h.thead;
 export const TableBody = <Msg>(h: Html.H<Msg>) => h.tbody;
@@ -125,18 +126,23 @@ export interface TableRowProps {
   readonly keepRule?: boolean;
 }
 export const TableRow = <Msg>(h: Html.H<Msg>, props: TableRowProps = {}) =>
-  h.tr.class('ff-table-row').attrs({
-    'data-keep-rule': props.keepRule ? '' : undefined,
-    'data-fluid-hover-index': props.index === undefined ? undefined : String(props.index),
-  });
+  h.tr
+    .attr('data-slot', 'table-row')
+    .class(tableStyle.row())
+    .attrs({
+      'data-keep-rule': props.keepRule ? '' : undefined,
+      'data-fluid-hover-index': props.index === undefined ? undefined : String(props.index),
+    });
 
 /** A header cell. Only actionable header cells, given a `hoverIndex`, join
  * the header's horizontal highlight. */
 export const TableHead = <Msg>(h: Html.H<Msg>, props: { readonly hoverIndex?: number } = {}) =>
   h.th
-    .class('ff-table-head')
+    .attr('data-slot', 'table-head')
+    .class(tableStyle.head())
     .attr('data-head-hover', props.hoverIndex === undefined ? undefined : String(props.hoverIndex));
-export const TableCell = <Msg>(h: Html.H<Msg>) => h.td.class('ff-table-cell');
+export const TableCell = <Msg>(h: Html.H<Msg>) =>
+  h.td.attr('data-slot', 'table-cell').class(tableStyle.cell());
 
 export interface TableEmptyProps<Msg> {
   /** How many columns the message spans: the table's column count. */
@@ -156,24 +162,37 @@ export interface TableEmptyProps<Msg> {
  * Extra content chains on as its children. */
 export const TableEmpty = <Msg>(h: Html.H<Msg>, props: TableEmptyProps<Msg>) =>
   h.div
-    .class('ff-table-empty')
+    .attr('data-slot', 'table-empty-content')
+    .class(tableStyle.empty)
     .style({ '--table-empty-rows': String(props.rows ?? 3) })
     .children(
-      props.title === undefined ? null : h.span.class('ff-table-empty-title').children(props.title),
+      props.title === undefined
+        ? null
+        : h.span
+            .attr('data-slot', 'table-empty-title')
+            .class(tableStyle.emptyTitle)
+            .children(props.title),
       props.description === undefined
         ? null
-        : h.span.class('ff-table-empty-description').children(props.description),
+        : h.span
+            .attr('data-slot', 'table-empty-description')
+            .class(tableStyle.emptyDescription)
+            .children(props.description),
     )
     .forward((empty) =>
       h.tr.attr('data-slot', 'table-empty').children(
         h.td
-          .class('ff-table-empty-cell')
+          .attr('data-slot', 'table-empty-cell')
+          .class(tableStyle.emptyCell)
           .attr('colspan', String(props.columns))
           .children(
             empty.children(
               props.action === undefined
                 ? null
-                : h.div.class('ff-table-empty-action').children(props.action),
+                : h.div
+                    .attr('data-slot', 'table-empty-action')
+                    .class(tableStyle.emptyAction)
+                    .children(props.action),
             ),
           ),
       ),

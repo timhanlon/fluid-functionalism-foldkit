@@ -135,7 +135,7 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
     let crossesSelected = false;
     if (options.tabs) {
       const selected = selectedIndex();
-      container.classList.toggle('ff-tabs-hovering', index !== null && index !== selected);
+      container.toggleAttribute('data-tabs-hovering', index !== null && index !== selected);
       if (index === selected) index = null;
       crossesSelected =
         active !== null &&
@@ -174,7 +174,8 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
       removeLayer();
       layer = document.createElement('div');
       layer.dataset.slot = 'fluid-hover-highlight';
-      layer.className = 'ff-hover-highlight';
+      layer.className =
+        'pointer-events-none absolute left-0 top-0 bg-hover z-0 will-change-transform';
       const origin =
         options.fromSelector && !options.tabs
           ? (rects[items.findIndex((item) => item.matches(options.fromSelector!))] ?? rect)
@@ -269,7 +270,9 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
     if (!selectedLayer) {
       selectedLayer = document.createElement('div');
       selectedLayer.dataset.slot = 'fluid-hover-highlight';
-      selectedLayer.className = 'ff-selected-highlight';
+      selectedLayer.dataset.selectionLayer = '';
+      selectedLayer.className =
+        'pointer-events-none absolute left-0 top-0 bg-active z-0 will-change-transform [[data-tabs-hovering]>&]:opacity-80 [[data-tabs-hovering]>&]:transition-opacity [[data-tabs-hovering]>&]:duration-80';
       selectedLayer.style.left = '0px';
       selectedLayer.style.top = '0px';
       container.prepend(selectedLayer);
@@ -485,7 +488,11 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
       ...(options.tabs ? ['class'] : []),
     ],
   });
-  container.classList.add('ff-hover-scope');
+  const scopeUtilities = ['relative', 'isolate'].filter(
+    (token) => !container.classList.contains(token),
+  );
+  container.classList.add(...scopeUtilities);
+  container.dataset.fluidHoverScope = '';
   if (options.trackPointer !== false) {
     container.addEventListener('pointerenter', onEnter);
     container.addEventListener('pointermove', onMove);
@@ -529,14 +536,15 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
       removeLayer();
       selectedTravel?.stop();
       selectedLayer?.remove();
-      container.classList.remove('ff-hover-scope');
+      container.classList.remove(...scopeUtilities);
+      delete container.dataset.fluidHoverScope;
       container.removeEventListener('pointerenter', onEnter);
       container.removeEventListener('pointermove', onMove);
       container.removeEventListener('pointerleave', leave);
       container.removeEventListener('focusin', onFocus);
       container.removeEventListener('focusout', onBlur);
       container.removeEventListener('keydown', onKey);
-      container.classList.remove('ff-tabs-hovering');
+      container.removeAttribute('data-tabs-hovering');
       container.removeEventListener('click', onClick);
       container.removeEventListener('pointerdown', onPress, true);
     },

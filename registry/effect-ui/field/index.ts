@@ -3,7 +3,7 @@ import type { Html } from '@effect/ui/html';
 import { domMount } from '../dom-mount';
 import { Icon } from '../icons';
 import { linkDescriptions } from '../../shared/field/behaviour';
-import '../../shared/field/styles.css';
+import * as classes from '../../shared/field/classes';
 
 export type Orientation = 'vertical' | 'horizontal' | 'responsive';
 export interface FieldParts<Msg, C extends View.Children<Msg> = []> {
@@ -29,7 +29,7 @@ export function Field<Msg, C extends View.Children<Msg> = []>(
   },
 ) {
   return h.div
-    .class('ff-field')
+    .class(classes.root(props))
     .attrs({
       'data-slot': 'field',
       'data-orientation': props.orientation ?? 'vertical',
@@ -56,24 +56,29 @@ const slot = <Msg, C extends View.Children<Msg>>(
 export const FieldGroup = <Msg, C extends View.Children<Msg> = []>(
   h: Html.H<Msg>,
   props: FieldParts<Msg, C>,
-) => slot(h.div, 'ff-field-group', 'field-group', props);
+) => slot(h.div, classes.group, 'field-group', props);
 
 export const FieldContent = <Msg, C extends View.Children<Msg> = []>(
   h: Html.H<Msg>,
   props: FieldParts<Msg, C>,
-) => slot(h.div, 'ff-field-content', 'field-content', props);
+) => slot(h.div, classes.content, 'field-content', props);
 
 export const FieldTitle = <Msg, C extends View.Children<Msg> = []>(
   h: Html.H<Msg>,
   props: FieldParts<Msg, C>,
-) => slot(h.div, 'ff-field-title', 'field-title', props);
+) =>
+  h.div
+    .class(classes.title(props))
+    .style({ fontVariationSettings: classes.normal })
+    .attrs({ 'data-slot': 'field-title', ...shape(props) })
+    .children(props.children ?? []);
 
 export function FieldSet<Msg, C extends View.Children<Msg> = []>(
   h: Html.H<Msg>,
   props: FieldParts<Msg, C> & { readonly disabled?: boolean },
 ) {
   return h.fieldset
-    .class('ff-field-set')
+    .class(classes.set)
     .attrs({ 'data-slot': 'field-set', ...shape(props) })
     .disabled(!!props.disabled)
     .children(props.children ?? []);
@@ -84,7 +89,8 @@ export function FieldLegend<Msg, C extends View.Children<Msg> = []>(
   props: FieldParts<Msg, C> & { readonly variant?: 'legend' | 'label' },
 ) {
   return h.legend
-    .class('ff-field-legend')
+    .class(classes.legend(props))
+    .style({ fontVariationSettings: props.variant === 'label' ? classes.normal : classes.semibold })
     .attrs({
       'data-slot': 'field-legend',
       'data-variant': props.variant ?? 'legend',
@@ -98,7 +104,8 @@ export function FieldLabel<Msg, C extends View.Children<Msg> = []>(
   props: FieldParts<Msg, C> & { readonly htmlFor?: string },
 ) {
   return h.label
-    .class('ff-field-label')
+    .class(classes.label(props))
+    .style({ fontVariationSettings: classes.normal })
     .attrs({
       'data-slot': 'field-label',
       ...shape(props),
@@ -114,7 +121,8 @@ export function FieldDescription<Msg, C extends View.Children<Msg> = []>(
 ) {
   return h.p
     .id(props.id)
-    .class('ff-field-description')
+    .class(classes.description(props))
+    .style({ fontVariationSettings: classes.normal })
     .attrs({ 'data-slot': 'field-description', ...shape(props) })
     .children(props.children ?? []);
 }
@@ -140,20 +148,25 @@ export function FieldError<Msg, C extends View.Children<Msg> = []>(
   if (!children.length && !messages.length) return null;
   return h.div
     .id(props.id)
-    .class('ff-field-error')
+    .class(classes.error(props))
+    .style({ fontVariationSettings: classes.normal })
     .attrs({ 'data-slot': 'field-error', role: 'alert', ...shape(props) })
     .children(
       h.span
-        .class('ff-field-error-icon')
+        .class(classes.errorIcon(props))
         .attr('aria-hidden', 'true')
         .children(Icon<Msg>('circle-alert', props.icons)),
       h.div
-        .class('ff-field-error-content')
+        .class('min-w-0')
         .children(
           children.length
             ? children
             : messages.length > 1
-              ? [h.ul(messages.map((message) => h.li(message)))]
+              ? [
+                  h.ul
+                    .class('m-0 flex list-none flex-col gap-1 p-0')
+                    .children(messages.map((message) => h.li(message))),
+                ]
               : [messages[0]!],
         ),
     );
@@ -165,10 +178,15 @@ export function FieldSeparator<Msg, C extends View.Children<Msg> = []>(
 ) {
   const children = props.children ?? [];
   return h.div
-    .class('ff-field-separator')
+    .class(classes.separator)
     .attrs({ 'data-slot': 'field-separator', ...shape(props) })
     .children(
-      h.div.class('ff-field-separator-line').attr('aria-hidden', 'true'),
-      children.length ? h.span.class('ff-field-separator-text').children(children) : null,
+      h.div.class(classes.line).attr('aria-hidden', 'true'),
+      children.length
+        ? h.span
+            .class(classes.separatorText(props))
+            .style({ fontVariationSettings: classes.normal })
+            .children(children)
+        : null,
     );
 }

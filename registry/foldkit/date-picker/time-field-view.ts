@@ -1,3 +1,4 @@
+import * as popupStyle from '../../shared/popup/classes';
 import { Option } from 'effect';
 import { Popover } from '@foldkit/ui';
 import { Submodel } from 'foldkit';
@@ -7,7 +8,7 @@ import { Model, Message } from './time-field-model';
 import * as Edit from '../../shared/date-picker/time-field-state';
 import { Anchored, FieldMounted, ListMounted } from './time-field-runtime';
 import { formatDuration, formatTime } from '../../shared/date-picker/time';
-import '../../shared/date-picker/styles.css';
+import * as dateStyle from '../../shared/date-picker/classes';
 export interface Props extends Edit.Options {
   readonly label: string;
   readonly liveAnchorId?: string;
@@ -53,12 +54,12 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       anchor: { placement: 'bottom-start', gap: 6, padding: 8, portal: true },
       toView: (info) =>
         h.span(
-          [h.Class('ff-time-field-host')],
+          [h.DataAttribute('slot', 'time-field-host'), h.Class(dateStyle.timeFieldHost)],
           [
             h.span(
               [
                 h.Id(anchorId),
-                h.Class('ff-date-picker-time'),
+                h.Class(dateStyle.time),
                 h.DataAttribute('slot', 'date-picker-time'),
                 h.DataAttribute('datepicker-segment', ''),
                 h.DataAttribute(
@@ -70,10 +71,17 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               [
                 props.prefix ?? null,
                 h.span(
-                  [h.Class('ff-time-input-grid')],
+                  [h.DataAttribute('slot', 'time-input-grid'), h.Class(dateStyle.timeInputGrid)],
                   [
                     ...[text || props.placeholder, ...widest].map((value) =>
-                      h.span([h.Class('ff-time-input-sizer'), h.AriaHidden(true)], [value]),
+                      h.span(
+                        [
+                          h.DataAttribute('slot', 'time-input-sizer'),
+                          h.Class(dateStyle.timeInputSizer),
+                          h.AriaHidden(true),
+                        ],
+                        [value],
+                      ),
                     ),
                     h.input([
                       h.Id(`${model.id}-input`),
@@ -107,7 +115,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                 props.suffix
                   ? h.span(
                       [
-                        h.Class('ff-time-suffix'),
+                        h.DataAttribute('slot', 'time-suffix'),
+                        h.Class(dateStyle.timeSuffix),
                         h.DataAttribute(
                           'editing',
                           String(model.edit.isOpen || Option.isSome(model.edit.draft)),
@@ -122,7 +131,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               ? h.div(
                   [
                     ...info.backdrop,
-                    h.Class('ff-popup-backdrop'),
+                    h.Class(popupStyle.shield),
+                    h.DataAttribute('popup-backdrop', ''),
                     h.AriaHidden(true),
                     h.DataAttribute('slot', 'popup-shield'),
                     h.DataAttribute('shield-for', `${model.popover.id}-panel`),
@@ -136,7 +146,9 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   [
                     ...info.panel,
                     h.OnMount(Anchored({ anchorId })),
-                    h.Class('ff-popup ff-time-popup'),
+                    h.DataAttribute('slot', 'time-popup'),
+                    h.Class(`${popupStyle.panel} ${dateStyle.timePopup}`),
+                    h.DataAttribute('popup', ''),
                     h.DataAttribute('radius', props.radius === 'sharp' ? 'sharp' : 'rounded'),
                     h.DataAttribute('open', String(model.edit.isOpen)),
                     h.DataAttribute('size', props.size ?? 'default'),
@@ -144,13 +156,14 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   [
                     ScrollArea.view(
                       {
-                        className: 'ff-time-scroll',
-                        viewportClassName: 'ff-time-viewport ff-scroll-fade',
+                        className: dateStyle.timeScroll,
+                        viewportClassName: dateStyle.timeViewport,
                         children: [
                           h.div(
                             [
                               h.Id(listId),
-                              h.Class('ff-time-list'),
+                              h.DataAttribute('slot', 'time-list'),
+                              h.Class(dateStyle.timeList),
                               h.Role('listbox'),
                               h.AriaLabel(props.label),
                               h.DataAttribute(
@@ -180,18 +193,26 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                                   h.Key(String(slot.minutes)),
                                   h.Id(`${listId}-${index}`),
                                   h.Role('option'),
-                                  h.Class('ff-time-option'),
+                                  h.DataAttribute('slot', 'time-option'),
+                                  h.Class(dateStyle.timeOption),
                                   h.AriaSelected(index === selected),
                                   h.DataAttribute('active', String(index === active)),
                                   h.OnClick(Message.Edit({ message: Edit.make.Picked(index) })),
                                 ],
                                 [
                                   h.span(
-                                    [h.Class('ff-time-option-label')],
+                                    [
+                                      h.DataAttribute('slot', 'time-option-label'),
+                                      h.Class(dateStyle.timeOptionLabel),
+                                    ],
                                     [
                                       ...[labels[index]!, ...widest].map((value) =>
                                         h.span(
-                                          [h.Class('ff-time-option-sizer'), h.AriaHidden(true)],
+                                          [
+                                            h.DataAttribute('slot', 'time-option-sizer'),
+                                            h.Class(dateStyle.timeOptionSizer),
+                                            h.AriaHidden(true),
+                                          ],
                                           [value],
                                         ),
                                       ),
@@ -201,7 +222,10 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                                   slot.duration === undefined
                                     ? null
                                     : h.span(
-                                        [h.Class('ff-time-option-duration')],
+                                        [
+                                          h.DataAttribute('slot', 'time-option-duration'),
+                                          h.Class(dateStyle.timeOptionDuration),
+                                        ],
                                         [formatDuration(slot.duration)],
                                       ),
                                 ],

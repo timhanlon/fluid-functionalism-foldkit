@@ -1,7 +1,6 @@
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { mountHover } from '../../../src/fluid-hover/engine';
 import { fillTransform, tick, type Clock } from './clock';
-import '../../../src/fluid-hover/styles.css';
 
 /** Track widths, the active fill and the autoplay clock, which calls
  * `advance` with the next slide. */
@@ -12,7 +11,7 @@ export function mountCarouselDots(
   const root = element,
     reduce = matchMedia('(prefers-reduced-motion:reduce)');
   const hover = mountHover(root, {
-    itemSelector: '.ff-carousel-dot',
+    itemSelector: 'button',
     axis: 'x',
     nearest: false,
     keyboardNavigation: false,
@@ -32,9 +31,7 @@ export function mountCarouselDots(
     disposed = false;
   const external = () => (root.dataset.progress === '' ? undefined : Number(root.dataset.progress));
   const paint = () => {
-    const fill = root.querySelector<HTMLElement>(
-      '.ff-carousel-dot[aria-current=true] .ff-carousel-fill',
-    );
+    const fill = root.querySelector<HTMLElement>('button[aria-current=true] > span > span');
     if (fill) fill.style.transform = fillTransform(external() ?? (autoplay ? clock.progress : 1));
   };
   const sync = () => {
@@ -43,8 +40,8 @@ export function mountCarouselDots(
     if (!initialized || value !== clock.value || playing !== autoplay)
       clock = { value, progress: playing ? 0 : 1, waiting: false };
     autoplay = playing;
-    for (const dot of root.querySelectorAll<HTMLElement>('.ff-carousel-dot')) {
-      const track = dot.querySelector<HTMLElement>('.ff-carousel-track');
+    for (const dot of root.querySelectorAll<HTMLElement>('button')) {
+      const track = dot.querySelector<HTMLElement>(':scope > span');
       if (!track) continue;
       const target = dot.getAttribute('aria-current') === 'true' ? 24 : 6;
       let previous = widths.get(track);

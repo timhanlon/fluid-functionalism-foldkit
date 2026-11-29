@@ -1,4 +1,7 @@
-import { Command, Component, Mount, UiSchema, type View } from '@effect/ui';
+import { iconStroke } from '../../shared/icons/catalog';
+import { weightClass } from '../../shared/icons/classes';
+import * as style from '../../shared/input-message/classes';
+import { Command, Component, Mount, Subscription, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Effect, Queue, Schema, Stream, type Scope } from 'effect';
 import { cn } from '../../../src/lib/utils';
@@ -7,7 +10,7 @@ import { FileThumbnail } from '../file-thumbnail';
 import { Icon } from '../icons';
 import type { IconName } from '../../shared/icons/catalog';
 import { KeyCap } from '../key-cap';
-import { shapeClass, shapeRadius } from '../../shared/shape';
+import { shapeRadius } from '../../shared/shape';
 import { Tooltip } from '../tooltip';
 import { TooltipGroup } from '../tooltip/group';
 import { mountInputMessage } from '../../shared/input-message/behaviour';
@@ -21,8 +24,6 @@ import {
   supportsQueue,
 } from '../../shared/input-message/logic';
 import { QueuedMessage, Status } from '../../shared/input-message/queued';
-import '../../../src/fluid-hover/styles.css';
-import '../../shared/input-message/styles.css';
 
 export { addFiles, defaultAccept, isBusy, QueuedMessage, Status };
 
@@ -60,6 +61,8 @@ export const FluidInputMessageProps = Schema.Struct({
   maxFiles: Schema.optional(Schema.Number),
   status: Schema.optional(Status),
   queue: Schema.optional(Schema.Array(QueuedMessage)),
+  /** Releases one queued item when a reply ends by default. Set false when the transport owns release. */
+  autoReleaseQueue: Schema.optional(Schema.Boolean),
   history: Schema.optional(Schema.Array(Schema.String)),
   suggestions: Schema.optional(Schema.Array(Schema.String)),
   placeholderSuggestion: Schema.optional(Schema.String),
@@ -77,6 +80,7 @@ const FluidInputMessageMessage = UiSchema.TaggedEnum({
   SteppedHistory: { step: Schema.Literals([-1, 1]) },
   ClickedSend: {},
   ClickedStop: {},
+  ObservedStatus: { status: Schema.NullOr(Status) },
   HoveredSuggestion: { index: Schema.Number },
   ClickedSuggestion: { index: Schema.Number },
   BlurredField: {},
@@ -95,8 +99,12 @@ type FluidInputMessageMessage = typeof FluidInputMessageMessage.Type;
 export const FluidInputMessageEvents = UiSchema.TaggedEnum({
   RequestedValue: { value: Schema.String },
   RequestedFiles: { files: Schema.Array(Schema.File) },
-  /** A submit while idle: the consumer sends it and clears the draft. */
-  Submitted: { value: Schema.String, files: Schema.Array(Schema.File) },
+  /** A draft submit or an automatic dispatch with the original queue ID. */
+  Submitted: {
+    value: Schema.String,
+    files: Schema.Array(Schema.File),
+    queuedId: Schema.optionalKey(Schema.String),
+  },
   RequestedQueue: { queue: Schema.Array(QueuedMessage) },
   /** A queued item returns to the composer, replacing the draft. */
   RequestedEdit: {
@@ -190,18 +198,30 @@ export const FluidInputMessage = Html.component({
     suggestionSource: Schema.Literals(['keyboard', 'pointer']),
     dragOver: Schema.Boolean,
     nextQueueId: Schema.Number,
+    previousStatus: Schema.NullOr(Status),
+    announcement: Schema.String,
   }),
   message: FluidInputMessageMessage,
   events: FluidInputMessageEvents,
 }).make({
-  init: () => ({
+  init: ({ props }) => ({
     historyIndex: null,
     draftBeforeHistory: '',
     activeSuggestion: null,
     suggestionSource: 'keyboard' as const,
     dragOver: false,
     nextQueueId: 0,
+    previousStatus: props.status ?? null,
+    announcement: '',
   }),
+  subscriptions: ({ props }) =>
+    props.autoReleaseQueue !== false && supportsQueue(props)
+      ? [
+          Subscription.make('status', props.status ?? null, (status) =>
+            Stream.make(FluidInputMessageMessage.ObservedStatus({ status })),
+          ),
+        ]
+      : [],
   update: ($, message) => {
     const options = $.props;
     const model = $.model;
@@ -277,6 +297,26 @@ export const FluidInputMessage = Html.component({
       },
       ClickedSend: send,
       ClickedStop: () => $.emit(E.RequestedStop()),
+      ObservedStatus: ({ status }) => {
+        const transition = $.evolve({ previousStatus: status });
+        if (options.autoReleaseQueue === false || !supportsQueue(options)) return transition;
+        const outcome = releaseOnStatusChange(
+          options.queue ?? [],
+          model.previousStatus ?? undefined,
+          status ?? undefined,
+        );
+        return outcome.sent
+          ? $.evolve({ previousStatus: status, announcement: outcome.announcement ?? '' })
+              .emit(E.RequestedQueue({ queue: outcome.queue }))
+              .emit(
+                E.Submitted({
+                  value: outcome.sent.text,
+                  files: outcome.sent.files,
+                  queuedId: outcome.sent.id,
+                }),
+              )
+          : transition;
+      },
       HoveredSuggestion: ({ index }) => {
         // -1: the pointer left the list, which clears the highlight, as upstream.
         if (index < 0)
@@ -357,7 +397,7 @@ export const FluidInputMessage = Html.component({
       inputId: inputId(props.id),
       listId: `${props.id}-suggestions`,
       ghostId: `${props.id}-ghost`,
-      live: props.live ?? '',
+      live: props.live ?? model.announcement,
       open,
       active,
       dragging,
@@ -445,7 +485,11 @@ export interface InputMessageOptions<Msg> {
   readonly props: FluidInputMessageProps;
   readonly onValue: (value: string) => Msg;
   readonly onFiles?: (files: readonly File[]) => Msg;
-  readonly onSubmit: (value: string, files: readonly File[]) => Msg;
+  readonly onSubmit: (
+    value: string,
+    files: readonly File[],
+    meta?: { readonly queuedId: string },
+  ) => Msg;
   readonly onQueue?: (queue: readonly QueuedMessage[]) => Msg;
   readonly onEdit?: (edit: {
     readonly value: string;
@@ -494,11 +538,7 @@ function Composer<Msg>(
   const mode = buttonMode(props, !!options.stoppable);
   const clickToFocus = options.clickToFocus !== false && !props.disabled;
   const icon = (name: IconName) => Icon<Msg>(name, options.icons);
-  const x = (px: number) =>
-    h.span
-      .class('ff-im-x')
-      .style({ '--ff-im-x': `${px}px` })
-      .children(icon('x'));
+  const x = (px: number) => h.span.class(cn(style.x(px), weightClass.regular)).children(icon('x'));
   const region = (
     name: string,
     isOpen: boolean,
@@ -507,13 +547,14 @@ function Composer<Msg>(
   ) =>
     h.div
       .key(`region-${name}`)
-      .class('ff-im-region', extraClass)
+      .class(style.region, extraClass)
       .attrs({ 'data-im-region': name, 'data-open': isOpen ? '' : undefined })
       .children(content);
   const tiles = files.map((file, index) =>
     h.div
       .key(fileKey(file))
-      .class('ff-im-tile')
+      .attr('data-slot', 'im-tile')
+      .class(style.tile)
       .attr('data-im-tile', fileKey(file))
       .children(
         FileThumbnail(h, {
@@ -527,7 +568,8 @@ function Composer<Msg>(
           trigger: (element) =>
             composer
               .removeFile(element, index)
-              .class('ff-im-tile-remove')
+              .attr('data-slot', 'im-tile-remove')
+              .class(style.tileRemove(style.touch()))
               .attrs({ type: 'button', 'aria-label': `Remove ${file.name}` })
               .children(x(12)),
         }),
@@ -537,7 +579,8 @@ function Composer<Msg>(
     composer
       .queued(h.div, item.id)
       .key(item.id)
-      .class('ff-im-queued')
+      .attr('data-slot', 'im-queued')
+      .class(style.queued(size === 'compact'))
       .attrs({
         'data-im-queued': item.id,
         tabindex: '0',
@@ -547,17 +590,23 @@ function Composer<Msg>(
         item.files.length > 0
           ? h.span
               .key('files')
-              .class('ff-im-queued-files')
+              .attr('data-slot', 'im-queued-files')
+              .class(style.queuedFiles)
               .children(icon('image'), item.text ? h.span(String(item.files.length)) : null)
           : null,
-        h.span.key('label').class('ff-im-queued-label').children(queueLabel(item)),
+        h.span
+          .key('label')
+          .attr('data-slot', 'im-queued-label')
+          .class(style.queuedLabel)
+          .children(queueLabel(item)),
         Tooltip(h, {
           key: `${composer.id}-queue-${item.id}`,
           props: { content: 'Remove', side: 'top', radius: options.radius },
           trigger: (element) =>
             composer
               .removeQueued(element, item.id)
-              .class('ff-im-queued-remove')
+              .attr('data-slot', 'im-queued-remove')
+              .class(style.queuedRemove(style.touch()))
               .attrs({ type: 'button', 'aria-label': `Remove queued message: ${queueLabel(item)}` })
               .children(x(13)),
         }),
@@ -565,12 +614,14 @@ function Composer<Msg>(
   );
   const field = h.div
     .key('field')
-    .class('ff-im-field-wrap')
+    .attr('data-slot', 'im-field-wrap')
+    .class(style.fieldWrap)
     .children(
       composer
         .field(h.textarea)
         .id(composer.fieldId)
-        .class('ff-im-field')
+        .attr('data-slot', 'im-field')
+        .class(style.field(size === 'compact'))
         .attrs({
           rows: String(options.minRows ?? 1),
           'aria-label': options.ariaLabel ?? 'Message',
@@ -586,14 +637,19 @@ function Composer<Msg>(
       ghost
         ? h.div
             .key('ghost')
-            .class('ff-im-ghost')
+            .attr('data-slot', 'im-ghost')
+            .class(style.ghost(size === 'compact'))
             .attr('aria-hidden', 'true')
             .children(
               h.span
-                .class('ff-im-ghost-line')
+                .attr('data-slot', 'im-ghost-line')
+                .class(style.ghostLine)
                 .children(
-                  h.span.class('ff-im-ghost-text').children(props.placeholderSuggestion!),
-                  KeyCap(h, 'Tab', { className: 'ff-im-ghost-kbd' }),
+                  h.span
+                    .attr('data-slot', 'im-ghost-text')
+                    .class(style.ghostText)
+                    .children(props.placeholderSuggestion!),
+                  KeyCap(h, 'Tab', { className: style.ghostKbd }),
                 ),
             )
         : null,
@@ -618,22 +674,27 @@ function Composer<Msg>(
     label:
       mode === 'stop' ? 'Stop' : mode === 'queue' ? 'Queue message' : (options.sendLabel ?? 'Send'),
     disabled: mode === 'stop' ? !!props.disabled : !canSend(props),
-    className: 'ff-im-send',
+
     children: [
       mode === 'stop'
-        ? h.span.key('stop').class('ff-im-send-glyph', 'ff-im-stop')
-        : h.span.key('arrow').class('ff-im-send-glyph').children(icon('arrow-up')),
+        ? h.span
+            .key('stop')
+            .attr('data-slot', 'im-send-glyph')
+            .class(style.sendGlyph)
+            .children(h.span.class(style.stop))
+        : h.span
+            .key('arrow')
+            .attr('data-slot', 'im-send-glyph')
+            .class(style.sendGlyph)
+            .children(
+              Icon<Msg>('arrow-up', options.icons, { className: style.arrow(size === 'compact') }),
+            ),
     ],
   }).key('send');
   return composer
     .root(h.div)
-    .class(
-      cn(
-        'ff-input-message bg-surface-2 shadow-surface-2',
-        shapeClass(options.radius, 'rounded-xl', 'rounded-3xl'),
-        options.className,
-      ),
-    )
+    .attr('data-slot', 'input-message')
+    .class(style.root(options.radius, clickToFocus, Boolean(props.disabled), options.className))
     .attrs({
       'data-size': size,
       'data-radius': options.radius ?? 'rounded',
@@ -670,7 +731,8 @@ function Composer<Msg>(
             'files',
             files.length > 0,
             h.div
-              .class('ff-im-files')
+              .attr('data-slot', 'im-files')
+              .class(style.files)
               .children(
                 files.length > 0
                   ? TooltipGroup(h, { key: `${composer.id}-attachments`, children: tiles })
@@ -682,18 +744,21 @@ function Composer<Msg>(
         ? region(
             'queue',
             queue.length > 0,
-            h.div.class('ff-im-queue').attr('data-im-queue', '').children(rows),
+            h.div
+              .attr('data-slot', 'im-queue')
+              .class(style.queue)
+              .attr('data-im-queue', '')
+              .children(rows),
           )
         : null,
       field,
       h.div
         .key('footer')
-        .class('ff-im-footer')
+        .attr('data-slot', 'im-footer')
+        .class(style.footer(size === 'compact'))
         .children(
-          h.div.class('ff-im-slot', 'ff-im-slot-left').children(options.leftSlot?.(composer) ?? []),
-          h.div
-            .class('ff-im-slot', 'ff-im-slot-right')
-            .children(options.rightSlot?.(composer) ?? [], send),
+          h.div.class(style.slotLeft).children(options.leftSlot?.(composer) ?? []),
+          h.div.class(style.slotRight).children(options.rightSlot?.(composer) ?? [], send),
         ),
       suggestions.length > 0
         ? region(
@@ -701,7 +766,8 @@ function Composer<Msg>(
             open,
             h.div
               .id(composer.listId)
-              .class('ff-im-suggestions')
+              .attr('data-slot', 'im-suggestions')
+              .class(style.suggestions)
               .attrs({ role: 'listbox', 'aria-label': 'Suggested prompts' })
               .children(
                 suggestions.map((text, index) =>
@@ -709,7 +775,8 @@ function Composer<Msg>(
                     .suggestion(h.div, index)
                     .key(`${text}-${index}`)
                     .id(`${composer.listId}-${index}`)
-                    .class('ff-im-suggestion')
+                    .attr('data-slot', 'im-suggestion')
+                    .class(style.suggestion(size === 'compact', index === active))
                     .attrs({
                       role: 'option',
                       'aria-selected': String(index === active),
@@ -717,21 +784,34 @@ function Composer<Msg>(
                       'data-active': index === active ? '' : undefined,
                     })
                     .children(
-                      h.span.class('ff-im-suggestion-text').children(text),
+                      h.span
+                        .attr('data-slot', 'im-suggestion-text')
+                        .class(style.queuedLabel)
+                        .children(text),
                       index === 0 && active === null
                         ? h.span
                             .key('hint')
-                            .class('ff-im-suggestion-hint')
-                            .children(icon('arrow-down'))
+                            .attr('data-slot', 'im-suggestion-hint')
+                            .class(style.suggestionHint)
+                            .children(
+                              Icon<Msg>('arrow-down', options.icons, {
+                                className: iconStroke(options.icons),
+                              }),
+                            )
                         : h.span
                             .key('enter')
-                            .class('ff-im-suggestion-enter')
+                            .attr('data-slot', 'im-suggestion-enter')
+                            .class(style.suggestionEnter(index === active))
                             .attr('data-shown', index === active ? '' : undefined)
-                            .children(icon('corner-down-left')),
+                            .children(
+                              Icon<Msg>('corner-down-left', options.icons, {
+                                className: iconStroke(options.icons),
+                              }),
+                            ),
                     ),
                 ),
               ),
-            'ff-im-suggestions-region',
+            style.suggestionsRegion,
           )
         : null,
       h.span
@@ -753,7 +833,8 @@ export function InputMessage<Msg>(h: Html.H<Msg>, options: InputMessageOptions<M
     onEmit: {
       RequestedValue: ({ value }) => options.onValue(value),
       RequestedFiles: ({ files }) => options.onFiles?.(files),
-      Submitted: ({ value, files }) => options.onSubmit(value, files),
+      Submitted: ({ value, files, queuedId }) =>
+        options.onSubmit(value, files, queuedId === undefined ? undefined : { queuedId }),
       RequestedQueue: ({ queue }) => options.onQueue?.(queue),
       RequestedEdit: (edit) => options.onEdit?.(edit),
       RequestedStop: () => options.onStop?.(),

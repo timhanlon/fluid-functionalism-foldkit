@@ -223,8 +223,9 @@ export function engine<T>(
     autoResetPageIndex: false,
     columnResizeMode: 'onChange',
     getColumnCanGlobalFilter: () => true,
-    defaultColumn: { filterFn, size: 166 },
     globalFilterFn: searchFn,
+    ...options.tableOptions,
+    defaultColumn: { filterFn, size: 166, ...options.tableOptions?.defaultColumn },
     initialState: {
       globalFilter: '',
       columnPinning:

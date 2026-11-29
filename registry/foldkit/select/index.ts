@@ -1,3 +1,4 @@
+import * as popupStyle from '../../shared/popup/classes';
 import { Option } from 'effect';
 import { Listbox as Primitive } from '@foldkit/ui';
 import { Submodel } from 'foldkit';
@@ -5,9 +6,17 @@ import type { Html } from 'foldkit/html';
 import { childAttributes } from 'foldkit/html';
 import { Model, Message } from './state';
 import { Mounted, rowContent } from '../popup';
-import { BackdropHover } from './backdrop';
-import '../../shared/select/styles.css';
-export { Model, Message, init, update, Acknowledge, type OutMessage } from './state';
+import * as classes from '../../shared/select/classes';
+
+export {
+  Model,
+  Message,
+  init,
+  update,
+  Acknowledge,
+  type InitConfig,
+  type OutMessage,
+} from './state';
 /** The primitive owns the trigger id used by its focus commands. */
 export const triggerId = (model: Model): string => Primitive.buttonId(model.listbox.id);
 export interface Item {
@@ -38,10 +47,12 @@ export interface Props {
 }
 const primitive = Primitive.create<Item, string>();
 export const view = Submodel.defineView<Model, Message, Props>((model, props, h) => {
-  const selected = props.items.find((item) => item.value === props.value);
+  const value = props.value ?? model.uncontrolledValue;
+  const selected = props.items.find((item) => item.value === value);
   return h.div(
     [
-      h.Class('ff-select-field'),
+      h.Class(classes.field),
+      h.DataAttribute('slot', 'select-field'),
       h.Attribute('data-select-lifetime', String(model.lifetime)),
       h.OnUnmount(Message.Unmounted({ lifetime: model.lifetime })),
     ],
@@ -54,7 +65,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         viewInputs: {
           items: props.items,
           itemToValue: (item) => item.value,
-          maybeSelectedValue: Option.fromUndefinedOr(props.value),
+          maybeSelectedValue: Option.fromUndefinedOr(value),
           isItemDisabled: (item) => !!item.disabled,
           itemToSearchText: (item) => item.label,
           isDisabled: props.disabled,
@@ -67,31 +78,42 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             padding: 8,
             portal: true,
           },
-          className: 'ff-select',
+          className: classes.root,
           attributes: childAttributes([
+            h.DataAttribute('slot', 'select'),
             h.DataAttribute('size', props.size ?? 'default'),
             h.DataAttribute('radius', props.radius ?? 'rounded'),
             h.DataAttribute('variant', props.variant ?? 'bordered'),
           ]),
-          buttonClassName: 'ff-select-trigger',
+          buttonClassName: classes.trigger(props),
           buttonAttributes: childAttributes([
+            h.DataAttribute('slot', 'select-trigger'),
+            h.DataAttribute('state', model.listbox.isOpen ? 'open' : 'closed'),
             ...(props.disabled ? [h.Disabled(true)] : []),
             ...(!selected ? [h.DataAttribute('placeholder', '')] : []),
           ]),
           buttonContent: h.span(
-            [h.Class('ff-select-trigger-content')],
+            [h.Class(classes.contents(props)), h.DataAttribute('slot', 'select-trigger-content')],
             [
               props.icon
-                ? h.span([h.Class('ff-select-icon'), h.AriaHidden(true)], [props.icon])
+                ? h.span(
+                    [
+                      h.Class(classes.icon(props)),
+                      h.DataAttribute('slot', 'select-icon'),
+                      h.AriaHidden(true),
+                    ],
+                    [props.icon],
+                  )
                 : null,
               h.span(
-                [h.Class('ff-select-value')],
+                [h.Class(classes.value), h.DataAttribute('slot', 'select-value')],
                 [props.valueContent ?? selected?.label ?? props.placeholder ?? 'Select…'],
               ),
               ...(props.triggerTrailing ?? []),
               h.svg(
                 [
-                  h.Class('ff-select-chevron'),
+                  h.Class(classes.chevron(props)),
+                  h.DataAttribute('slot', 'select-chevron'),
                   h.AriaHidden(true),
                   h.Attribute('viewBox', '0 0 24 24'),
                   h.Attribute('fill', 'none'),
@@ -104,27 +126,38 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               ),
             ],
           ),
-          itemsClassName: 'ff-popup',
+          itemsClassName: `${popupStyle.panel} ${classes.popup}`,
           itemsAttributes: childAttributes([
+            h.DataAttribute('popup', ''),
             h.AriaLabel(props.label),
             h.DataAttribute('size', props.size ?? 'default'),
             h.DataAttribute('radius', props.radius === 'sharp' ? 'sharp' : 'rounded'),
           ]),
-          itemsScrollClassName: 'ff-popup-viewport ff-scroll-fade',
-          itemsScrollAttributes: childAttributes([h.OnMount(Mounted())]),
-          backdropClassName: 'ff-popup-backdrop ff-select-backdrop',
+          itemsScrollClassName: `${popupStyle.viewport} scroll-fade`,
+          itemsScrollAttributes: childAttributes([
+            h.DataAttribute('popup-viewport', ''),
+            h.OnMount(Mounted()),
+          ]),
+          backdropClassName: popupStyle.shield,
           backdropAttributes: childAttributes([
+            h.DataAttribute('popup-backdrop', ''),
             h.AriaHidden(true),
             h.DataAttribute('slot', 'popup-shield'),
             h.DataAttribute('shield-for', `${model.listbox.id}-items`),
-            h.OnMount(BackdropHover()),
           ]),
           itemGroupKey: (item) => item.group ?? '',
           groupToHeading: (key) =>
-            key ? { content: h.span([h.Class('ff-popup-heading')], [key]) } : undefined,
-          separatorClassName: 'ff-popup-separator',
+            key
+              ? {
+                  content: h.span(
+                    [h.Class(popupStyle.heading), h.DataAttribute('popup-heading', '')],
+                    [key],
+                  ),
+                }
+              : undefined,
+          separatorClassName: popupStyle.separator,
           itemToConfig: (item) => ({
-            className: 'ff-popup-row',
+            className: popupStyle.row,
             content: rowContent({ label: item.label, icon: item.icon, check: true }, h),
           }),
         },
@@ -135,12 +168,14 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         ? h.input([
             h.Type('hidden'),
             h.Name(props.name),
-            h.Value(props.value ?? ''),
+            h.Value(value ?? ''),
             h.Disabled(!!props.disabled),
             ...(props.form ? [h.Attribute('form', props.form)] : []),
           ])
         : null,
-      props.error ? h.span([h.Class('ff-select-error')], [props.error]) : null,
+      props.error
+        ? h.span([h.Class(classes.error), h.DataAttribute('slot', 'select-error')], [props.error])
+        : null,
     ],
   );
 });

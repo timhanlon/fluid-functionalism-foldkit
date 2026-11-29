@@ -2,7 +2,7 @@ import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Input as KitInput } from '@effect/ui-kit';
 import { Icon } from '../icons';
-import '../../shared/input-field/styles.css';
+import * as classes from '../../shared/input-field/classes';
 
 export interface InputFieldProps<Msg> {
   readonly id: string;
@@ -29,7 +29,7 @@ export function InputField<Msg>(h: Html.H<Msg>, props: InputFieldProps<Msg>) {
   const errorId = `${props.id}-description`;
   const { onInput } = props;
   return h.div
-    .class('ff-input-field', props.className)
+    .class(classes.root(props))
     .attrs({
       'data-input-field': '',
       'data-size': props.size,
@@ -39,21 +39,39 @@ export function InputField<Msg>(h: Html.H<Msg>, props: InputFieldProps<Msg>) {
     })
     .children(
       h.label
-        .class('ff-input-label', props.labelHidden && 'ff-input-label-hidden')
+        .class(classes.label(props))
         .attr('for', props.id)
-        .children(props.label),
+        .children(
+          h.span
+            .class(classes.reserve)
+            .attr('aria-hidden', 'true')
+            .style({ fontVariationSettings: classes.semibold })
+            .children(props.label),
+          h.span
+            .class(classes.caption(props))
+            .style({ fontVariationSettings: classes.normal })
+            .children(props.label),
+        ),
       // A second label makes the icon and empty padding focus the control natively.
       h.label
-        .class('ff-input-surface')
+        .class(classes.surface(props))
+        .attr('data-slot', 'input-surface')
         .attr('for', props.id)
         .children(
           props.icon
-            ? h.span.class('ff-input-icon').attr('aria-hidden', 'true').children(props.icon)
+            ? h.span
+                .class(classes.icon(props))
+                .attr('data-slot', 'input-icon')
+                .attr('aria-hidden', 'true')
+                .children(props.icon)
             : null,
           KitInput(h, {
             element: h.input
               .id(props.id)
-              .class('ff-input-control')
+              .attr('aria-label', props.label)
+              .class(classes.control(props))
+              .attr('data-slot', 'input-control')
+              .style({ fontVariationSettings: classes.normal })
               .attrs({
                 type: props.type ?? 'text',
                 name: props.name,
@@ -71,7 +89,9 @@ export function InputField<Msg>(h: Html.H<Msg>, props: InputFieldProps<Msg>) {
       props.error
         ? h.div
             .id(errorId)
-            .class('ff-input-error')
+            .class(classes.error(props))
+            .attr('data-slot', 'input-error')
+            .style({ fontVariationSettings: classes.normal })
             .children(
               h.span
                 .class('contents')

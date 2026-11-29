@@ -1,6 +1,8 @@
+import * as KeyCap from '../key-cap';
+import { capsClass } from '../../shared/key-cap/classes';
+import * as style from '../../shared/ask-user-questions/classes';
 import { Submodel } from 'foldkit';
 import type { ChildAttribute } from 'foldkit/html';
-import { cn } from '../../../src/lib/utils';
 import { icon } from '../icons';
 import * as Button from '../button';
 import { Runtime } from './runtime';
@@ -17,14 +19,6 @@ import {
 } from './state';
 
 /** Upstream's ShortcutChip, inverted on the primary button. */
-const shortcutChip =
-  'inline-flex items-center justify-center gap-0.5 px-1 min-w-[18px] h-[18px] text-[length:var(--fs-micro,11px)] leading-none font-sans bg-background/15 text-background';
-/** The chip's corners per shape (upstream's shape.bg). */
-const shortcutRadius = {
-  rounded: 'rounded-lg',
-  pill: 'rounded-[20px]',
-  sharp: 'rounded-[1px]',
-} as const;
 
 export interface Props {
   /** Use a top-level getter when questions include validation callbacks. */
@@ -68,7 +62,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   const field = (free: boolean) =>
     h.textarea([
       h.Key(`${questionId}-field`),
-      h.Class('auq-textarea'),
+      h.DataAttribute('slot', 'question-textarea'),
+      h.Class(style.textarea(compact)),
       h.Attribute('rows', '1'),
       h.DataAttribute('auq-field', free ? 'free' : 'other'),
       h.DataAttribute('multiline', String(!free || q.freeTextMultiline !== false)),
@@ -96,6 +91,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     Button.view(
       {
         variant: primary ? 'primary' : 'ghost',
+        className: style.footerButton(name === 'back'),
         size: 'compact',
         radius: props.radius ?? 'rounded',
         disabled,
@@ -108,21 +104,39 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         attributes: [h.DataAttribute('auq-action', name)],
         leadingIcon: name === 'back' ? arrow(true) : undefined,
         // Skip's → hints at the ArrowRight key (desktop only, as upstream).
-        trailingIcon: name === 'skip' ? h.span([h.Class('auq-skip-arrow')], [arrow()]) : undefined,
+        trailingIcon:
+          name === 'skip'
+            ? h.span(
+                [h.DataAttribute('slot', 'question-skip-arrow'), h.Class(style.skipArrow)],
+                [arrow()],
+              )
+            : undefined,
         children: primary
           ? [
               h.span(
-                [h.Class('auq-submit-label')],
+                [h.DataAttribute('slot', 'question-submit-label'), h.Class(style.submitLabel)],
                 [
                   label,
                   h.span(
-                    [h.Class('auq-submit-shortcut'), h.AriaHidden(true)],
                     [
-                      // Upstream's ShortcutChip: one chip for ⌘↵ (⌃↵ off macOS).
-                      h.kbd(
-                        [h.Class(`${shortcutChip} ${shortcutRadius[props.radius ?? 'rounded']}`)],
-                        // One flex item, as upstream's adjacent text runs are.
-                        [h.span([], [h.span([h.DataAttribute('auq-modifier', '')], ['⌃']), '↵'])],
+                      h.DataAttribute('slot', 'question-submit-shortcut'),
+                      h.Class(style.submitShortcut),
+                      h.AriaHidden(true),
+                    ],
+                    [
+                      h.span(
+                        [h.Class(capsClass())],
+                        [
+                          KeyCap.view(
+                            {
+                              children: ['⌃'],
+                              tone: 'inverted',
+                              attributes: [h.DataAttribute('auq-modifier', '')],
+                            },
+                            h,
+                          ),
+                          KeyCap.view({ children: ['↵'], tone: 'inverted' }, h),
+                        ],
                       ),
                     ],
                   ),
@@ -135,7 +149,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     );
   const title = (label: string, active: boolean) =>
     h.span(
-      [h.Class('auq-option-label')],
+      [h.DataAttribute('slot', 'question-option-label'), h.Class(style.label)],
       [
         h.span(
           [
@@ -147,7 +161,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         ),
         h.span(
           [
-            h.Class('col-start-1 row-start-1 auq-option-title'),
+            h.DataAttribute('slot', 'question-option-title'),
+            h.Class(style.optionTitle),
             h.Attribute(
               'style',
               `font-variation-settings:'wght' ${active ? 550 : 400},'opsz' ${active ? 18 : 14}`,
@@ -160,12 +175,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   return h.div(
     [
       h.Key(key),
-      h.Class(
-        cn(
-          'auq-flow relative w-full max-w-[520px] overflow-hidden bg-card border border-border rounded-xl',
-          props.className,
-        ),
-      ),
+      h.Class(style.root(props.radius, props.className)),
       h.DataAttribute('size', compact ? 'compact' : 'default'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.DataAttribute('auq-step', JSON.stringify([questionId, step, model.run, !!q.freeText])),
@@ -175,18 +185,23 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     ],
     [
       h.div(
-        [h.Class(`auq-header ${compact ? 'auq-compact' : ''}`)],
+        [h.DataAttribute('slot', 'question-header'), h.Class(style.header(compact))],
         // Separate text runs, as upstream's JSX renders them: each run shapes
         // on its own, which sets the digits' kerning.
         [h.span([], ['Question ', String(step + 1), ' of ', String(questions.length)])],
       ),
       h.div(
-        [h.Class('auq-morph'), h.DataAttribute('auq-morph', '')],
+        [
+          h.DataAttribute('slot', 'question-morph'),
+          h.Class(style.morph),
+          h.DataAttribute('auq-morph', ''),
+        ],
         [
           h.div(
             [
               h.DataAttribute('auq-body', ''),
-              h.Class(`auq-body ${showFooter ? 'auq-with-footer' : ''}`),
+              h.DataAttribute('slot', 'question-body'),
+              h.Class(style.body(compact, showFooter)),
             ],
             [
               h.div(
@@ -194,7 +209,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                 [
                   h.h3(
                     [
-                      h.Class('auq-title text-foreground'),
+                      h.DataAttribute('slot', 'question-title'),
+                      h.Class(style.title),
                       h.Attribute('style', "font-variation-settings:'wght' 550,'opsz' 18"),
                     ],
                     [q.title],
@@ -202,9 +218,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   q.freeText
                     ? h.div(
                         [
-                          h.Class(
-                            `auq-free-field ${q.freeTextMultiline === false ? 'auq-single-line' : ''}`,
-                          ),
+                          h.DataAttribute('slot', 'question-free-field'),
+                          h.Class(style.freeField(compact, q, text, props.radius)),
                           h.DataAttribute('filled', String(!!text)),
                         ],
                         [field(true)],
@@ -212,7 +227,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                     : h.div(
                         [
                           h.Key(questionId + '-rows'),
-                          h.Class('auq-options relative flex flex-col -mx-3'),
+                          h.DataAttribute('slot', 'question-options'),
+                          h.Class(style.options),
                           h.Role(q.multiSelect ? 'group' : 'radiogroup'),
                           h.AriaLabel(q.title),
                         ],
@@ -226,14 +242,27 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                               !!nextOption &&
                               selected.includes(optionKey(nextOption, i + 1));
                             const chip = h.span(
-                              [h.Class('auq-chip-slot'), h.AriaHidden(true)],
+                              [
+                                h.DataAttribute('slot', 'question-chip-slot'),
+                                h.Class(style.chipSlot(compact, q)),
+                                h.AriaHidden(true),
+                              ],
                               [
                                 h.span(
-                                  [h.Class(`auq-chip ${q.multiSelect ? 'auq-checkbox' : ''}`)],
+                                  [
+                                    h.DataAttribute('slot', 'question-chip'),
+                                    h.Class(style.chip(compact, !!q.multiSelect, props.radius)),
+                                  ],
                                   [String(i + 1)],
                                 ),
                                 !q.multiSelect && q.chipPosition !== 'left'
-                                  ? h.span([h.Class('auq-arrow')], [arrow()])
+                                  ? h.span(
+                                      [
+                                        h.DataAttribute('slot', 'question-arrow'),
+                                        h.Class(style.arrow(props.radius)),
+                                      ],
+                                      [arrow()],
+                                    )
                                   : null,
                               ],
                             );
@@ -253,9 +282,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                                     ? 0
                                     : -1,
                                 ),
-                                h.Class(
-                                  `auq-option ${q.layout === 'stacked' ? 'auq-stacked' : ''} ${q.chipPosition === 'left' ? 'auq-chip-left' : ''}`,
-                                ),
+                                h.DataAttribute('slot', 'question-option'),
+                                h.Class(style.option(compact, q, props.radius)),
                                 h.DataAttribute('auq-option', optionId),
                                 ...(joinsNext ? [h.DataAttribute('joins-next', '')] : []),
                                 h.OnClick(Message.Chose({ value: optionId })),
@@ -263,27 +291,51 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                               [
                                 q.chipPosition === 'left' ? chip : null,
                                 h.span(
-                                  [h.Class('auq-option-body')],
                                   [
-                                    title(option.title, checked),
-                                    option.description
-                                      ? h.span(
-                                          [h.Class('auq-description text-muted-foreground')],
-                                          [
-                                            q.layout === 'stacked'
-                                              ? option.description
-                                              : ' ' + option.description,
-                                          ],
-                                        )
-                                      : null,
+                                    h.DataAttribute('slot', 'question-option-body'),
+                                    h.Class(style.optionBody(compact, q)),
+                                  ],
+                                  [
+                                    h.span(q.layout === 'stacked' ? [h.Class('contents')] : [], [
+                                      title(option.title, checked),
+                                      option.description
+                                        ? h.span(
+                                            [
+                                              h.DataAttribute('slot', 'question-description'),
+                                              h.Class(
+                                                q.layout === 'stacked'
+                                                  ? style.description(compact)
+                                                  : 'text-muted-foreground',
+                                              ),
+                                            ],
+                                            [
+                                              q.layout === 'stacked'
+                                                ? option.description
+                                                : ' ' + option.description,
+                                            ],
+                                          )
+                                        : null,
+                                    ]),
                                   ],
                                 ),
                                 q.chipPosition !== 'left'
                                   ? chip
                                   : !q.multiSelect
                                     ? h.span(
-                                        [h.Class('auq-chip-slot'), h.AriaHidden(true)],
-                                        [h.span([h.Class('auq-arrow')], [arrow()])],
+                                        [
+                                          h.DataAttribute('slot', 'question-chip-slot'),
+                                          h.Class(style.chipSlot(compact, q)),
+                                          h.AriaHidden(true),
+                                        ],
+                                        [
+                                          h.span(
+                                            [
+                                              h.DataAttribute('slot', 'question-arrow'),
+                                              h.Class(style.arrow(props.radius)),
+                                            ],
+                                            [arrow()],
+                                          ),
+                                        ],
                                       )
                                     : null,
                               ],
@@ -291,7 +343,11 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                           }),
                           q.allowOther
                             ? h.div(
-                                [h.Class('auq-other'), h.DataAttribute('filled', String(!!text))],
+                                [
+                                  h.DataAttribute('slot', 'question-other'),
+                                  h.Class(style.other(compact, q, props.radius)),
+                                  h.DataAttribute('filled', String(!!text)),
+                                ],
                                 [
                                   field(false),
                                   // The row's own number chip, as the option
@@ -299,12 +355,17 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                                   // submit arrow once there is text.
                                   q.multiSelect || !text.trim()
                                     ? h.span(
-                                        [h.Class('auq-chip-slot'), h.AriaHidden(true)],
+                                        [
+                                          h.DataAttribute('slot', 'question-chip-slot'),
+                                          h.Class(style.chipSlot(compact, q)),
+                                          h.AriaHidden(true),
+                                        ],
                                         [
                                           h.span(
                                             [
+                                              h.DataAttribute('slot', 'question-chip'),
                                               h.Class(
-                                                `auq-chip ${q.multiSelect ? 'auq-checkbox' : ''}`,
+                                                style.chip(compact, !!q.multiSelect, props.radius),
                                               ),
                                             ],
                                             [String((q.options?.length ?? 0) + 1)],
@@ -317,7 +378,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                                         [
                                           h.Type('button'),
                                           h.AriaLabel('Submit other answer'),
-                                          h.Class('auq-other-submit'),
+                                          h.DataAttribute('slot', 'question-other-submit'),
+                                          h.Class(style.otherSubmit(props.radius)),
                                           h.OnClick(Message.Submitted()),
                                         ],
                                         [arrow()],
@@ -336,36 +398,42 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       ),
       showFooter
         ? h.div(
-            [h.Class('auq-footer')],
+            [h.DataAttribute('slot', 'question-footer'), h.Class(style.footer(compact))],
             [
               h.div(
-                [h.Class('auq-footer-left')],
+                [h.Class(style.footerRow)],
                 [
-                  showBack ? footerButton('back', 'Back') : null,
-                  error
-                    ? h.span(
-                        [
-                          h.Id(`${key}-error`),
-                          h.Role('alert'),
-                          h.Class('auq-error text-destructive'),
-                        ],
-                        [error],
-                      )
-                    : null,
-                ],
-              ),
-              h.div(
-                [h.Class('flex items-center gap-2')],
-                [
-                  showSkip ? footerButton('skip', props.skipLabel ?? 'Skip') : null,
-                  showSubmit
-                    ? footerButton(
-                        'submit',
-                        q.nextLabel ?? (step === questions.length - 1 ? 'Finish' : 'Continue'),
-                        true,
-                        !text.trim() && (!selected.length || !!q.freeText),
-                      )
-                    : null,
+                  h.div(
+                    [h.DataAttribute('slot', 'question-footer-left'), h.Class(style.footerLeft)],
+                    [
+                      showBack ? footerButton('back', 'Back') : null,
+                      error
+                        ? h.span(
+                            [
+                              h.Id(`${key}-error`),
+                              h.Role('alert'),
+                              h.DataAttribute('slot', 'question-error'),
+                              h.Class(style.error),
+                            ],
+                            [error],
+                          )
+                        : null,
+                    ],
+                  ),
+                  h.div(
+                    [h.Class('flex items-center gap-2')],
+                    [
+                      showSkip ? footerButton('skip', props.skipLabel ?? 'Skip') : null,
+                      showSubmit
+                        ? footerButton(
+                            'submit',
+                            q.nextLabel ?? (step === questions.length - 1 ? 'Finish' : 'Continue'),
+                            true,
+                            !text.trim() && (!selected.length || !!q.freeText),
+                          )
+                        : null,
+                    ],
+                  ),
                 ],
               ),
             ],

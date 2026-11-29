@@ -1,16 +1,15 @@
+import * as popupStyle from './classes';
+import { focusRingClass } from '../list-focus/classes';
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { mountHover } from '../../../src/fluid-hover/engine';
 import { mountScrollArea } from '../scroll-area/behaviour';
 import { mountSelections } from '../selection-backgrounds/runtime';
 import { mountPopupShieldFor } from './shield';
-import '../../../src/fluid-hover/styles.css';
-import '../scroll-area/styles.css';
-import '../list-focus/styles.css';
-import './styles.css';
+import * as tracks from '../scroll-area/classes';
 
 /** Fluid's popup projection on its viewport: scroll tracks, hover, selection and focus ring. The enclosing primitive owns semantics, positioning, dismissal, keyboard navigation and lifetime. */
 export function mountPopup(element: HTMLElement): () => void {
-  const root = element.closest<HTMLElement>('.ff-popup'),
+  const root = element.closest<HTMLElement>('[data-popup]'),
     viewport = element;
   if (!root) return () => {};
   const disposeShield = mountPopupShieldFor(root);
@@ -25,17 +24,17 @@ export function mountPopup(element: HTMLElement): () => void {
   viewport.classList.add('base-ui-disable-scrollbar');
   const bar = document.createElement('div'),
     thumb = document.createElement('div');
-  bar.className = 'ff-scrollbar';
+  bar.className = tracks.bar('vertical');
   bar.dataset.slot = 'scroll-area-scrollbar';
   bar.dataset.orientation = 'vertical';
   bar.setAttribute('aria-hidden', 'true');
-  thumb.className = 'ff-scroll-thumb';
+  thumb.className = tracks.thumb('vertical', root.dataset.radius);
   thumb.dataset.slot = 'scroll-area-thumb';
   bar.append(thumb);
   root.append(bar);
   const scroll = mountScrollArea(root, { manageAria: false });
   const rowSelector =
-    '[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],.ff-popup-row';
+    '[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],:is([data-popup-row],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option])';
   const rows = () => [...viewport.querySelectorAll<HTMLElement>(rowSelector)];
   const multiple = root.dataset.selection === 'multiple';
   const selections = multiple ? mountSelections(viewport, rows) : () => {};
@@ -49,8 +48,9 @@ export function mountPopup(element: HTMLElement): () => void {
   });
   const selection = document.createElement('div'),
     ring = document.createElement('div');
-  selection.className = 'ff-popup-selection';
-  ring.className = 'ff-list-focus';
+  selection.className = popupStyle.selection;
+  selection.dataset.popupSelection = '';
+  ring.dataset.listFocus = '';
   for (const layer of [selection, ring]) {
     layer.setAttribute('aria-hidden', 'true');
     layer.hidden = true;
@@ -99,6 +99,7 @@ export function mountPopup(element: HTMLElement): () => void {
     layer.hidden = false;
   };
   const sync = () => {
+    ring.className = focusRingClass(root.dataset.radius === 'sharp' ? 'sharp' : 'rounded');
     viewport.dataset.radius = root.dataset.radius;
     const items = rows();
     const focused = items.find((row) => {

@@ -41,7 +41,7 @@ export function mountExpansion(root: HTMLElement) {
     stop();
     snapshot = undefined;
     if (reduced.matches) return;
-    const viewport = root.querySelector<HTMLElement>('.ff-data-table-scroll'),
+    const viewport = root.querySelector<HTMLElement>('[data-table-root]'),
       table = viewport?.querySelector<HTMLTableElement>(':scope > table');
     if (!viewport || !table) return;
     const rows = [...table.querySelectorAll<HTMLElement>('tbody tr[data-row-id]')].map((node) => ({
@@ -63,7 +63,7 @@ export function mountExpansion(root: HTMLElement) {
       if (!going.length) continue;
       const copy = table.cloneNode(false) as HTMLTableElement;
       copy.removeAttribute('id');
-      copy.classList.add('ff-data-table-closing');
+      copy.setAttribute('data-table-closing', '');
       copy.inert = true;
       copy.setAttribute('aria-hidden', 'true');
       Object.assign(copy.style, {
@@ -121,7 +121,7 @@ export function mountExpansion(root: HTMLElement) {
     const fills = shift
       ? [
           ...root.querySelectorAll<HTMLElement>(
-            '.ff-selection-background,.ff-data-table-selection-fades > .ff-data-table-fade-band',
+            '[data-slot=selection-fill],[data-part="selection-fades"] > [data-part="fade-band"]',
           ),
         ].filter((node) => node.getBoundingClientRect().top >= boundary - 1)
       : [];

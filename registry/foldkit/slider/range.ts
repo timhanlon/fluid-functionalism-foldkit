@@ -1,3 +1,5 @@
+import { shiftNavigation } from './keyboard';
+import * as style from '../../shared/slider/classes';
 import { Slider as Primitive } from '@foldkit/ui';
 import { Option } from 'effect';
 import { Mount, Submodel } from 'foldkit';
@@ -7,7 +9,7 @@ import { nearestIndex } from '../../shared/slider/values';
 import { valueView } from './value';
 import { Mounted } from './runtime';
 import type { Props as ScalarProps } from './index';
-import '../../shared/slider/styles.css';
+
 export { Model, Message, OutMessage, init, update, subscriptions, type Value } from './range-state';
 export interface Props extends Omit<ScalarProps, 'value' | 'size' | 'variant'> {
   readonly value: Value;
@@ -35,8 +37,17 @@ const thumbView = Submodel.defineView<Scalar.Model, Scalar.Message, ThumbProps>(
         : props.formatValue,
       toView: ({ track, thumb }) =>
         h.div(
-          [...track, h.Class('ff-range-semantic-track')],
-          [h.span([...thumb, h.Class('ff-slider-input')], [])],
+          [...track, h.DataAttribute('slot', 'range-semantic-track'), h.Class(style.semanticTrack)],
+          [
+            h.span(
+              [
+                ...shiftNavigation(thumb),
+                h.DataAttribute('slot', 'slider-input'),
+                h.Class(style.input),
+              ],
+              [],
+            ),
+          ],
         ),
     },
   }),
@@ -50,26 +61,36 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     model.high.slider.dragState._tag === 'Dragging';
   const display = () =>
     h.span(
-      [h.Class('ff-range-values')],
+      [h.DataAttribute('slot', 'range-values'), h.Class(style.value)],
       [
         // Ghosts for both ends, each "a – a" with the visible separator's
         // markup, so the cell takes the wider one (a negative min is wider).
         ...[limits.min, limits.max].map((end) =>
           h.span(
-            [h.Class('ff-range-values-sizer'), h.AriaHidden(true)],
+            [
+              h.DataAttribute('slot', 'range-values-sizer'),
+              h.Class(style.valueSizer),
+              h.AriaHidden(true),
+            ],
             [
               props.label ? h.span([], [`${props.label}: `]) : null,
               format(end),
-              h.span([h.Class('ff-range-separator')], ['–']),
+              h.span(
+                [h.DataAttribute('slot', 'range-separator'), h.Class(style.rangeSeparator)],
+                ['–'],
+              ),
               format(end),
             ],
           ),
         ),
         h.span(
-          [h.Class('ff-range-values-content')],
+          [h.DataAttribute('slot', 'range-values-content'), h.Class(style.rangeValuesContent)],
           [
             props.label
-              ? h.span([h.Class('ff-slider-value-label')], [h.span([], [props.label]), ': '])
+              ? h.span(
+                  [h.DataAttribute('slot', 'slider-value-label'), h.Class(style.valueLabel)],
+                  [h.span([], [props.label]), ': '],
+                )
               : null,
             h.submodel({
               slotId: 'low-value',
@@ -82,7 +103,10 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                 ariaLabel: 'Edit slider value (start)',
               },
             }),
-            h.span([h.Class('ff-range-separator')], ['–']),
+            h.span(
+              [h.DataAttribute('slot', 'range-separator'), h.Class(style.rangeSeparator)],
+              ['–'],
+            ),
             h.submodel({
               slotId: 'high-value',
               model: model.high,
@@ -110,13 +134,13 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     target: EventTarget | null,
   ) => {
     if (button !== 0 || props.disabled || !(target instanceof Element)) return Option.none();
-    const track = target.closest<HTMLElement>('.ff-slider-track');
+    const track = target.closest<HTMLElement>('[data-slot=slider-track]');
     if (!track) return Option.none();
     const bounds = track.getBoundingClientRect(),
       width = track.clientWidth,
       scale = bounds.width / track.offsetWidth || 1;
     const local = Math.max(0, Math.min(width - 20, (x - bounds.left) / scale - 10));
-    const handles = [...track.querySelectorAll<HTMLElement>('.ff-slider-handle')];
+    const handles = [...track.querySelectorAll<HTMLElement>('[data-slot=slider-handle]')];
     const positions = handles.map(
       (handle) => new DOMMatrixReadOnly(getComputedStyle(handle).transform).m41,
     );
@@ -128,7 +152,9 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   };
   return h.div(
     [
-      h.Class('ff-slider ff-range-slider'),
+      h.DataAttribute('range', 'true'),
+      h.DataAttribute('slot', 'slider'),
+      h.Class(style.root(true, position)),
       h.DataAttribute('engine', 'compact'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.DataAttribute('value-position', position),
@@ -151,12 +177,21 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     ],
     [
       h.div(
-        [h.Class('ff-slider-hover-tooltip ff-slider-tooltip-inline'), h.AriaHidden(true)],
-        [h.span([h.Class('ff-slider-tooltip-bubble')], [format(model.low.lastHover)])],
+        [
+          h.DataAttribute('slot', 'slider-hover-tooltip'),
+          h.Class(style.hoverTooltip),
+          h.AriaHidden(true),
+        ],
+        [
+          h.span(
+            [h.DataAttribute('slot', 'slider-tooltip-bubble'), h.Class(style.tooltipBubble)],
+            [format(model.low.lastHover)],
+          ),
+        ],
       ),
       props.showValue !== false && (position === 'left' || position === 'top') ? display() : null,
       h.div(
-        [h.Class('ff-slider-track'), h.OnPointerDown(pointer)],
+        [h.DataAttribute('slot', 'slider-track'), h.Class(style.track), h.OnPointerDown(pointer)],
         [
           h.submodel({
             slotId: 'low',
@@ -183,12 +218,19 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             },
           }),
           h.div(
-            [h.Class('ff-slider-pill'), h.AriaHidden(true)],
-            [h.div([h.Class('ff-slider-fill')], []), h.div([h.Class('ff-slider-hover-bar')], [])],
+            [h.DataAttribute('slot', 'slider-pill'), h.Class(style.pill), h.AriaHidden(true)],
+            [
+              h.div([h.DataAttribute('slot', 'slider-fill'), h.Class(style.fill)], []),
+              h.div([h.DataAttribute('slot', 'slider-hover-bar'), h.Class(style.hoverBar)], []),
+            ],
           ),
           props.showSteps
             ? h.div(
-                [h.Class('ff-slider-step-dots'), h.AriaHidden(true)],
+                [
+                  h.DataAttribute('slot', 'slider-step-dots'),
+                  h.Class(style.stepDots),
+                  h.AriaHidden(true),
+                ],
                 (model.low.steps.length
                   ? model.low.steps
                   : Array.from(
@@ -212,16 +254,28 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
           ...props.value.map((value, index) =>
             h.div(
               [
-                h.Class('ff-slider-handle'),
+                h.DataAttribute('slot', 'slider-handle'),
+                h.Class(style.handle),
                 h.DataAttribute('thumb', String(index)),
                 h.AriaHidden(true),
               ],
               [
-                h.span([h.Class('ff-slider-knob')], []),
+                h.span([h.DataAttribute('slot', 'slider-knob'), h.Class(style.knob)], []),
                 position === 'tooltip' && props.showValue !== false
                   ? h.span(
-                      [h.Class('ff-slider-thumb-tooltip ff-slider-tooltip-inline')],
-                      [h.span([h.Class('ff-slider-tooltip-bubble')], [format(value)])],
+                      [
+                        h.DataAttribute('slot', 'slider-thumb-tooltip'),
+                        h.Class(style.thumbTooltip),
+                      ],
+                      [
+                        h.span(
+                          [
+                            h.DataAttribute('slot', 'slider-tooltip-bubble'),
+                            h.Class(style.tooltipBubble),
+                          ],
+                          [format(value)],
+                        ),
+                      ],
                     )
                   : null,
               ],

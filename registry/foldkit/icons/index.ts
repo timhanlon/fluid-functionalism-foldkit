@@ -6,7 +6,7 @@ import {
   untitled,
   type IconName,
 } from '../../shared/icons/catalog';
-import '../../shared/icons/styles.css';
+import { lightClass, regularClass, svgWeightClass } from '../../shared/icons/classes';
 export { iconDefinitions, iconLibraries };
 export type { IconName } from '../../shared/icons/data';
 /** Licensed source glyphs rendered directly by Foldkit. */
@@ -32,8 +32,9 @@ export function icon<Message>(
   };
   return h.svg(
     [
+      ...(filled ? [h.DataAttribute('icon-library', 'phosphor')] : []),
       h.Attribute('viewBox', filled ? '0 0 256 256' : '0 0 24 24'),
-      h.Class([filled ? 'ff-icon-phosphor' : '', options.className ?? ''].join(' ')),
+      h.Class([filled ? svgWeightClass : '', options.className ?? ''].join(' ')),
       h.Attribute('fill', 'none'),
       h.Attribute('stroke', 'currentColor'),
       h.Attribute('stroke-width', '1.5'),
@@ -45,7 +46,7 @@ export function icon<Message>(
     filled
       ? [
           h.g(
-            [h.Class('ff-icon-light'), h.Fill('currentColor'), h.Stroke('none')],
+            [h.Class(lightClass), h.Fill('currentColor'), h.Stroke('none')],
             definitions[name].map(([tag, attrs]) =>
               factories[tag](
                 Object.entries(attrs).map(([key, value]) => h.Attribute(key, value)),
@@ -54,7 +55,13 @@ export function icon<Message>(
             ),
           ),
           h.g(
-            [h.Class('ff-icon-regular'), h.Fill('currentColor'), h.Stroke('none')],
+            [
+              h.Class(regularClass),
+              h.Attribute('display', 'none'),
+              h.DataAttribute('icon-weight', 'regular'),
+              h.Fill('currentColor'),
+              h.Stroke('none'),
+            ],
             phosphorRegular[name].map(([tag, attrs]) =>
               factories[tag](
                 Object.entries(attrs).map(([key, value]) => h.Attribute(key, value)),

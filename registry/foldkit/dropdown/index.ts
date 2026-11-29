@@ -1,9 +1,11 @@
+import * as dStyle from '../../shared/dropdown/classes';
+import * as popupStyle from '../../shared/popup/classes';
 import { Menu as Primitive } from '@foldkit/ui';
 import { Submodel } from 'foldkit';
 import { childAttributes, type Attribute, type Html, type ChildAttribute } from 'foldkit/html';
 import * as Button from '../button';
 import { Mounted, rowContent } from '../popup';
-import '../../shared/dropdown/styles.css';
+
 import type { Selection } from './panel';
 import { Model, Message } from './state';
 export * as Panel from './panel';
@@ -29,6 +31,10 @@ export interface Item {
   /** Empty text keeps the group separator without adding a heading. */
   readonly groupLabel?: string;
 }
+interface Trigger {
+  readonly attributes: readonly (Attribute<Message> | ChildAttribute)[];
+  readonly children: readonly Html[];
+}
 export interface Props {
   readonly buttonClassName?: string;
   readonly anchorTriggerId?: string;
@@ -36,6 +42,7 @@ export interface Props {
   readonly submenu?: boolean;
   readonly surfaceLevel?: number;
   readonly anchorOffset?: number;
+  readonly popupClassName?: string;
   readonly popupAttributes?: readonly ChildAttribute[];
   readonly heldIndex?: number;
   readonly itemToAttributes?: (value: string, index: number) => readonly ChildAttribute[];
@@ -56,10 +63,7 @@ export interface Props {
   readonly icon?: Html;
   readonly placement?: Primitive.AnchorConfig['placement'];
   /** Replaces the Button-styled trigger (ColorPicker's format menu). */
-  readonly trigger?: {
-    readonly attributes: readonly (Attribute<Message> | ChildAttribute)[];
-    readonly children: readonly Html[];
-  };
+  readonly trigger?: Trigger | ((open: boolean) => Trigger);
   /** false: checked rows mark themselves by background and weight only. */
   readonly checkmarks?: boolean;
   /** Render the popup in place instead of portalling it to the body (inside
@@ -75,9 +79,10 @@ export interface Props {
 }
 export const view = Submodel.defineView<Model, Message, Props>((model, props, h) => {
   const trigger =
-    props.trigger ??
+    (typeof props.trigger === 'function' ? props.trigger(model.isOpen) : props.trigger) ??
     Button.decoration(
       {
+        active: model.isOpen,
         children: [props.label],
         disabled: props.disabled,
         size: props.size,
@@ -120,7 +125,10 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       isItemDisabled: (value) => !!byValue.get(value)?.disabled,
       isButtonDisabled: props.disabled,
       className: 'contents',
-      buttonContent: h.span([h.Class('ff-dropdown-trigger-content')], trigger.children),
+      buttonContent: h.span(
+        [h.Class(dStyle.triggerContent), h.DataAttribute('dropdown-trigger-content', '')],
+        trigger.children,
+      ),
       buttonAttributes: [
         ...trigger.attributes.flatMap((attribute) =>
           'attribute' in attribute ? [attribute] : childAttributes([attribute]),
@@ -129,9 +137,11 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
           ? childAttributes([h.Hidden(true), h.Style({ display: 'none' })])
           : []),
       ],
-      itemsClassName: `ff-popup ff-dropdown-popup ${props.submenu ? 'ff-dropdown-submenu' : ''}`,
+      itemsClassName: dStyle.menu(props.submenu, props.popupClassName),
       itemsAttributes: [
         ...childAttributes([
+          h.DataAttribute('popup', ''),
+          h.DataAttribute('dropdown-popup', ''),
           ...(props.anchorTriggerId ? [h.AriaLabelledBy(props.anchorTriggerId)] : []),
           h.DataAttribute('size', props.size ?? 'default'),
           h.DataAttribute('radius', props.radius === 'sharp' ? 'sharp' : 'rounded'),
@@ -145,12 +155,17 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       ],
       renderItemsHeader: props.renderItemsHeader,
       renderItemsFooter: props.renderItemsFooter,
-      itemsScrollClassName: `ff-popup-viewport ${props.scrollFade === false ? '' : 'ff-scroll-fade'}`,
-      itemsScrollAttributes: childAttributes([h.OnMount(Mounted())]),
+      itemsScrollClassName: `${popupStyle.viewport} ${props.scrollFade === false ? '' : 'scroll-fade'}`,
+      itemsScrollAttributes: childAttributes([
+        h.DataAttribute('popup-viewport', ''),
+        h.OnMount(Mounted()),
+      ]),
       backdropClassName: props.submenu
-        ? 'ff-dropdown-submenu-backdrop'
-        : `ff-popup-backdrop ff-dropdown-backdrop${props.backdrop === 'passthrough' ? ' pointer-events-none' : ''}`,
+        ? 'hidden'
+        : `${popupStyle.shield} ${props.backdrop === 'passthrough' ? ' pointer-events-none' : ''}`,
       backdropAttributes: childAttributes([
+        h.DataAttribute('popup-backdrop', ''),
+        h.DataAttribute('dropdown-backdrop', ''),
         h.AriaHidden(true),
         h.Style({
           pointerEvents: props.backdrop === 'passthrough' ? 'none' : 'auto',
@@ -173,9 +188,16 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       itemGroupKey: (value) => byValue.get(value)?.group ?? '',
       groupToHeading: (key) => {
         const label = groupLabels.get(key) ?? key;
-        return label ? { content: h.span([h.Class('ff-popup-heading')], [label]) } : undefined;
+        return label
+          ? {
+              content: h.span(
+                [h.Class(popupStyle.heading), h.DataAttribute('popup-heading', '')],
+                [label],
+              ),
+            }
+          : undefined;
       },
-      separatorClassName: 'ff-popup-separator',
+      separatorClassName: popupStyle.separator,
       itemToConfig: (value) => {
         const selection = props.selection;
         const checked = byValue.get(value)?.action
@@ -186,7 +208,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               ? selection.values.includes(value)
               : undefined;
         return {
-          className: 'ff-popup-row',
+          className: popupStyle.row,
           attributes: [
             ...childAttributes([
               h.DataAttribute(
@@ -226,7 +248,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   return h.div(
     [
       h.Key(`menu:${model.id}:${model.lifetime}`),
-      h.Class(props.rootClassName ?? 'ff-dropdown'),
+      h.Class(props.rootClassName ?? 'inline-flex'),
+      h.DataAttribute('dropdown', ''),
       h.DataAttribute('dropdown-lifetime', String(model.lifetime)),
       h.OnUnmount(Message.Unmounted({ lifetime: model.lifetime })),
     ],

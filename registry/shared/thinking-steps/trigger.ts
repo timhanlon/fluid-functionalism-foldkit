@@ -4,8 +4,8 @@ import { animate, type AnimationPlaybackControls } from 'motion';
 export function mountThinkingTrigger(element: HTMLElement): () => void {
   const root = element,
     button = root.querySelector('button'),
-    background = root.querySelector<HTMLElement>('.ff-thinking-trigger-highlight'),
-    chevron = root.querySelector<HTMLElement>('.ff-thinking-chevron');
+    background = root.querySelector<HTMLElement>('[data-slot=thinking-trigger-highlight]'),
+    chevron = root.querySelector<HTMLElement>('[data-slot=thinking-chevron]');
   if (!button || !background || !chevron) return () => {};
   const reduce = matchMedia('(prefers-reduced-motion:reduce)');
   let open = button.dataset.open === 'true',

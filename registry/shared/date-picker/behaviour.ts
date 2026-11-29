@@ -1,3 +1,4 @@
+import { timeHover } from './classes';
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { Option } from 'effect';
 import { mountHover } from '../../../src/fluid-hover/engine';
@@ -30,7 +31,7 @@ export function mountField(root: HTMLElement, send: (event: FieldEvent) => void)
     lastClear = '';
   const hover = mountHover(root, {
     itemSelector: '[data-datepicker-segment]',
-    ownsItem: (node) => node.closest('.ff-date-picker') === root,
+    ownsItem: (node) => node.closest('[data-slot="date-picker"]') === root,
     axis: 'xy',
     nearest: false,
     keyboardNavigation: false,
@@ -111,7 +112,7 @@ export function mountField(root: HTMLElement, send: (event: FieldEvent) => void)
   const focusout = (event: FocusEvent) => {
     if (
       !(event.target instanceof HTMLInputElement) ||
-      !event.target.classList.contains('ff-date-picker-text')
+      !event.target.matches('[data-slot="date-picker-text"]')
     )
       return;
     const panel = root.ownerDocument.getElementById(
@@ -122,12 +123,12 @@ export function mountField(root: HTMLElement, send: (event: FieldEvent) => void)
   };
   const focusin = (event: FocusEvent) => {
     const input = event.target;
-    if (!(input instanceof HTMLInputElement) || !input.classList.contains('ff-date-picker-text'))
+    if (!(input instanceof HTMLInputElement) || !input.matches('[data-slot="date-picker-text"]'))
       return;
     const panelId = input.id.replace(/-button$/, '-panel');
     if (
       event.relatedTarget instanceof Element &&
-      event.relatedTarget.closest('.ff-date-picker-popup')?.id === panelId
+      event.relatedTarget.closest('[data-slot="date-picker-popup"]')?.id === panelId
     )
       return;
     input.select();
@@ -172,13 +173,13 @@ export function mountField(root: HTMLElement, send: (event: FieldEvent) => void)
 /** The date panel's shield, its available height and the presets' hover,
  * on the panel's content. */
 export function mountDatePanel(content: HTMLElement): () => void {
-  const panel = content.closest<HTMLElement>('.ff-date-picker-popup');
+  const panel = content.closest<HTMLElement>('[data-slot="date-picker-popup"]');
   if (!panel) return () => {};
   const disposeShield = mountPopupShieldFor(panel);
   const size = () => {
     const available = panel.style.maxHeight || '560px';
-    if (panel.style.getPropertyValue('--date-picker-available-height') !== available)
-      panel.style.setProperty('--date-picker-available-height', available);
+    if (panel.style.getPropertyValue('--popup-available-height') !== available)
+      panel.style.setProperty('--popup-available-height', available);
   };
   const sizing = new MutationObserver(size);
   sizing.observe(panel, { attributes: true, attributeFilter: ['style'] });
@@ -303,13 +304,14 @@ export function mountTimeList(
   anchorId: string,
   send: (message: Edit.Message) => void,
 ): () => void {
-  const popup = list.closest<HTMLElement>('.ff-time-popup'),
+  const popup = list.closest<HTMLElement>('[data-slot="time-popup"]'),
     viewport = list.closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
   if (!popup || !viewport) return () => {};
   const disposeShield = mountPopupShieldFor(popup);
   const reduce = matchMedia('(prefers-reduced-motion:reduce)'),
     layer = document.createElement('div');
-  layer.className = 'ff-time-hover';
+  layer.dataset.slot = 'time-hover';
+  layer.className = timeHover;
   layer.setAttribute('aria-hidden', 'true');
   layer.hidden = true;
   layer.style.opacity = '0';
@@ -427,8 +429,8 @@ export function mountTimeList(
   const cap = () => {
     const available = parseFloat(popup.style.maxHeight) || 240,
       value = `${Math.min(240, available)}px`;
-    if (popup.style.getPropertyValue('--time-list-height') !== value)
-      popup.style.setProperty('--time-list-height', value);
+    if (popup.style.getPropertyValue('--popup-available-height') !== value)
+      popup.style.setProperty('--popup-available-height', value);
   };
   const popupObserver = new MutationObserver(() => {
     cap();

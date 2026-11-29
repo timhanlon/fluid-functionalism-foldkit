@@ -4,11 +4,12 @@ import type { Html } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
 import { FileThumbnail, type Attachment } from '../file-thumbnail';
 import { mountChatMessage } from '../../shared/chat-message/behaviour';
-import '../../shared/chat-message/styles.css';
+import * as style from '../../shared/chat-message/classes';
 
 export type { Attachment as ChatMessageFile } from '../file-thumbnail';
 
 export interface ChatMessageProps<Msg> {
+  readonly className?: string;
   readonly key?: string;
   readonly from: 'user' | 'assistant';
   /** Local Files or remote { url, mediaType, filename? } parts. */
@@ -42,18 +43,23 @@ const fileKey = (file: Attachment, index: number) =>
 export function ChatMessage<Msg>(h: Html.H<Msg>, props: ChatMessageProps<Msg>) {
   const showTime = props.from === 'user' && props.time !== undefined && props.time !== null;
   const body = props.children?.filter((child) => child !== null && child !== '');
-  const root = h.div.class('ff-chat-message').attrs({
-    'data-from': props.from,
-    'data-size': props.size ?? 'default',
-    'data-radius': props.radius ?? 'rounded',
-  });
+  const root = h.div
+    .attr('data-slot', 'chat-message')
+    .class(style.root(props))
+    .style({ transformOrigin: props.from === 'user' ? 'bottom right' : 'bottom left' })
+    .attrs({
+      'data-from': props.from,
+      'data-size': props.size ?? 'default',
+      'data-radius': props.radius ?? 'rounded',
+    });
   return (props.key ? root.key(props.key) : root)
     .onMount(ChatMessageMotion({ entrance: props.animateEntrance !== false }))
     .children(
       props.files?.length
         ? h.div
             .key('files')
-            .class('ff-chat-files')
+            .attr('data-slot', 'chat-files')
+            .class(style.files(props))
             .children(
               props.files.map((file, index) =>
                 FileThumbnail(h, {
@@ -64,20 +70,32 @@ export function ChatMessage<Msg>(h: Html.H<Msg>, props: ChatMessageProps<Msg>) {
               ),
             )
         : null,
-      body?.length ? h.div.key('bubble').class('ff-chat-bubble').children(body) : null,
+      body?.length
+        ? h.div
+            .key('bubble')
+            .attr('data-slot', 'chat-bubble')
+            .class(style.bubble(props))
+            .children(body)
+        : null,
       showTime || props.actions !== undefined
         ? h.div
             .key('meta')
-            .class('ff-chat-meta')
+            .attr('data-slot', 'chat-meta')
+            .class(style.meta(props))
             .children(
               showTime
                 ? h.span
                     .key('time')
-                    .class('ff-chat-time')
+                    .attr('data-slot', 'chat-time')
+                    .class(style.time)
                     .children(props.time ?? null)
                 : null,
               props.actions !== undefined
-                ? h.span.key('actions').class('ff-chat-actions').children(props.actions)
+                ? h.span
+                    .key('actions')
+                    .attr('data-slot', 'chat-actions')
+                    .class(style.actions)
+                    .children(props.actions)
                 : null,
             )
         : null,

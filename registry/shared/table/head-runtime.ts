@@ -1,3 +1,4 @@
+import * as tableStyle from './classes';
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { shapeRadius } from '../shape';
 import { spring } from '../motion';
@@ -5,7 +6,7 @@ import { spring } from '../motion';
 /** Header fill only: controls, popups and column drag retain their owners. */
 export function mountHeadHighlight(root: HTMLElement): () => void {
   const owner = root.ownerDocument.defaultView!;
-  const owns = (node: Element) => node.closest('.ff-table') === root;
+  const owns = (node: Element) => node.closest('[data-table-root]') === root;
   let heads: HTMLElement[] = [];
   let rects = new Map<string, { x: number; y: number; width: number; height: number }>();
   let hovered: string | null = null,
@@ -44,7 +45,8 @@ export function mountHeadHighlight(root: HTMLElement): () => void {
     const radius = `${shapeRadius(root.dataset.radius, 8, 9999)}px`;
     if (!layer) {
       layer = document.createElement('div');
-      layer.className = 'ff-table-head-highlight';
+      layer.dataset.slot = 'table-head-highlight';
+      layer.className = tableStyle.headHighlight;
       layer.setAttribute('aria-hidden', 'true');
       Object.assign(layer.style, {
         left: '0px',
@@ -106,14 +108,16 @@ export function mountHeadHighlight(root: HTMLElement): () => void {
   const resize = new ResizeObserver(measure);
   const register = () => {
     heads.forEach((head) => resize.unobserve(head));
-    heads = [...root.querySelectorAll<HTMLElement>('.ff-table-head[data-head-hover]')].filter(owns);
+    heads = [
+      ...root.querySelectorAll<HTMLElement>('[data-slot=table-head][data-head-hover]'),
+    ].filter(owns);
     heads.forEach((head) => resize.observe(head));
     measure();
   };
   const headAt = (target: EventTarget | null) => {
     const head =
       target instanceof Element
-        ? target.closest<HTMLElement>('.ff-table-head[data-head-hover]')
+        ? target.closest<HTMLElement>('[data-slot=table-head][data-head-hover]')
         : null;
     return head && owns(head) ? head.dataset.headHover! : null;
   };

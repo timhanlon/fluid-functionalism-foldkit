@@ -3,7 +3,7 @@
 import type { Html } from '@effect/ui/html';
 import { domMount } from '../dom-mount';
 import { mountHighlight, mountReaderIntent } from '../../shared/code-block/behaviour';
-import '../../shared/code-block/highlighted.css';
+import * as codeStyle from '../../shared/code-block/classes';
 
 /** Shows the plain source, then Shiki's markup once it loads. */
 export const Highlight = domMount('Highlight', mountHighlight);
@@ -14,12 +14,18 @@ export const WarmHighlighter = domMount('WarmHighlighter', mountReaderIntent);
  * source and geometry. */
 export function Highlighted<Msg>(
   h: Html.H<Msg>,
-  props: { readonly code: string; readonly minHeight?: string },
+  props: {
+    readonly code: string;
+    readonly language?: 'typescript' | 'tsx';
+    readonly minHeight?: string;
+  },
 ) {
   return h.div
-    .class('ff-code-highlight')
+    .attr('data-slot', 'code-highlight')
+    .class(codeStyle.highlight)
     .attr('data-source', props.code)
-    .style({ '--ff-code-min-height': props.minHeight ?? '120px' })
+    .attr('data-language', props.language ?? 'typescript')
+    .style({ '--code-min-height': props.minHeight ?? '120px' })
     .onMount(Highlight({}));
 }
 

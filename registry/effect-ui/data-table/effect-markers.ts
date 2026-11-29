@@ -1,3 +1,4 @@
+import * as dt from '../../shared/data-table/classes';
 // The Effect UI DataTable's hover markers, as the Foldkit hover-markers.ts
 // draws them: a decorative grip and an empty selection box the runtime shows
 // over the lit row, where the row's own controls stay hidden until hover.
@@ -20,23 +21,28 @@ export function HoverMarkers<T>(
   if (props.loading || props.rowHover === false || (!reorder && boxLeft < 0)) return [];
   return rows.map((row, index) => ({
     index,
-    content: h.div.class('ff-data-table-markers').children(
-      reorder
-        ? h.span
-            .class('ff-data-table-marker ff-data-table-marker-grip')
-            .attr('data-shown', String(row.depth === 0))
-            .children(Icon<Msg>('grip-vertical', props.icons))
-        : null,
-      boxLeft >= 0
-        ? h.span
-            .class('ff-data-table-marker ff-data-table-marker-check')
-            .style({ left: `${boxLeft}px` })
-            .attr(
-              'data-shown',
-              String(row.getCanSelect() && !row.getIsSelected() && !row.getIsSomeSelected()),
-            )
-            .children(h.span.class('ff-data-table-marker-box'))
-        : null,
-    ),
+    content: h.div
+      .attr('data-slot', 'data-table-markers')
+      .class('pointer-coarse:hidden')
+      .children(
+        reorder
+          ? h.span
+              .attr('data-slot', 'data-table-marker-grip')
+              .class(dt.marker, dt.markerGrip)
+              .attr('data-shown', String(row.depth === 0))
+              .children(Icon<Msg>('grip-vertical', props.icons))
+          : null,
+        boxLeft >= 0
+          ? h.span
+              .attr('data-slot', 'data-table-marker-check')
+              .class(dt.marker)
+              .style({ left: `${boxLeft}px` })
+              .attr(
+                'data-shown',
+                String(row.getCanSelect() && !row.getIsSelected() && !row.getIsSomeSelected()),
+              )
+              .children(h.span.attr('data-slot', 'data-table-marker-box').class(dt.markerBox))
+          : null,
+      ),
   }));
 }

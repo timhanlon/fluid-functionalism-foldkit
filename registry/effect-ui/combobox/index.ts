@@ -1,3 +1,6 @@
+import * as styles from '../../shared/combobox/classes';
+import * as popupStyle from '../../shared/popup/classes';
+import { weightClass } from '../../shared/icons/classes';
 import { Component, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Combobox as KitCombobox } from '@effect/ui-kit';
@@ -8,8 +11,7 @@ import { PopupVisuals, RowContent } from '../popup';
 import { path, svg } from '../svg';
 import { domMount } from '../dom-mount';
 import { mountCaretAfterInsert } from '../../shared/combobox/behaviour';
-import { matches } from '../../shared/combobox/filter';
-import '../../shared/combobox/styles.css';
+import { matches, type Filter } from '../../shared/combobox/filter';
 
 export const ComboboxItem = Schema.Struct({
   value: Schema.String,
@@ -22,6 +24,11 @@ export const FluidComboboxProps = Schema.Struct({
   items: Schema.Array(ComboboxItem),
   /** The single value; '' for none. */
   value: Schema.optional(Schema.String),
+  defaultValue: Schema.optional(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
+  inputValue: Schema.optional(Schema.String),
+  filter: Schema.optional(
+    Schema.declare((value): value is Filter<ComboboxItem> => typeof value === 'function'),
+  ),
   /** Set for a multiple combobox: the chosen values, drawn as chips. */
   values: Schema.optional(Schema.Array(Schema.String)),
   hideSelected: Schema.optional(Schema.Boolean),
@@ -70,14 +77,26 @@ export function comboboxRows(props: FluidComboboxProps, query: string) {
   const multiple = props.values !== undefined;
   const selected = props.items.find((item) => item.value === props.value);
   const shown = multiple
-    ? matches(props.items, query).filter(
+    ? matches(props.items, query, props.filter).filter(
         (item) => !props.hideSelected || !props.values!.includes(item.value),
       )
-    : matches(props.items, query, undefined, selected?.label);
+    : matches(props.items, query, props.filter, selected?.label);
   const label = props.creatable ? candidate(props.items, query) : undefined;
   let value = '\u0000ff-combobox-create';
   while (props.items.some((item) => item.value === value)) value += ':';
   return { shown, selected, create: label ? { value, query: label } : undefined };
+}
+
+function selectionProps(
+  props: FluidComboboxProps,
+  selection: NonNullable<FluidComboboxProps['defaultValue']> | null,
+): FluidComboboxProps {
+  if (props.value !== undefined || props.values !== undefined || props.defaultValue === undefined) {
+    return props;
+  }
+  return typeof selection === 'string'
+    ? { ...props, value: selection }
+    : { ...props, values: selection ?? [] };
 }
 
 /** Owns whether the list is open and the text being typed; the caller owns
@@ -87,6 +106,7 @@ export const FluidCombobox = Html.component({
   props: FluidComboboxProps,
   model: Schema.Struct({
     open: Schema.Boolean,
+    selection: Schema.NullOr(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
     text: Schema.String,
     editing: Schema.Boolean,
     /** Just after a multi pick: the kit then clears the text and closes,
@@ -96,7 +116,13 @@ export const FluidCombobox = Html.component({
   message: FluidComboboxMessage,
   events: FluidComboboxEvents,
 }).make({
-  init: () => ({ open: false, text: '', editing: false, held: false }),
+  init: ({ props }) => ({
+    open: false,
+    selection: props.defaultValue ?? null,
+    text: '',
+    editing: false,
+    held: false,
+  }),
   update: ($, message) =>
     FluidComboboxMessage.match(message, {
       RequestedOpenCombobox: () =>
@@ -114,26 +140,33 @@ export const FluidCombobox = Html.component({
               FluidComboboxEvents.Typed({ text: inputValue }),
             ),
       PickedCombobox: ({ value }) => {
-        const { create } = comboboxRows($.props, $.model.editing ? $.model.text : '');
+        const props = selectionProps($.props, $.model.selection);
+        const { create } = comboboxRows(
+          props,
+          props.inputValue ?? ($.model.editing ? $.model.text : ''),
+        );
         const values = Array.isArray(value) ? value : value === null ? [] : [value];
         // Several picks keep the list open on the query, as Base UI and
         // Foldkit do; one pick settles the field.
-        const multiple = $.props.values !== undefined;
+        const multiple = props.values !== undefined;
         if (create && values.includes(create.value))
           return $.evolve(multiple ? { held: true } : { text: '', editing: false }).emit(
             FluidComboboxEvents.Created({ query: create.query }),
           );
         return multiple
-          ? $.evolve({ held: true }).emit(FluidComboboxEvents.Changed({ values }))
-          : $.evolve({ editing: false }).emit(
+          ? $.evolve({ held: true, selection: values }).emit(
+              FluidComboboxEvents.Changed({ values }),
+            )
+          : $.evolve({ editing: false, selection: values[0] ?? '' }).emit(
               FluidComboboxEvents.Picked({ value: values[0] ?? '' }),
             );
       },
     }),
   parts: (p, model) => {
-    const props = p.props;
+    const props = selectionProps(p.props, model.selection);
     const multiple = props.values !== undefined;
-    const query = model.editing ? model.text : '';
+    const query = props.inputValue ?? (model.editing ? model.text : '');
+    const text = props.inputValue ?? (multiple || model.editing ? model.text : undefined);
     const rows = comboboxRows(props, query);
     const filtered = [
       ...rows.shown,
@@ -142,7 +175,7 @@ export const FluidCombobox = Html.component({
     return p.child(KitCombobox, {
       props: {
         open: model.open,
-        inputValue: multiple || model.editing ? model.text : (rows.selected?.label ?? ''),
+        inputValue: text ?? rows.selected?.label ?? '',
         items: [
           ...props.items,
           ...(rows.create ? [{ value: rows.create.value, label: rows.create.query }] : []),
@@ -176,8 +209,10 @@ export const FluidCombobox = Html.component({
       parts: (combobox) => ({
         ...combobox,
         rows,
+        value: props.value,
+        values: props.values,
         popupId: p.id('popup'),
-        text: multiple || model.editing ? model.text : (rows.selected?.label ?? ''),
+        text: text ?? rows.selected?.label ?? '',
       }),
     });
   },
@@ -219,7 +254,7 @@ const chevron = <Msg>() =>
 export const CaretAfterInsert = domMount('CaretAfterInsert', mountCaretAfterInsert);
 
 function layout<Msg>(h: Html.H<Msg>, combobox: ComboboxParts, options: ComboboxOptions<Msg>) {
-  const { props } = options;
+  const props = { ...options.props, value: combobox.value, values: combobox.values };
   const multiple = props.values !== undefined;
   const { rows } = combobox;
   const allSelected =
@@ -229,30 +264,37 @@ function layout<Msg>(h: Html.H<Msg>, combobox: ComboboxParts, options: ComboboxO
     props.items.length > 0 &&
     !rows.shown.length;
   const input = combobox.input(
-    h.input.class('ff-combobox-input').attrs({
-      'aria-label': props.label,
-      'aria-describedby': props.error ? `${combobox.popupId}-error` : undefined,
-      'aria-invalid': props.error ? 'true' : undefined,
-      'data-invalid': props.error ? '' : undefined,
-      // The kit takes the placeholder but leaves the input's attribute to us.
-      placeholder: multiple && props.values!.length ? undefined : (props.placeholder ?? 'Search…'),
-      size: multiple ? String(Math.max(1, combobox.text.length + 1)) : undefined,
-    }),
+    h.input
+      .class(styles.input(props, multiple))
+      .attr('data-slot', 'combobox-input')
+      .attrs({
+        'aria-label': props.label,
+        'aria-describedby': props.error ? `${combobox.popupId}-error` : undefined,
+        'aria-invalid': props.error ? 'true' : undefined,
+        'data-invalid': props.error ? '' : undefined,
+        // The kit takes the placeholder but leaves the input's attribute to us.
+        placeholder:
+          multiple && props.values!.length ? undefined : (props.placeholder ?? 'Search…'),
+        size: multiple ? String(Math.max(1, combobox.text.length + 1)) : undefined,
+      }),
   );
   const chips = multiple
     ? combobox
         .chips(
-          h.div.class('ff-combobox-chips').attrs({
-            'data-has-selection': String(!!props.values!.length),
-            'data-has-icon': String(!!options.icon),
-          }),
+          h.div
+            .class(styles.chips)
+            .attr('data-slot', 'combobox-chips')
+            .attrs({
+              'data-has-selection': String(!!props.values!.length),
+              'data-has-icon': String(!!options.icon),
+            }),
         )
         .children(
           props.values!.map((value) => {
             const label = props.items.find((item) => item.value === value)?.label ?? value;
             return combobox
               .chip({
-                element: h.div.class('ff-combobox-chip').attrs({
+                element: h.div.class(styles.chip(props)).attr('data-slot', 'combobox-chip').attrs({
                   'aria-label': label,
                   'data-combobox-chip': '',
                   'data-value': value,
@@ -260,33 +302,45 @@ function layout<Msg>(h: Html.H<Msg>, combobox: ComboboxParts, options: ComboboxO
                 value,
               })
               .children(
-                h.span.class('ff-combobox-chip-label').children(label),
+                h.span.class('truncate').attr('data-slot', 'combobox-chip-label').children(label),
                 combobox
                   .chipRemove({
-                    element: h.button.class('ff-combobox-chip-remove').attrs({
-                      'aria-label': `Remove ${label}`,
-                      'data-chip-remove': '',
-                    }),
+                    element: h.button
+                      .class(styles.remove(props))
+                      .attr('data-slot', 'combobox-chip-remove')
+                      .attrs({
+                        'aria-label': `Remove ${label}`,
+                        'data-chip-remove': '',
+                      }),
                     value,
                   })
                   .children(Icon<Msg>('x', options.icons).attr('stroke-width', '2')),
               );
           }),
-          h.span.key('input').class('ff-combobox-chip-input').children(input),
+          h.span
+            .key('input')
+            .class('flex min-w-6 flex-auto')
+            .attr('data-slot', 'combobox-chip-input')
+            .children(input),
         )
     : input;
   const clear = props.clearable
     ? combobox.clear({
-        element: h.button.class('ff-combobox-clear').attr('aria-label', 'Clear'),
+        element: h.button
+          .class(styles.clear(props))
+          .attr('data-slot', 'combobox-clear')
+          .attr('aria-label', 'Clear'),
         keepMounted: true,
       })
     : undefined;
   return h.div
-    .class('ff-combobox-field')
+    .class(styles.field)
+    .attr('data-slot', 'combobox-field')
     .onMount(CaretAfterInsert({}))
     .children(
       h.div
-        .class('ff-combobox')
+        .class(styles.root)
+        .attr('data-slot', 'combobox')
         .attrs({
           'data-size': props.size ?? 'default',
           'data-radius': props.radius ?? 'rounded',
@@ -297,14 +351,20 @@ function layout<Msg>(h: Html.H<Msg>, combobox: ComboboxParts, options: ComboboxO
         })
         .children(
           combobox
-            .inputGroup(h.div.id(`${combobox.popupId}-anchor`).class('ff-combobox-input-wrapper'))
+            .inputGroup(
+              h.div
+                .id(`${combobox.popupId}-anchor`)
+                .class(styles.wrapper(props, multiple))
+                .attr('data-slot', 'combobox-input-wrapper'),
+            )
             .children(
               h.span
                 .class('contents')
                 .children(
                   options.icon
                     ? h.span
-                        .class('ff-combobox-icon')
+                        .class(styles.icon(props, multiple))
+                        .attr('data-slot', 'combobox-icon')
                         .attr('aria-hidden', 'true')
                         .children(options.icon)
                     : null,
@@ -312,7 +372,8 @@ function layout<Msg>(h: Html.H<Msg>, combobox: ComboboxParts, options: ComboboxO
               chips,
               props.clearable
                 ? h.span
-                    .class('ff-combobox-clear-slot')
+                    .class(styles.clearSlot(props))
+                    .attr('data-slot', 'combobox-clear-slot')
                     .children(
                       clear
                         ? clear
@@ -329,78 +390,99 @@ function layout<Msg>(h: Html.H<Msg>, combobox: ComboboxParts, options: ComboboxO
               combobox
                 .trigger(
                   h.button
-                    .class('ff-combobox-toggle')
+                    .attr('data-slot', 'combobox-toggle')
+                    .class(styles.toggle(props), weightClass.regular)
                     .attrs({ 'aria-label': 'Open', tabindex: '-1' }),
                 )
                 .children(chevron<Msg>()),
             ),
         ),
       combobox.backdrop?.(
-        h.div.class('ff-popup-backdrop', 'ff-combobox-backdrop').attrs({
-          'aria-hidden': 'true',
-          'data-slot': 'popup-shield',
-          'data-shield-for': combobox.popupId,
-          'data-shield-anchor': `${combobox.popupId}-anchor`,
-        }),
+        h.div
+          .attr('data-popup-backdrop', '')
+          .class(popupStyle.shield)
+          .attrs({
+            'aria-hidden': 'true',
+            'data-slot': 'popup-shield',
+            'data-shield-for': combobox.popupId,
+            'data-shield-anchor': `${combobox.popupId}-anchor`,
+          }),
       ) ?? null,
-      combobox.positioner(h.div.class('ff-popup-positioner')).children(
-        combobox
-          .popup(
-            h.div.class('ff-popup', 'ff-combobox-popup').attrs({
-              'data-shield-key': combobox.popupId,
-              'data-size': props.size ?? 'default',
-              'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
-              'data-selection': multiple ? 'multiple' : 'single',
-            }),
-          )
-          .children(
-            combobox
-              .list(h.div.class('ff-popup-viewport', 'ff-scroll-fade').onMount(PopupVisuals({})))
-              .children(
-                combobox.items.map((item) => {
-                  const create = rows.create && item.value === rows.create.value;
-                  return combobox
-                    .item({
-                      // A press on a row keeps focus in the input, as
-                      // Foldkit's does: otherwise focus moves to the nearest
-                      // focusable ancestor, and that blur closes the list
-                      // after a multi pick.
-                      element: h.div
-                        .class('ff-popup-row')
-                        .on('mousedown', () => undefined, { preventDefault: true }),
-                      value: item.value,
-                    })
-                    .children(
-                      RowContent(h, {
-                        label: create
-                          ? (options.createLabel?.(item.label) ?? `Create “${item.label}”`)
-                          : item.label,
-                        icon: create
-                          ? (options.createIcon ?? Icon<Msg>('plus', options.icons))
-                          : options.itemIcon?.(item),
-                        check: true,
-                      }),
-                    );
+      combobox
+        .positioner(h.div.attr('data-popup-positioner', '').class(popupStyle.positioner))
+        .children(
+          combobox
+            .popup(
+              h.div
+                .attr('data-popup', '')
+                .attr('data-combobox-popup', '')
+                .class(popupStyle.panel, styles.popup)
+                .attrs({
+                  'data-shield-key': combobox.popupId,
+                  'data-size': props.size ?? 'default',
+                  'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
+                  'data-selection': multiple ? 'multiple' : 'single',
                 }),
-              ),
-            // Like Foldkit, the empty status shows only while nothing matches.
-            combobox.items.length
-              ? null
-              : combobox
-                  .empty(
-                    h.div
-                      .class('ff-combobox-empty')
-                      .attrs({ role: 'status', 'aria-live': 'polite' }),
-                  )
-                  .children(
-                    allSelected
-                      ? (props.allSelectedLabel ?? props.emptyLabel ?? 'No results found.')
-                      : (props.emptyLabel ?? 'No results found.'),
-                  ),
-          ),
-      ),
+            )
+            .children(
+              combobox
+                .list(
+                  h.div
+                    .attr('data-popup-viewport', '')
+                    .class(popupStyle.viewport, 'scroll-fade')
+                    .onMount(PopupVisuals({})),
+                )
+                .children(
+                  combobox.items.map((item) => {
+                    const create = rows.create && item.value === rows.create.value;
+                    return combobox
+                      .item({
+                        // A press on a row keeps focus in the input, as
+                        // Foldkit's does: otherwise focus moves to the nearest
+                        // focusable ancestor, and that blur closes the list
+                        // after a multi pick.
+                        element: h.div
+                          .attr('data-popup-row', '')
+                          .class(popupStyle.row)
+                          .on('mousedown', () => undefined, { preventDefault: true }),
+                        value: item.value,
+                      })
+                      .children(
+                        RowContent(h, {
+                          label: create
+                            ? (options.createLabel?.(item.label) ?? `Create “${item.label}”`)
+                            : item.label,
+                          icon: create
+                            ? (options.createIcon ?? Icon<Msg>('plus', options.icons))
+                            : options.itemIcon?.(item),
+                          check: true,
+                        }),
+                      );
+                  }),
+                ),
+              // Like Foldkit, the empty status shows only while nothing matches.
+              combobox.items.length
+                ? null
+                : combobox
+                    .empty(
+                      h.div
+                        .class(styles.empty(props))
+                        .attr('data-slot', 'combobox-empty')
+                        .attrs({ role: 'status', 'aria-live': 'polite' }),
+                    )
+                    .children(
+                      allSelected
+                        ? (props.allSelectedLabel ?? props.emptyLabel ?? 'No results found.')
+                        : (props.emptyLabel ?? 'No results found.'),
+                    ),
+            ),
+        ),
       props.error
-        ? h.span.id(`${combobox.popupId}-error`).class('ff-combobox-error').children(props.error)
+        ? h.span
+            .id(`${combobox.popupId}-error`)
+            .class(styles.error)
+            .attr('data-slot', 'combobox-error')
+            .children(props.error)
         : null,
     );
 }

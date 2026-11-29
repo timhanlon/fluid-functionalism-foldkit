@@ -5,7 +5,7 @@ import * as Tooltip from '../tooltip';
 import * as ScrollArea from '../scroll-area';
 import { icon } from '../icons';
 import { Message, type Model } from './state';
-import '../../shared/code-block/styles.css';
+import * as codeStyle from '../../shared/code-block/classes';
 export { Model, Message, OutMessage, init, update, Copy, Clear } from './state';
 
 /** Fluid Functionalism f801409: pass highlighted children; code remains the
@@ -30,7 +30,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   const label = model.shown ? (model.result === 'copied' ? 'Copied' : 'Copy failed') : 'Copy';
   const copy = () =>
     h.span(
-      [h.Class('ff-code-copy-slot')],
+      [h.DataAttribute('slot', 'code-copy-slot'), h.Class(codeStyle.copySlot)],
       [
         h.submodel({
           slotId: 'copy-tooltip',
@@ -48,20 +48,30 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   size: 'icon-compact',
                   radius: props.radius,
                   onClick: Message.CopyRequested(),
-                  className: 'ff-code-copy',
+                  className: codeStyle.copyButton,
                   attributes,
                   children: [
                     h.span(
                       [
-                        h.Class('ff-code-glyphs'),
+                        h.DataAttribute('slot', 'code-glyphs'),
+                        h.Class(codeStyle.glyphs),
                         h.AriaHidden(true),
                         h.DataAttribute('shown', String(model.shown)),
                         h.DataAttribute('result', model.result),
                       ],
                       [
-                        h.span([h.Class('ff-code-copy-glyph')], [icon('copy', props.icons, h)]),
                         h.span(
-                          [h.Class('ff-code-result-glyph')],
+                          [
+                            h.DataAttribute('slot', 'code-copy-glyph'),
+                            h.Class(codeStyle.copyGlyph(model.shown)),
+                          ],
+                          [icon('copy', props.icons, h)],
+                        ),
+                        h.span(
+                          [
+                            h.DataAttribute('slot', 'code-result-glyph'),
+                            h.Class(codeStyle.resultGlyph(model.shown, model.result === 'error')),
+                          ],
                           [
                             h.svg(
                               [
@@ -116,17 +126,21 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             props.lineNumbers
               ? lines.map((line, i) =>
                   h.span(
-                    [h.Class('ff-code-line')],
+                    [h.DataAttribute('slot', 'code-line'), h.Class(codeStyle.line)],
                     [
                       h.span(
                         [
-                          h.Class('ff-code-line-number'),
+                          h.DataAttribute('slot', 'code-line-number'),
+                          h.Class(codeStyle.lineNumber),
                           h.AriaHidden(true),
                           h.Style({ width: `${String(lines.length).length}ch` }),
                         ],
                         [String(i + 1)],
                       ),
-                      h.span([h.Class('ff-code-line-text')], [line || '\n']),
+                      h.span(
+                        [h.DataAttribute('slot', 'code-line-text'), h.Class(codeStyle.lineText)],
+                        [line || '\n'],
+                      ),
                     ],
                   ),
                 )
@@ -137,7 +151,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     ];
   return h.div(
     [
-      h.Class(`ff-code-block ${props.className ?? ''}`),
+      h.DataAttribute('slot', 'code-block'),
+      h.Class(codeStyle.block(props)),
       h.DataAttribute('size', props.size ?? 'default'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.DataAttribute('wrap', String(!!props.wrap)),
@@ -146,20 +161,29 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     ],
     [
       props.hideHeader
-        ? h.div([h.Class('ff-code-floating-copy')], [copy()])
+        ? h.div(
+            [h.DataAttribute('slot', 'code-floating-copy'), h.Class(codeStyle.floatingCopy)],
+            [copy()],
+          )
         : h.div(
-            [h.Class('ff-code-header')],
-            [h.span([h.Class('ff-code-heading')], [props.title ?? props.language ?? '']), copy()],
+            [h.DataAttribute('slot', 'code-header'), h.Class(codeStyle.header(props))],
+            [
+              h.span(
+                [h.DataAttribute('slot', 'code-heading'), h.Class(codeStyle.heading)],
+                [props.title ?? props.language ?? ''],
+              ),
+              copy(),
+            ],
           ),
       ScrollArea.view(
         {
           orientation: 'both',
           radius: props.radius,
-          viewportClassName: props.maxHeight
-            ? 'ff-code-viewport ff-scroll-fade'
-            : 'ff-code-viewport ff-scroll-fade-x',
+          viewportClassName: codeStyle.viewport(props.maxHeight),
           style: props.maxHeight ? `--code-max-height:${props.maxHeight}px` : undefined,
-          children: [h.div([h.Class('ff-code-body')], children)],
+          children: [
+            h.div([h.DataAttribute('slot', 'code-body'), h.Class(codeStyle.body(props))], children),
+          ],
         },
         h,
       ),

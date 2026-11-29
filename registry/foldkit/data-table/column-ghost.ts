@@ -3,7 +3,6 @@ import { defineSilentMountWithArgs } from '../silent-mount';
 import { Effect, Schema } from 'effect';
 import { CustomElement } from 'foldkit';
 import { Point, pointProperty } from '../../shared/data-table/ghost-surface';
-import '../../shared/data-table/ghost.css';
 import { mountColumnGhost } from '../../shared/data-table/column-ghost-runtime';
 
 export const Surface = CustomElement.define({

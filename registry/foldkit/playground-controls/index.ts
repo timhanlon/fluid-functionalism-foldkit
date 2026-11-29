@@ -1,3 +1,5 @@
+import * as playStyle from '../../shared/playground-controls/classes';
+import * as KeyCap from '../key-cap';
 import { defineSilentMountWithArgs } from '../silent-mount';
 import { Effect, Queue, Schema, Stream } from 'effect';
 import { Mount } from 'foldkit';
@@ -6,7 +8,6 @@ import { mountPlaygroundControls } from '../../shared/playground-controls/behavi
 import * as Button from '../button';
 import * as Search from './search';
 export { Search };
-import '../../shared/playground-controls/styles.css';
 const PlacementChanged = Schema.TaggedStruct('PlacementChanged', { isRail: Schema.Boolean });
 export const PlacementObserved = Mount.defineStream('Playground.Placement', {
   messages: [PlacementChanged],
@@ -31,8 +32,8 @@ const Mounted = defineSilentMountWithArgs('Playground.Controls', {
   execute: ({ element, previewId, observePreview }) =>
     Effect.acquireRelease(
       Effect.sync(() =>
-        element instanceof HTMLElement
-          ? mountPlaygroundControls(element, { previewId, observePreview })
+        element instanceof HTMLElement && element.parentElement
+          ? mountPlaygroundControls(element.parentElement, { previewId, observePreview })
           : () => {},
       ),
       (cleanup) => Effect.sync(cleanup),
@@ -51,16 +52,14 @@ export interface Props<Message> {
 export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): Html {
   return h.div(
     [
-      h.Class('ff-playground-controls'),
+      h.DataAttribute('slot', 'playground-controls'),
+      h.Class(playStyle.panel),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.DataAttribute('shown', 'true'),
       h.DataAttribute('placement', props.placement),
       h.DataAttribute('searchable', String((props.search?.model.total ?? 0) >= 8)),
       h.DataAttribute('search-empty', String(props.search?.model.shown === 0)),
       h.DataAttribute('search-query', props.search?.model.query ?? ''),
-      h.OnMount(
-        Mounted({ previewId: props.previewId, observePreview: props.placement === 'rail' }),
-      ),
       ...(props.search && props.placement === 'menu' && props.search.model.total >= 8
         ? [h.OnMount(Search.FocusMenu({ id: `${props.previewId}-${props.placement}-search` }))]
         : []),
@@ -70,14 +69,14 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
     ],
     [
       h.div(
-        [h.Class('ff-playground-heading')],
+        [h.Class(playStyle.heading)],
         [
           h.h2([], [props.title ?? 'Playground variant']),
           Button.view(
             {
-              children: [h.kbd([h.AriaHidden(true)], ['X'])],
+              children: [KeyCap.view({ children: ['X'], attributes: [h.AriaHidden(true)] }, h)],
               variant: 'ghost',
-              className: 'ff-playground-shuffle',
+              className: playStyle.shuffle,
               radius: props.radius,
               attributes: [h.Attribute('aria-keyshortcuts', 'X')],
               label: 'Shuffle the playground',
@@ -108,7 +107,7 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
           ),
         ],
       ),
-      h.div([h.Class('ff-playground-hairline'), h.AriaHidden(true)], []),
+      h.div([h.Class(playStyle.hairline), h.AriaHidden(true)], []),
       props.search
         ? Search.view(
             props.search,
@@ -117,11 +116,21 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
             h,
           )
         : null,
-      h.div([h.Class('ff-playground-rows')], props.children),
+      h.div(
+        [
+          h.OnMount(
+            Mounted({ previewId: props.previewId, observePreview: props.placement === 'rail' }),
+          ),
+          h.DataAttribute('slot', 'playground-rows'),
+          h.Class(playStyle.rows),
+        ],
+        props.children,
+      ),
       props.search
         ? h.p(
             [
-              h.Class('ff-playground-no-matches'),
+              h.DataAttribute('slot', 'playground-no-matches'),
+              h.Class(playStyle.noMatches),
               h.Role('status'),
               h.Hidden(props.search.model.total < 8 || props.search.model.shown !== 0),
             ],

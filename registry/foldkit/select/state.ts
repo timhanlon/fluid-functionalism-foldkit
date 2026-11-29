@@ -8,6 +8,7 @@ export const Model = Schema.Struct({
   ackVersion: Schema.Number,
   lifetime: Schema.Number,
   ownerId: Schema.String,
+  uncontrolledValue: Schema.optionalKey(Schema.String),
 });
 export interface Model extends Schema.Schema.Type<typeof Model> {}
 export const Message = defineMessageUnion({
@@ -17,7 +18,13 @@ export const Message = defineMessageUnion({
 });
 export type Message = typeof Message.Type;
 export type OutMessage = Primitive.OutMessage;
-export const init = (config: { readonly id: string; readonly lifetime?: number }): Model => ({
+export interface InitConfig {
+  readonly id: string;
+  readonly lifetime?: number;
+  /** Seeds a selection owned by the Select model. Pass value to the view to control it. */
+  readonly defaultValue?: string;
+}
+export const init = (config: InitConfig): Model => ({
   listbox: Primitive.init({
     id: config.lifetime ? `${config.id}-instance-${config.lifetime}` : config.id,
     isAnimated: true,
@@ -26,6 +33,7 @@ export const init = (config: { readonly id: string; readonly lifetime?: number }
   ackVersion: 0,
   lifetime: config.lifetime ?? 0,
   ownerId: config.id,
+  ...(config.defaultValue !== undefined ? { uncontrolledValue: config.defaultValue } : {}),
 });
 export const Acknowledge = Command.define('Select.AcknowledgeSelection', {
   args: { version: Schema.Number },
@@ -48,6 +56,9 @@ export function update(
     return {
       model: {
         ...fresh,
+        ...(model.uncontrolledValue !== undefined
+          ? { uncontrolledValue: model.uncontrolledValue }
+          : {}),
         lifetime: model.lifetime + 1,
         ackVersion: model.ackVersion + 1,
         listbox: {
@@ -68,7 +79,13 @@ export function update(
     if (!model.listbox.isOpen) return { model };
     const version = model.ackVersion + 1;
     return {
-      model: { ...model, ackVersion: version },
+      model: {
+        ...model,
+        ackVersion: version,
+        ...(model.uncontrolledValue !== undefined
+          ? { uncontrolledValue: message.message.item }
+          : {}),
+      },
       outMessage: Primitive.OutMessage.Selected({ value: message.message.item }),
       commands: [Acknowledge({ version })],
     };

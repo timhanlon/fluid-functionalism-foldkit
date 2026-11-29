@@ -1,7 +1,15 @@
+import { admittedRows, admissionIds } from '../../shared/data-table/row-admission';
+import { PIN_CSS } from '../../shared/data-table/pin-css';
+import * as dt from '../../shared/data-table/classes';
+import * as tableStyle from '../../shared/table/classes';
+import * as commandStyle from '../../shared/command-menu/classes';
+import * as dStyle from '../../shared/dropdown/classes';
 // Ported from mickadesign/fluid-functionalism at f801409, registry/default/
 // data-table.tsx, as the Foldkit index.ts draws it. Table state is TanStack's
 // through the neutral transitions; the native runtime (behaviour.ts) reports
 // pointer, keyboard and geometry events.
+import { scrollClasses } from '../../shared/data-table/classes';
+import { viewport as scrollViewport } from '../../shared/scroll-area/classes';
 import { Command, Component, Mount, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import type { Column, Row, Table as Engine } from '@tanstack/table-core';
@@ -86,9 +94,6 @@ import { CommandMenu } from '../command-menu';
 import { Dialog } from '../dialog';
 import { Dropdown } from '../dropdown';
 import { carriedRows, Ghosts } from './effect-drag';
-import '../../shared/data-table/styles.css';
-import '../../shared/data-table/tree.css';
-import '../../shared/data-table/ghost.css';
 
 export * from '../../shared/data-table/types';
 export {
@@ -226,7 +231,10 @@ function HeaderRow<R>(h: H, model: DataTableModel, props: EffectProps<R>, table:
         if (column.id === 'select')
           return TableHead(h)
             .key(column.id)
-            .class('ff-table-head', 'ff-data-table-cell')
+            .class(
+              tableStyle.head(dt.cell),
+              cell.attrs['data-pin-edge'] ? dt.pinEdgeClass(cell.attrs['data-pin-edge']) : '',
+            )
             .attrs({
               ...base,
               'data-check-revealed': String(
@@ -248,7 +256,11 @@ function HeaderRow<R>(h: H, model: DataTableModel, props: EffectProps<R>, table:
         if (utilityColumns.has(column.id))
           return TableHead(h)
             .key(column.id)
-            .class('ff-table-head', 'ff-data-table-cell', metaOf(column).className ?? '')
+            .class(
+              tableStyle.head(metaOf(column).className),
+              dt.cell,
+              cell.attrs['data-pin-edge'] ? dt.pinEdgeClass(cell.attrs['data-pin-edge']) : '',
+            )
             .attrs(base)
             .style(cell.style);
         const itemId = columnItemId(model.id, column.id);
@@ -334,58 +346,74 @@ function HeaderRow<R>(h: H, model: DataTableModel, props: EffectProps<R>, table:
               ]
             : []),
         ];
-        const heading = h.div.class('ff-data-table-heading').children(
-          canMenu
-            ? ActionMenu(h, model, props, `header-${column.id}`, {
-                label,
-                items,
-                chevron: false,
-                trigger: (element) =>
-                  element
-                    .class('ff-data-table-header-trigger')
-                    .attr('data-sorted', String(!!sort))
-                    .children(
-                      h.span.class('ff-dropdown-trigger-content').children(
+        const heading = h.div
+          .attr('data-slot', 'data-table-heading')
+          .class(dt.heading)
+          .children(
+            canMenu
+              ? ActionMenu(h, model, props, `header-${column.id}`, {
+                  label,
+                  items,
+                  chevron: false,
+                  trigger: (element) =>
+                    element
+                      .attr('data-slot', 'data-table-header-trigger')
+                      .class(dt.headerTrigger)
+                      .attr('data-sorted', String(!!sort))
+                      .children(
                         h.span
-                          .class('ff-data-table-header-label')
+                          .attr('data-dropdown-trigger-content', '')
+                          .class(dStyle.triggerContent)
                           .children(
-                            metaOf(column).icon
-                              ? Icon<Msg>(metaOf(column).icon!, props.icons)
-                              : null,
-                            label,
-                          ),
-                        column.getCanSort()
-                          ? h.span
-                              .class('ff-data-table-sort-glyph')
-                              .attr('aria-hidden', 'true')
+                            h.span
+                              .attr('data-slot', 'data-table-header-label')
+                              .class(dt.headerLabel)
                               .children(
-                                h.span
-                                  .class('ff-data-table-sort-arrow')
-                                  .attr('data-sort', sort || 'none')
-                                  .style({ transform: `rotate(${sort === 'desc' ? 180 : 0}deg)` })
-                                  .children(Icon<Msg>('arrow-up', props.icons)),
-                              )
-                          : null,
+                                metaOf(column).icon
+                                  ? Icon<Msg>(metaOf(column).icon!, props.icons)
+                                  : null,
+                                label,
+                              ),
+                            column.getCanSort()
+                              ? h.span
+                                  .attr('data-slot', 'data-table-sort-glyph')
+                                  .class(dt.sortGlyph)
+                                  .attr('aria-hidden', 'true')
+                                  .children(
+                                    h.span
+                                      .attr('data-slot', 'data-table-sort-arrow')
+                                      .class(dt.sortArrow)
+                                      .attr('data-sort', sort || 'none')
+                                      .style({
+                                        transform: `rotate(${sort === 'desc' ? 180 : 0}deg)`,
+                                      })
+                                      .children(Icon<Msg>('arrow-up', props.icons)),
+                                  )
+                              : null,
+                          ),
                       ),
-                    ),
-              })
-            : h.span.class('ff-data-table-header-label').children(label),
-          props.reorderColumns
-            ? Button(h, {
-                element: DragHandle(h, model, 'column', itemId, model.columnDrag.id, dragIndex),
-                label: `Move column ${label}`,
-                children: Icon<Msg>('grip-vertical', props.icons),
-                variant: 'ghost',
-                size: 'icon-compact',
-                radius: props.radius,
-                className: 'ff-data-table-column-handle',
-              })
-            : null,
-        );
+                })
+              : h.span
+                  .attr('data-slot', 'data-table-header-label')
+                  .class(dt.headerLabel)
+                  .children(label),
+            props.reorderColumns
+              ? Button(h, {
+                  element: DragHandle(h, model, 'column', itemId, model.columnDrag.id, dragIndex),
+                  label: `Move column ${label}`,
+                  children: Icon<Msg>('grip-vertical', props.icons),
+                  variant: 'ghost',
+                  size: 'icon-compact',
+                  radius: props.radius,
+                  className: dt.columnHandle,
+                })
+              : null,
+          );
         const resize =
           props.resizeColumns && column.getCanResize()
             ? h.span
-                .class('ff-data-table-resize')
+                .attr('data-slot', 'data-table-resize')
+                .class(dt.resize)
                 .attrs({
                   role: 'separator',
                   tabindex: '0',
@@ -412,10 +440,15 @@ function HeaderRow<R>(h: H, model: DataTableModel, props: EffectProps<R>, table:
                       : undefined,
                   { preventDefault: true },
                 )
+                .children(h.span.class(dt.resizeLine))
             : null;
         return TableHead(h, { hoverIndex: !props.fill && canMenu ? index : undefined })
           .key(column.id)
-          .class('ff-table-head', 'ff-data-table-cell', metaOf(column).className ?? '')
+          .class(
+            tableStyle.head(metaOf(column).className),
+            dt.cell,
+            cell.attrs['data-pin-edge'] ? dt.pinEdgeClass(cell.attrs['data-pin-edge']) : '',
+          )
           .attrs({
             ...base,
             'data-head-action': canMenu ? '' : undefined,
@@ -447,6 +480,7 @@ function DragHandle(
   const { role: _role, 'data-sortable-id': _sortable, ...attrs } = draggableAttributes(itemId);
   const item = { itemId, containerId, index };
   return (h.button as ButtonElement<Msg>)
+    .attr(which === 'row' ? 'data-row-handle' : 'data-column-handle', '')
     .attrs(attrs)
     .style(draggableStyle)
     .on('pointerdown', ({ button, x, y }) => {
@@ -472,6 +506,7 @@ function BodyCell<R>(
   dragIndex: number,
   rest: string | undefined,
   tree: { readonly columnId: string | undefined; readonly continues: boolean },
+  lead: boolean,
 ) {
   const value = row.getValue(column.id);
   const rendered = props.drawCell
@@ -481,7 +516,8 @@ function BodyCell<R>(
       : valueText(value);
   const cell = cellAttributes(model, column, props.size, rest);
   let contents: View.Content<Msg, Scope.Scope> | null = h.span
-    .class('ff-data-table-text')
+    .attr('data-slot', 'data-table-text')
+    .class(dt.text)
     .children(rendered);
   if (column.id === 'select')
     contents = Checkbox(h, {
@@ -507,7 +543,7 @@ function BodyCell<R>(
               dragIndex,
             ),
             label: `Move row ${row.id}`,
-            className: 'ff-data-table-row-handle',
+            className: `${dt.rowHandle} -my-(--table-cell-py) hidden h-[calc(1lh+2*var(--table-cell-py))] w-4 cursor-grab touch-none items-center justify-center text-foreground outline-none select-none [[data-row-reorder=true]_&]:flex [&>span:first-child]:hidden ${props.size === 'compact' ? '[&_svg]:size-3.5' : '[&_svg]:size-4'}`,
             children: Icon<Msg>('grip-vertical', props.icons),
             variant: 'ghost',
             size: 'icon-compact',
@@ -515,13 +551,13 @@ function BodyCell<R>(
           })
         : null;
   else if (column.id !== 'actions') {
-    const editor = CellEditor(h, model, props, row, column, rendered);
+    const editor = CellEditor(h, model, props, row, column, rendered, lead);
     if (editor) contents = editor;
   }
   if (column.id === 'actions')
     contents = ActionMenu(h, model, props, `row-${row.id}`, {
       label: 'Row actions',
-      trigger: iconTrigger(h, 'Row actions', 'more-horizontal', props),
+      trigger: iconTrigger(h, 'Row actions', 'more-horizontal', props, 'icon-compact'),
       icon: 'more-horizontal',
       chevron: false,
       placement: 'bottom-end',
@@ -535,9 +571,17 @@ function BodyCell<R>(
       })),
     });
   const inTree = tree.columnId === column.id;
+  const editor = metaOf(column).editor;
   return TableCell(h)
     .key(column.id)
-    .class('ff-table-cell', 'ff-data-table-cell', metaOf(column).className ?? '')
+    .class(
+      tableStyle.cell(metaOf(column).className),
+      dt.cell,
+      props.editable && typeof editor === 'object' && editor.type === 'number'
+        ? dt.numberEditor
+        : '',
+      cell.attrs['data-pin-edge'] ? dt.pinEdgeClass(cell.attrs['data-pin-edge']) : '',
+    )
     .attrs({
       ...cell.attrs,
       'data-tree': inTree ? '' : undefined,
@@ -556,7 +600,8 @@ function TableFrame<R>(
 ) {
   const instance = engine(props, drawnState(model, props)),
     columns = drawnColumns(instance);
-  const rows = displayedRows(instance, model.heldOrder);
+  const allRows = displayedRows(instance, model.heldOrder);
+  const rows = admittedRows(allRows, model.mountedRows);
   const carried = new Set(carriedRows(model, rows).map((row) => row.id));
   const dragIndices = new Map(
     rows.filter((row) => row.depth === 0).map((row, index) => [row.id, index]),
@@ -568,10 +613,10 @@ function TableFrame<R>(
     ? columns.find((column) => !utilityColumns.has(column.id))?.id
     : undefined;
   const scroll = ScrollAreaDecoration(h, {
-    orientation: 'both',
+    orientation: props.fill ? 'both' : 'horizontal',
     radius: props.radius,
     viewportFocusable: false,
-    className: 'ff-data-table-frame',
+    className: dt.frameClasses(!!props.fill),
   });
   const interactive =
     props.rowClickable ||
@@ -588,15 +633,23 @@ function TableFrame<R>(
           const cell = cellAttributes(model, column, props.size, rest);
           return TableCell(h)
             .key(column.id)
+            .class(
+              tableStyle.cell(),
+              cell.attrs['data-pin-edge'] ? dt.pinEdgeClass(cell.attrs['data-pin-edge']) : '',
+            )
             .attrs(cell.attrs)
             .style(cell.style)
             .children(
-              h.span.class('ff-data-table-skeleton-slot').children(
-                h.span
-                  .class('ff-data-table-skeleton')
-                  .attr('aria-hidden', 'true')
-                  .style({ width: `${[72, 56, 88, 64, 48, 80, 60][(i + j) % 7]}%` }),
-              ),
+              h.span
+                .attr('data-slot', 'data-table-skeleton-slot')
+                .class(dt.skeletonSlot)
+                .children(
+                  h.span
+                    .attr('data-slot', 'data-table-skeleton')
+                    .class(dt.skeleton)
+                    .attr('aria-hidden', 'true')
+                    .style({ width: `${[72, 56, 88, 64, 48, 80, 60][(i + j) % 7]}%` }),
+                ),
             );
         }),
       );
@@ -620,10 +673,20 @@ function TableFrame<R>(
       })
       .children(
         ...columns.map((column) =>
-          BodyCell(h, model, props, row, column, dragIndices.get(row.id) ?? -1, rest, {
-            columnId: expanderId,
-            continues: (rows[index + 1]?.depth ?? 0) > 0,
-          }),
+          BodyCell(
+            h,
+            model,
+            props,
+            row,
+            column,
+            dragIndices.get(row.id) ?? -1,
+            rest,
+            {
+              columnId: expanderId,
+              continues: (rows[index + 1]?.depth ?? 0) > 0,
+            },
+            index === 0,
+          ),
         ),
       );
   const filters = model.table.columnFilters.length;
@@ -692,8 +755,13 @@ function TableFrame<R>(
       : rows.flatMap((row, index) => (row.getIsSelected() && !carried.has(row.id) ? [index] : [])),
     hover:
       model.columnDrag.dragState._tag === 'Dragging' ? false : (props.rowHover ?? !!interactive),
-    rootClassName:
-      'ff-scroll-viewport base-ui-disable-scrollbar ff-table ff-data-table-scroll ff-scroll-fade-x',
+    rootClassName: scrollViewport(
+      'both',
+      scrollClasses(
+        !!props.fill,
+        columns.some((column) => !!column.getIsPinned()),
+      ),
+    ),
     rootAttributes: {
       'data-slot': 'scroll-area-viewport',
       tabindex: '-1',
@@ -704,7 +772,7 @@ function TableFrame<R>(
       'data-carried-check': String(markers.boxLeft >= 0 && props.rowHover !== false),
     },
   })
-    .class('ff-table-element', 'ff-data-table-element')
+    .class(tableStyle.element(dt.element))
     .attrs({
       'aria-label': props.label,
       'aria-busy': String(!!props.loading),
@@ -725,7 +793,8 @@ function TableFrame<R>(
   return scroll.root.children(
     surface,
     h.div
-      .class('ff-data-table-frozen')
+      .attr('data-slot', 'data-table-frozen')
+      .class('contents')
       .attrs({ 'aria-hidden': 'true', inert: '' })
       .onMount(RunFrozen({})),
     ...scroll.tracks,
@@ -891,12 +960,14 @@ export const FluidDataTable = Html.component({
     const toolbar =
       props.title || props.filters || props.viewOptions || props.search
         ? h.div
-            .class('ff-data-table-toolbar')
+            .attr('data-slot', 'data-table-toolbar')
+            .class(dt.toolbar)
             .children(
               props.title ? TitlePart(h, props, instance) : null,
               h.span.class('ml-auto'),
               h.div
-                .class('ff-data-table-tools')
+                .attr('data-slot', 'data-table-tools')
+                .class(dt.tools)
                 .children(
                   props.filters ? FiltersPart(h, model, props, instance) : null,
                   props.viewOptions ? ViewOptionsPart(h, model, props, instance) : null,
@@ -904,9 +975,14 @@ export const FluidDataTable = Html.component({
                 ),
             )
         : null;
+    const allRows = displayedRows(instance, model.heldOrder);
+    const rows = admittedRows(allRows, model.mountedRows);
     return DataTableSurface(h)
       .ffDataTableExpansion(JSON.stringify(model.table.expanded))
-      .class('ff-data-table', props.className ?? '')
+      .attr('data-ff-table', '')
+      .attr('data-row-admission', admissionIds(allRows, rows, model.mountedRows, !!props.loading))
+      .attr('data-loading', String(!!props.loading))
+      .class(dt.root, props.className ?? '')
       .id(model.id)
       .attrs({
         'data-generation': String(model.generation),
@@ -937,6 +1013,7 @@ export const FluidDataTable = Html.component({
       })
       .onMount(RunDataTable({}).pipe(Mount.map((event) => M.ReportedTable({ action: event }))))
       .children(
+        new Html.Element<Msg>('style').children(PIN_CSS),
         h.props.header
           ? h.props.header(
               h,
@@ -975,7 +1052,8 @@ export const FluidDataTable = Html.component({
               // The menu opens at the pointer: a zero-size anchor there.
               trigger: (element) =>
                 element
-                  .class('ff-data-table-context-anchor')
+                  .attr('data-slot', 'data-table-context-anchor')
+                  .class('')
                   .attrs({ tabindex: '-1', 'aria-hidden': 'true' })
                   .style({
                     position: 'fixed',
@@ -1002,7 +1080,7 @@ export const FluidDataTable = Html.component({
               showCloseButton: false,
               width: 'lg',
               position: 'top',
-              className: 'ff-command-dialog',
+              className: commandStyle.dialog,
               size: props.size,
               radius: props.radius,
               icons: props.icons,

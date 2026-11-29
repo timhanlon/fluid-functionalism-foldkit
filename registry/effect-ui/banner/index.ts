@@ -6,7 +6,7 @@ import { Icon } from '../icons';
 import type { IconName } from '../../shared/icons/data';
 import { path, circle, svg } from '../svg';
 import { MotionConfig, defaultMotion, mountBanner } from '../../shared/banner/behaviour';
-import '../../shared/banner/styles.css';
+import * as classes from '../../shared/banner/classes';
 export { defaultMotion, MotionConfig };
 
 const Status = Schema.Literals(['default', 'info', 'success', 'warning', 'error']);
@@ -22,7 +22,7 @@ const Phase = Schema.Literals([
 export const BannerProps = Schema.Struct({
   id: Schema.String,
   /** Whether the banner shows. Opening and closing animate. */
-  open: Schema.Boolean,
+  open: Schema.optional(Schema.Boolean),
   /** Play the entrance when it mounts open. Re-key the banner to replay it. */
   appear: Schema.optional(Schema.Boolean),
   title: Schema.String,
@@ -91,14 +91,6 @@ export const BannerMotion = Mount.makeStream(
     ),
 );
 
-const tones: Record<Status, string> = {
-  default: 'var(--foreground)',
-  info: 'var(--info)',
-  success: 'var(--success)',
-  warning: 'var(--warning)',
-  error: 'var(--destructive)',
-};
-
 function glyph<Msg>(status: Status, icons: string | undefined) {
   if (status === 'default') return Icon<Msg>('info', icons);
   return svg<Msg>()
@@ -143,24 +135,28 @@ const BannerDef = Html.component({
  * it stores `RequestedClose` and hears `Hidden` once the banner has left. */
 export const Banner = BannerDef.make({
   init: ($) =>
-    $.props.open && $.props.appear
+    ($.props.open ?? true) && $.props.appear
       ? $.set({ isShowing: true, phase: 'EnterStart', generation: 1 }).run(
           WaitForPaint.make({ generation: 1 }),
         )
-      : $.set({ isShowing: $.props.open, phase: 'Idle', generation: 0 }),
-  update: ($, message) =>
-    BannerMessage.match(message, {
-      SyncedOpen: ({ open }) => {
-        const leaving = $.model.phase === 'LeaveStart' || $.model.phase === 'LeaveAnimating';
-        if (open === $.model.isShowing || (!open && leaving)) return $.model;
-        const generation = $.model.generation + 1;
-        return $.evolve({
-          isShowing: open,
-          phase: open ? 'EnterStart' : 'LeaveStart',
-          generation,
-        }).run(WaitForPaint.make({ generation }));
-      },
-      ClickedDismiss: () => $.emit(BannerEvents.RequestedClose()),
+      : $.set({ isShowing: $.props.open ?? true, phase: 'Idle', generation: 0 }),
+  update: ($, message) => {
+    const sync = (open: boolean) => {
+      const leaving = $.model.phase === 'LeaveStart' || $.model.phase === 'LeaveAnimating';
+      if (open === $.model.isShowing || (!open && leaving)) return $.evolve({});
+      const generation = $.model.generation + 1;
+      return $.evolve({
+        isShowing: open,
+        phase: open ? 'EnterStart' : 'LeaveStart',
+        generation,
+      }).run(WaitForPaint.make({ generation }));
+    };
+    return BannerMessage.match(message, {
+      SyncedOpen: ({ open }) => sync(open),
+      ClickedDismiss: () =>
+        ($.props.open === undefined ? sync(false) : $.evolve({})).emit(
+          BannerEvents.RequestedClose(),
+        ),
       CompletedWaitForPaint: ({ generation }) =>
         generation !== $.model.generation
           ? $.model
@@ -177,12 +173,16 @@ export const Banner = BannerDef.make({
             : $.model.phase === 'LeaveAnimating'
               ? $.evolve({ phase: 'Idle' }).emit(BannerEvents.Hidden())
               : $.model,
-    }),
-  subscriptions: ({ props }) => [
-    Subscription.make('synced', props.open, (open) =>
-      Stream.make(BannerMessage.SyncedOpen({ open })),
-    ),
-  ],
+    });
+  },
+  subscriptions: ({ props }) =>
+    props.open === undefined
+      ? []
+      : [
+          Subscription.make('synced', props.open, (open) =>
+            Stream.make(BannerMessage.SyncedOpen({ open })),
+          ),
+        ],
   view: (h, model) => {
     const props = h.props;
     if (!model.isShowing && model.phase === 'Idle')
@@ -191,7 +191,7 @@ export const Banner = BannerDef.make({
     const described = props.description !== undefined;
     return h.div
       .id(props.id)
-      .class('ff-banner-row')
+      .class(classes.row(props.variant === 'fixed'))
       .attrs({
         'data-variant': props.variant ?? 'inline',
         'data-banner-phase': model.phase,
@@ -204,59 +204,70 @@ export const Banner = BannerDef.make({
         }).pipe(Mount.map((generation) => BannerMessage.EndedAnimation({ generation }))),
       )
       .children(
-        h.div.class('ff-banner-clip').children(
-          h.div.class('ff-banner-motion').children(
-            h.div
-              .class('ff-banner', props.className)
-              .attrs({
-                role:
-                  props.role ?? (status === 'error' || status === 'warning' ? 'alert' : 'status'),
-                'aria-labelledby': props.titleId,
-                'aria-describedby': described ? props.descriptionId : undefined,
-                'data-described': described ? '' : undefined,
-                'data-slot': 'banner',
-                'data-status': status,
-                'data-contrast': props.contrast ?? 'low',
-                'data-variant': props.variant ?? 'inline',
-                'data-size': props.size ?? 'default',
-                'data-radius': props.radius ?? 'rounded',
-              })
-              .style({ '--banner-tone': tones[status] })
-              .children(
-                h.span
-                  .class('ff-banner-icon')
-                  .attr('aria-hidden', 'true')
-                  .children(
-                    props.icon
-                      ? Icon<typeof BannerMessage.Type>(props.icon as IconName, props.icons)
-                      : glyph<typeof BannerMessage.Type>(status, props.icons),
-                  ),
-                h.p
-                  .class('ff-banner-title')
-                  .attrs({ 'data-slot': 'banner-title', id: props.titleId })
-                  .children(props.title),
-                described
-                  ? h.p
-                      .class('ff-banner-description')
-                      .attrs({ 'data-slot': 'banner-description', id: props.descriptionId })
-                      .children(props.description)
-                  : null,
-                props.actions === false
-                  ? null
-                  : h.div.class('ff-banner-actions').children(h.slots.actions),
-                props.dismissible
-                  ? Button(h, {
-                      children: Icon<typeof BannerMessage.Type>('x', props.icons),
-                      label: props.dismissLabel ?? 'Dismiss',
-                      variant: 'ghost',
-                      size: 'icon-compact',
-                      radius: props.radius,
-                      className: 'ff-banner-dismiss',
-                      onPress: BannerMessage.ClickedDismiss(),
-                    })
-                  : null,
-              ),
-          ),
+        h.div.class('min-h-0').children(
+          h.div
+            .style({ transformOrigin: 'top' })
+            .attr('data-slot', 'banner-motion')
+            .children(
+              h.div
+                .class(classes.root(props))
+                .attrs({
+                  role:
+                    props.role ?? (status === 'error' || status === 'warning' ? 'alert' : 'status'),
+                  'aria-labelledby': props.titleId,
+                  'aria-describedby': described ? props.descriptionId : undefined,
+                  'data-described': described ? '' : undefined,
+                  'data-slot': 'banner',
+                  'data-status': status,
+                  'data-contrast': props.contrast ?? 'low',
+                  'data-variant': props.variant ?? 'inline',
+                  'data-size': props.size ?? 'default',
+                  'data-radius': props.radius ?? 'rounded',
+                })
+                .style(classes.fill(status, props.contrast, props.variant === 'fixed'))
+                .children(
+                  h.span
+                    .attr('data-slot', 'banner-icon')
+                    .class(
+                      classes.icon(props.size),
+                      props.size === 'compact' ? '[&_svg]:size-4' : '[&_svg]:size-5',
+                    )
+                    .attr('aria-hidden', 'true')
+                    .children(
+                      props.icon
+                        ? Icon<typeof BannerMessage.Type>(props.icon as IconName, props.icons)
+                        : glyph<typeof BannerMessage.Type>(status, props.icons),
+                    ),
+                  h.p
+                    .class(classes.title(props.size))
+                    .style({ fontVariationSettings: "'wght' 550,'opsz' 18" })
+                    .attrs({ 'data-slot': 'banner-title', id: props.titleId })
+                    .children(props.title),
+                  described
+                    ? h.p
+                        .class(classes.description(props.size))
+                        .attrs({ 'data-slot': 'banner-description', id: props.descriptionId })
+                        .children(props.description)
+                    : null,
+                  props.actions === false
+                    ? null
+                    : h.div.class(classes.actions(props.size)).children(h.slots.actions),
+                  props.dismissible
+                    ? h.button
+                        .attrs({
+                          type: 'button',
+                          'aria-label': props.dismissLabel ?? 'Dismiss',
+                          'data-slot': 'banner-dismiss',
+                        })
+                        .class(
+                          classes.dismiss(props),
+                          props.size === 'compact' ? '[&_svg]:size-[13px]' : '[&_svg]:size-[15px]',
+                        )
+                        .on('click', BannerMessage.ClickedDismiss())
+                        .children(Icon<typeof BannerMessage.Type>('x', props.icons))
+                    : null,
+                ),
+            ),
         ),
       );
   },
@@ -274,6 +285,6 @@ export function BannerAction<Msg>(
     ...props,
     variant,
     size: 'compact',
-    className: `ff-banner-action ${props.className ?? ''}`.trim(),
+    className: classes.action(props.variant ?? 'secondary', props.className),
   }).attr('data-banner-action', variant);
 }

@@ -1,4 +1,7 @@
-import { shapeClass, shapeRadius } from '../../shared/shape';
+import { iconStroke } from '../../shared/icons/catalog';
+import { weightClass } from '../../shared/icons/classes';
+import * as style from '../../shared/input-message/classes';
+import { shapeRadius } from '../../shared/shape';
 import { Option } from 'effect';
 import { cn } from '../../../src/lib/utils';
 import { Submodel } from 'foldkit';
@@ -21,8 +24,7 @@ import {
   type Options,
 } from './update';
 import { Mounted } from './runtime';
-import '../../../src/fluid-hover/styles.css';
-import '../../shared/input-message/styles.css';
+
 export { Model, Message, OutMessage, QueuedMessage, Status, init, FocusField } from './state';
 export {
   update,
@@ -121,14 +123,16 @@ function composer(
       },
     });
   const x = (sizePx: number) =>
-    h.span(
-      [h.Class('ff-im-x'), h.Style({ '--ff-im-x': `${sizePx}px` })],
-      [icon('x', props.icons, h)],
-    );
+    h.span([h.Class(cn(style.x(sizePx), weightClass.regular))], [icon('x', props.icons, h)]);
   const fileKey = (file: File) => `${file.name}-${file.size}-${file.lastModified}`;
   const tiles = files.map((file, index) =>
     h.div(
-      [h.Key(fileKey(file)), h.Class('ff-im-tile'), h.DataAttribute('im-tile', fileKey(file))],
+      [
+        h.Key(fileKey(file)),
+        h.DataAttribute('slot', 'im-tile'),
+        h.Class(style.tile),
+        h.DataAttribute('im-tile', fileKey(file)),
+      ],
       [
         FileThumbnail.view(
           {
@@ -150,7 +154,8 @@ function composer(
                 [
                   ...attributes,
                   h.Type('button'),
-                  h.Class('ff-im-tile-remove'),
+                  h.DataAttribute('slot', 'im-tile-remove'),
+                  h.Class(style.tileRemove(style.touch())),
                   h.AriaLabel(`Remove ${file.name}`),
                   h.OnClick(Message.FileRemoved({ index })),
                 ],
@@ -169,7 +174,8 @@ function composer(
     h.div(
       [
         h.Key(item.id),
-        h.Class('ff-im-queued'),
+        h.DataAttribute('slot', 'im-queued'),
+        h.Class(style.queued(size === 'compact')),
         h.DataAttribute('im-queued', item.id),
         h.Tabindex(0),
         h.AriaLabel(`Queued message ${index + 1} of ${queue.length}: ${queueLabel(item)}`),
@@ -187,20 +193,24 @@ function composer(
       [
         item.files.length > 0
           ? h.span(
-              [h.Class('ff-im-queued-files')],
+              [h.DataAttribute('slot', 'im-queued-files'), h.Class(style.queuedFiles)],
               [
                 icon('image', props.icons, h),
                 item.text ? h.span([], [String(item.files.length)]) : null,
               ],
             )
           : null,
-        h.span([h.Class('ff-im-queued-label')], [queueLabel(item)]),
+        h.span(
+          [h.DataAttribute('slot', 'im-queued-label'), h.Class(style.queuedLabel)],
+          [queueLabel(item)],
+        ),
         tip(`queue-${item.id}`, 'Remove', (attributes) =>
           h.button(
             [
               ...attributes,
               h.Type('button'),
-              h.Class('ff-im-queued-remove'),
+              h.DataAttribute('slot', 'im-queued-remove'),
+              h.Class(style.queuedRemove(style.touch())),
               h.AriaLabel(`Remove queued message: ${queueLabel(item)}`),
               h.OnClick(Message.QueueRemoved({ id: item.id })),
             ],
@@ -213,7 +223,7 @@ function composer(
   const region = (name: string, isOpen: boolean, content: Html, extraClass = '') =>
     h.div(
       [
-        h.Class(`ff-im-region ${extraClass}`),
+        h.Class(cn(style.region, extraClass)),
         h.DataAttribute('im-region', name),
         ...(isOpen ? [h.DataAttribute('open', '')] : []),
       ],
@@ -238,11 +248,12 @@ function composer(
   };
   const history = props.history ?? [];
   const field = h.div(
-    [h.Class('ff-im-field-wrap')],
+    [h.DataAttribute('slot', 'im-field-wrap'), h.Class(style.fieldWrap)],
     [
       h.textarea([
         h.Id(fieldId(model)),
-        h.Class('ff-im-field'),
+        h.DataAttribute('slot', 'im-field'),
+        h.Class(style.field(size === 'compact')),
         h.Value(props.value),
         h.Attribute('rows', String(props.minRows ?? 1)),
         h.AriaLabel(props.ariaLabel ?? 'Message'),
@@ -260,13 +271,20 @@ function composer(
       ]),
       ghost
         ? h.div(
-            [h.AriaHidden(true), h.Class('ff-im-ghost')],
+            [
+              h.AriaHidden(true),
+              h.DataAttribute('slot', 'im-ghost'),
+              h.Class(style.ghost(size === 'compact')),
+            ],
             [
               h.span(
-                [h.Class('ff-im-ghost-line')],
+                [h.DataAttribute('slot', 'im-ghost-line'), h.Class(style.ghostLine)],
                 [
-                  h.span([h.Class('ff-im-ghost-text')], [props.placeholderSuggestion!]),
-                  KeyCap.view({ children: ['Tab'], className: 'ff-im-ghost-kbd' }, h),
+                  h.span(
+                    [h.DataAttribute('slot', 'im-ghost-text'), h.Class(style.ghostText)],
+                    [props.placeholderSuggestion!],
+                  ),
+                  KeyCap.view({ children: ['Tab'], className: style.ghostKbd }, h),
                 ],
               ),
             ],
@@ -290,13 +308,19 @@ function composer(
       label:
         mode === 'stop' ? 'Stop' : mode === 'queue' ? 'Queue message' : (props.sendLabel ?? 'Send'),
       disabled: mode === 'stop' ? !!props.disabled : !canSend(props),
-      className: 'ff-im-send',
+
       onClick: mode === 'stop' ? Message.StopPressed() : Message.SendPressed(),
       attributes: [h.DataAttribute('im-mode', mode === 'stop' ? 'stop' : 'arrow')],
       children: [
         mode === 'stop'
-          ? h.span([h.Class('ff-im-send-glyph ff-im-stop')], [])
-          : h.span([h.Class('ff-im-send-glyph')], [icon('arrow-up', props.icons, h)]),
+          ? h.span(
+              [h.DataAttribute('slot', 'im-send-glyph'), h.Class(style.sendGlyph)],
+              [h.span([h.Class(style.stop)], [])],
+            )
+          : h.span(
+              [h.DataAttribute('slot', 'im-send-glyph'), h.Class(style.sendGlyph)],
+              [icon('arrow-up', props.icons, h, { className: style.arrow(size === 'compact') })],
+            ),
       ],
     },
     h,
@@ -304,13 +328,8 @@ function composer(
   return h.div(
     [
       ...root,
-      h.Class(
-        cn(
-          'ff-input-message bg-surface-2 shadow-surface-2',
-          shapeClass(props.radius, 'rounded-xl', 'rounded-3xl'),
-          props.className,
-        ),
-      ),
+      h.DataAttribute('slot', 'input-message'),
+      h.Class(style.root(props.radius, clickToFocus, Boolean(props.disabled), props.className)),
       h.DataAttribute('size', size),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       ...(clickToFocus ? [h.DataAttribute('click-to-focus', '')] : []),
@@ -334,7 +353,7 @@ function composer(
             'files',
             files.length > 0,
             h.div(
-              [h.Class('ff-im-files')],
+              [h.DataAttribute('slot', 'im-files'), h.Class(style.files)],
               files.length > 0
                 ? [
                     Tooltip.Group.view(
@@ -354,16 +373,26 @@ function composer(
         ? region(
             'queue',
             queue.length > 0,
-            h.div([h.Class('ff-im-queue'), h.DataAttribute('im-queue', '')], rows),
+            h.div(
+              [
+                h.DataAttribute('slot', 'im-queue'),
+                h.Class(style.queue),
+                h.DataAttribute('im-queue', ''),
+              ],
+              rows,
+            ),
           )
         : null,
       field,
       h.div(
-        [h.Class('ff-im-footer')],
+        [h.DataAttribute('slot', 'im-footer'), h.Class(style.footer(size === 'compact'))],
         [
-          h.div([h.Class('ff-im-slot ff-im-slot-left')], props.leftSlot ? props.leftSlot() : []),
           h.div(
-            [h.Class('ff-im-slot ff-im-slot-right')],
+            [h.DataAttribute('slot', 'im-slot-left'), h.Class(style.slotLeft)],
+            props.leftSlot ? props.leftSlot() : [],
+          ),
+          h.div(
+            [h.DataAttribute('slot', 'im-slot-right'), h.Class(style.slotRight)],
             [...(props.rightSlot ? props.rightSlot() : []), send],
           ),
         ],
@@ -377,7 +406,8 @@ function composer(
                 h.Role('listbox'),
                 h.Id(listId),
                 h.AriaLabel('Suggested prompts'),
-                h.Class('ff-im-suggestions'),
+                h.DataAttribute('slot', 'im-suggestions'),
+                h.Class(style.suggestions),
               ],
               suggestions.map((text, index) =>
                 h.div(
@@ -388,28 +418,44 @@ function composer(
                     h.AriaSelected(index === active),
                     h.DataAttribute('fluid-hover-index', String(index)),
                     ...(index === active ? [h.DataAttribute('active', '')] : []),
-                    h.Class('ff-im-suggestion'),
+                    h.DataAttribute('slot', 'im-suggestion'),
+                    h.Class(style.suggestion(size === 'compact', index === active)),
                     h.OnClick(Message.SuggestionPicked({ index })),
                   ],
                   [
-                    h.span([h.Class('ff-im-suggestion-text')], [text]),
+                    h.span(
+                      [h.DataAttribute('slot', 'im-suggestion-text'), h.Class(style.queuedLabel)],
+                      [text],
+                    ),
                     index === 0 && active === null
                       ? h.span(
-                          [h.Class('ff-im-suggestion-hint')],
-                          [icon('arrow-down', props.icons, h)],
+                          [
+                            h.DataAttribute('slot', 'im-suggestion-hint'),
+                            h.Class(style.suggestionHint),
+                          ],
+                          [
+                            icon('arrow-down', props.icons, h, {
+                              className: iconStroke(props.icons),
+                            }),
+                          ],
                         )
                       : h.span(
                           [
-                            h.Class('ff-im-suggestion-enter'),
+                            h.DataAttribute('slot', 'im-suggestion-enter'),
+                            h.Class(style.suggestionEnter(index === active)),
                             ...(index === active ? [h.DataAttribute('shown', '')] : []),
                           ],
-                          [icon('corner-down-left', props.icons, h)],
+                          [
+                            icon('corner-down-left', props.icons, h, {
+                              className: iconStroke(props.icons),
+                            }),
+                          ],
                         ),
                   ],
                 ),
               ),
             ),
-            'ff-im-suggestions-region',
+            style.suggestionsRegion,
           )
         : null,
       h.span(

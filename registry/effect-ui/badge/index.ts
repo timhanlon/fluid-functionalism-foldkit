@@ -1,7 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { colors, type Color } from '../../shared/badge/colors';
-import '../../shared/badge/styles.css';
+import { badgeClass, dotClass, labelClass, dotStyle, solidStyle } from '../../shared/badge/classes';
 export { colors, type Color };
 
 export type Size = 'default' | 'compact' | 'sm' | 'md' | 'lg';
@@ -22,18 +22,18 @@ export function Badge<Msg, C extends View.Children<Msg>>(
   const variant = props.variant ?? 'solid';
   const size = props.size === 'sm' || props.size === 'compact' ? 'compact' : 'default';
   return h.span
-    .class('ff-badge', props.className)
+    .class(badgeClass(variant, size, props.radius, props.className))
     .attrs({
       'data-size': size,
       'data-radius': props.radius ?? 'rounded',
       'data-variant': variant,
       'data-color': color,
     })
-    .style({ '--badge-color': colors[color] })
+    .style(variant === 'solid' ? solidStyle(color) : {})
     .children(
       variant === 'dot' || variant === 'ghost'
-        ? h.span.class('ff-badge-dot').attr('aria-hidden', 'true')
+        ? h.span.class(dotClass).style(dotStyle(color, size)).attr('aria-hidden', 'true')
         : null,
-      h.span.class('ff-badge-label').children(props.children),
+      h.span.class(labelClass).children(props.children),
     );
 }

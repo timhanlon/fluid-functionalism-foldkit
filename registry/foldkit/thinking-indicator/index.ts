@@ -1,8 +1,16 @@
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
 import { circleA, words } from '../../shared/thinking-indicator/data';
 import { Mounted } from './runtime';
-import '../../shared/thinking-indicator/styles.css';
+import {
+  rootClass,
+  glyphClass,
+  labelsClass,
+  labelStyle,
+  reserveClass,
+  wordClass,
+} from '../../shared/thinking-indicator/classes';
 export interface Props<Message> {
+  readonly className?: string;
   readonly showIcon?: boolean;
   readonly size?: 'default' | 'compact';
   readonly attributes?: readonly (Attribute<Message> | ChildAttribute)[];
@@ -13,7 +21,7 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
   const compact = props.size === 'compact';
   return h.div(
     [
-      h.Class('ff-thinking-indicator'),
+      h.Class(rootClass(props.className)),
       h.Role('status'),
       h.DataAttribute('size', props.size ?? 'default'),
       h.OnMount(Mounted()),
@@ -25,7 +33,7 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
         ? null
         : h.svg(
             [
-              h.Class('ff-thinking-glyph'),
+              h.Class(glyphClass),
               h.Width(compact ? '18' : '20'),
               h.Height(compact ? '18' : '20'),
               h.ViewBox('0 0 24 24'),
@@ -39,10 +47,10 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
             [h.path([h.D(circleA)], [])],
           ),
       h.span(
-        [h.Class('ff-thinking-labels'), h.AriaHidden(true)],
+        [h.Class(labelsClass(compact)), h.Style(labelStyle), h.AriaHidden(true)],
         [
-          h.span([h.Class('ff-thinking-reserve ff-thinking-shimmer')], ['Moonwalking']),
-          h.span([h.Class('ff-thinking-current ff-thinking-shimmer')], [words[0]]),
+          h.span([h.Class(reserveClass)], ['Moonwalking']),
+          h.span([h.Class(wordClass), h.DataAttribute('thinking-word', '')], [words[0]]),
         ],
       ),
     ],

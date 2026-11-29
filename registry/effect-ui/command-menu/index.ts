@@ -1,3 +1,5 @@
+import { content as scrollContent } from '../../shared/scroll-area/classes';
+import { weightClass } from '../../shared/icons/classes';
 import { Component, Mount, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Effect, Queue, Schema, type Scope, Stream } from 'effect';
@@ -11,11 +13,11 @@ import {
   firstEnabled,
   resolve,
   step,
+  type Filter,
   type Item,
   type Resolved,
 } from '../../shared/command-menu/state';
-import '../../../src/fluid-hover/styles.css';
-import '../../shared/command-menu/styles.css';
+import * as commandStyle from '../../shared/command-menu/classes';
 
 export const CommandItem = Schema.Struct({
   value: Schema.String,
@@ -44,6 +46,8 @@ export const FluidCommandMenuProps = Schema.Struct({
   /** Inside a dialog Escape belongs to the shell; inline it clears the query. */
   inDialog: Schema.optional(Schema.Boolean),
   initialQuery: Schema.optional(Schema.String),
+  query: Schema.optional(Schema.String),
+  filter: Schema.optional(Schema.declare((value): value is Filter => typeof value === 'function')),
 });
 export type FluidCommandMenuProps = typeof FluidCommandMenuProps.Type;
 
@@ -60,6 +64,7 @@ export const FluidCommandMenuEvents = UiSchema.TaggedEnum({
   /** A row was picked; the consumer runs its action, and closes a dialog. */
   Selected: { value: Schema.String },
   RequestedTab: { value: Schema.String },
+  RequestedQuery: { query: Schema.String },
 });
 
 type Model = {
@@ -118,10 +123,12 @@ export const FluidCommandMenu = Html.component({
   }),
   update: ($, message) => {
     const options = $.props as { items: readonly Item[] } & FluidCommandMenuProps;
-    const resolved = resolve($.model.query, options);
+    const resolved = resolve(options.query ?? $.model.query, options);
     const active = current($.model, resolved);
     const base = { rows: resolved.key, active };
     const requery = (query: string) => {
+      if (options.query !== undefined)
+        return $.emit(FluidCommandMenuEvents.RequestedQuery({ query }));
       const next = resolve(query, options);
       return $.evolve({
         query,
@@ -170,13 +177,14 @@ export const FluidCommandMenu = Html.component({
   },
   parts: (p, model) => {
     const props = p.props;
-    const resolved = resolve(model.query, props as { items: readonly Item[] });
+    const query = props.query ?? model.query;
+    const resolved = resolve(query, props);
     const active = current(model, resolved);
     const listId = p.id('list');
     const rowId = (index: number) => `${listId}-${index}`;
     const message = FluidCommandMenuMessage;
     return {
-      query: model.query,
+      query,
       moves: model.moves,
       source: model.source,
       resolved,
@@ -189,7 +197,7 @@ export const FluidCommandMenu = Html.component({
       ),
       field: p.part('input', (b) =>
         b
-          .value(model.query)
+          .value(query)
           .attr('aria-activedescendant', active === null ? undefined : rowId(active))
           .on('input', ({ value }) => message.UpdatedQuery({ query: value }))
           .on(
@@ -209,13 +217,13 @@ export const FluidCommandMenu = Html.component({
                 case 'ArrowUp':
                   return message.PressedMove({ to: 'previous' });
                 case 'Home':
-                  return model.query === '' ? message.PressedMove({ to: 'first' }) : undefined;
+                  return query === '' ? message.PressedMove({ to: 'first' }) : undefined;
                 case 'End':
-                  return model.query === '' ? message.PressedMove({ to: 'last' }) : undefined;
+                  return query === '' ? message.PressedMove({ to: 'last' }) : undefined;
                 case 'Enter':
                   return message.PickedRow({ index: null });
                 case 'Escape':
-                  return props.inDialog || model.query === '' ? undefined : message.PressedEscape();
+                  return props.inDialog || query === '' ? undefined : message.PressedEscape();
                 default:
                   return undefined;
               }
@@ -241,6 +249,7 @@ export interface CommandMenuOptions<Msg> {
   readonly props: FluidCommandMenuProps;
   readonly onSelect: (value: string) => Msg;
   readonly onTabChange?: (value: string) => Msg;
+  readonly onQueryChange?: (query: string) => Msg;
   readonly size?: 'default' | 'compact';
   readonly radius?: 'rounded' | 'pill' | 'sharp';
   readonly icons?: string;
@@ -279,7 +288,7 @@ export function Shortcut<Msg>(
 ) {
   return KeyCaps(h, {
     keys: caps(keys, props.mac ?? true),
-    className: 'ff-command-shortcut',
+    className: commandStyle.shortcut,
   }).attrs({
     'data-slot': 'command-menu-shortcut',
     'data-size': props.size ?? 'default',
@@ -297,16 +306,20 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
       ? Icon<Msg>('search', options.icons).attr('data-library', options.icons ?? 'Untitled UI')
       : options.icon;
   const input = h.div
-    .class('ff-command-input')
+    .class(commandStyle.input(size))
     .attr('data-slot', 'command-menu-input')
     .children(
       searchIcon
-        ? h.span.class('ff-command-input-icon').attr('aria-hidden', 'true').children(searchIcon)
+        ? h.span
+            .attr('data-slot', 'command-menu-input-icon')
+            .class(commandStyle.inputIcon(size))
+            .attr('aria-hidden', 'true')
+            .children(searchIcon)
         : null,
       menu.field(
         h.input
           .id(menu.inputId)
-          .class('ff-command-field')
+          .class(commandStyle.field(size))
           .attrs({
             type: 'text',
             role: 'combobox',
@@ -322,11 +335,11 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
     );
   const tabs = props.tabs
     ? h.div
-        .class('ff-command-tabs')
+        .class(commandStyle.tabs(size))
         .attr('data-slot', 'command-menu-tabs')
         .children(
           h.div
-            .class('ff-command-tabs-list')
+            .class(commandStyle.tabsList)
             .attr('data-command-keep-focus', '')
             .children(
               Tabs(h, {
@@ -343,13 +356,13 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
               }),
             ),
           options.tabsTrailing
-            ? h.div.class('ff-command-tabs-trailing').children(options.tabsTrailing)
+            ? h.div.class(commandStyle.tabsTrailing).children(options.tabsTrailing)
             : null,
         )
     : null;
   const filters = options.filters
     ? h.div
-        .class('ff-command-filters')
+        .class(commandStyle.filters(size))
         .attr('data-slot', 'command-menu-filters')
         .children(options.filters)
     : null;
@@ -360,7 +373,7 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
         h.div
           .key(item.value)
           .id(menu.rowId(index))
-          .class('ff-command-item')
+          .class(commandStyle.item(size, options.radius, isActive, item))
           .attrs({
             role: 'option',
             'aria-selected': String(isActive),
@@ -376,18 +389,26 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
       .children(
         options.itemIcon?.(item)
           ? h.span
-              .class('ff-command-item-icon')
+              .attr('data-slot', 'command-menu-item-icon')
+              .class(`${commandStyle.itemIcon(size)} ${weightClass.commandIcon}`)
               .attr('aria-hidden', 'true')
               .children(options.itemIcon(item)!)
           : null,
         options.renderItem
           ? options.renderItem(item, index, isActive)
           : h.span
-              .class('ff-command-item-text')
+              .attr('data-slot', 'command-menu-item-text')
+              .class(commandStyle.itemText)
               .children(
-                h.span.class('ff-command-item-label').children(item.label),
+                h.span
+                  .attr('data-slot', 'command-menu-item-label')
+                  .class(commandStyle.itemLabel)
+                  .children(item.label),
                 item.description
-                  ? h.span.class('ff-command-item-description').children(item.description)
+                  ? h.span
+                      .attr('data-slot', 'command-menu-item-description')
+                      .class(commandStyle.itemDescription)
+                      .children(item.description)
                   : null,
               ),
         item.shortcut ? Shortcut(h, item.shortcut, { mac, size }) : null,
@@ -395,63 +416,66 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
   };
   const empty = resolved.rows.length === 0;
   const scroll = ScrollAreaDecoration(h, {
-    className: 'ff-command-scroll scroll-divider',
-    viewportClassName: 'ff-command-viewport scroll-fade',
+    className: commandStyle.scroll,
+    viewportClassName: commandStyle.viewport,
     viewportFocusable: false,
   });
   const list = scroll.root.children(
     scroll.viewport.children(
-      h.div.class('ff-scroll-content').children(
-        h.div
-          .id(menu.listId)
-          .class('ff-command-list')
-          .attrs({
-            role: 'listbox',
-            tabindex: '-1',
-            'data-slot': 'command-menu-list',
-            'data-empty': empty ? '' : undefined,
-          })
-          .children(
-            empty && options.empty !== undefined
-              ? h.div
-                  .class('ff-command-empty')
-                  .attrs({
-                    role: 'status',
-                    'aria-live': 'polite',
-                    'data-slot': 'command-menu-empty',
-                  })
-                  .children(options.empty)
-              : null,
-            resolved.sections.map((section, sectionIndex) => {
-              // Ids from the section's position: a heading with a space would
-              // split aria-labelledby into ids that exist nowhere.
-              const headingId = section.heading
-                ? `${menu.listId}-group-${sectionIndex}`
-                : undefined;
-              return h.div
-                .key(section.id)
-                .class('ff-command-group')
-                .attrs({ role: 'group', 'aria-labelledby': headingId })
-                .children(
-                  section.heading
-                    ? h.div
-                        .id(headingId!)
-                        .class('ff-command-heading')
-                        .attr('role', 'presentation')
-                        .children(section.heading)
-                    : null,
-                  section.items.map((item, i) => row(item as CommandItem, section.start + i)),
-                );
-            }),
-          ),
-      ),
+      h.div
+        .class(scrollContent)
+        .attr('data-slot', 'scroll-area-content')
+        .children(
+          h.div
+            .id(menu.listId)
+            .class(commandStyle.list)
+            .attrs({
+              role: 'listbox',
+              tabindex: '-1',
+              'data-slot': 'command-menu-list',
+              'data-empty': empty ? '' : undefined,
+            })
+            .children(
+              empty && options.empty !== undefined
+                ? h.div
+                    .class(commandStyle.empty(size))
+                    .attrs({
+                      role: 'status',
+                      'aria-live': 'polite',
+                      'data-slot': 'command-menu-empty',
+                    })
+                    .children(options.empty)
+                : null,
+              resolved.sections.map((section, sectionIndex) => {
+                // Ids from the section's position: a heading with a space would
+                // split aria-labelledby into ids that exist nowhere.
+                const headingId = section.heading
+                  ? `${menu.listId}-group-${sectionIndex}`
+                  : undefined;
+                return h.div
+                  .key(section.id)
+                  .class(commandStyle.group)
+                  .attrs({ role: 'group', 'aria-labelledby': headingId })
+                  .children(
+                    section.heading
+                      ? h.div
+                          .id(headingId!)
+                          .class(commandStyle.heading(size))
+                          .attr('role', 'presentation')
+                          .children(section.heading)
+                      : null,
+                    section.items.map((item, i) => row(item as CommandItem, section.start + i)),
+                  );
+              }),
+            ),
+        ),
     ),
     ...scroll.tracks,
   );
   const activeRow = active === null ? undefined : resolved.rows[active];
   const footer = options.footer
     ? h.div
-        .class('ff-command-footer')
+        .class(commandStyle.footer(size))
         .attr('data-slot', 'command-menu-footer')
         .children(
           (options.footer === true
@@ -464,16 +488,17 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
           ).map((hint) =>
             h.span
               .key(hint.label)
-              .class('ff-command-hint')
+              .class(commandStyle.hint)
               .children(h.span(hint.label), Shortcut(h, hint.keys, { mac, size, inline: true })),
           ),
           options.footer === true && activeRow
             ? h.span
-                .class('ff-command-footer-action')
+                .class(commandStyle.footerAction)
                 .attr('data-slot', 'command-menu-footer-action')
                 .children(
                   h.span
-                    .class('ff-command-footer-action-label')
+                    .attr('data-slot', 'command-menu-footer-action-label')
+                    .class(commandStyle.footerActionLabel)
                     .children(activeRow.action ?? activeRow.label),
                   Shortcut(h, 'enter', { mac, size, inline: true }),
                 )
@@ -482,7 +507,7 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
     : null;
   return menu
     .root(
-      h.div.class('ff-command-menu', options.className).attrs({
+      h.div.class(commandStyle.menu(options.className)).attrs({
         'data-slot': 'command-menu',
         'data-size': size,
         'data-radius': options.radius ?? 'rounded',
@@ -495,8 +520,14 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
     )
     .children(
       h.div
-        .class('ff-command-frame')
-        .children(h.div.class('ff-command-column').children(input, tabs, filters, list, footer)),
+        .attr('data-slot', 'command-menu-frame')
+        .class(commandStyle.frame)
+        .children(
+          h.div
+            .attr('data-slot', 'command-menu-column')
+            .class(commandStyle.column)
+            .children(input, tabs, filters, list, footer),
+        ),
     );
 }
 
@@ -509,6 +540,7 @@ export function CommandMenu<Msg>(h: Html.H<Msg>, options: CommandMenuOptions<Msg
     onEmit: {
       Selected: ({ value }) => options.onSelect(value),
       RequestedTab: ({ value }) => options.onTabChange?.(value),
+      RequestedQuery: ({ query }) => options.onQueryChange?.(query),
     },
     view: (menu) => layout(h, menu, options),
   });

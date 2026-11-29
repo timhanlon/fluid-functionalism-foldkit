@@ -1,8 +1,15 @@
+import type { ThumbTransition } from '../../shared/switch/drag';
 import { Switch as Primitive } from '@foldkit/ui';
 import { Mount } from 'foldkit';
 import { type Html, type HtmlBuilder } from 'foldkit/html';
 import { Mounted } from './runtime';
-import '../../shared/switch/styles.css';
+import {
+  rowClass,
+  trackClass,
+  trackStyle,
+  thumbClass,
+  labelClass,
+} from '../../shared/switch/classes';
 
 export interface Props<Message> {
   readonly id: string;
@@ -16,6 +23,7 @@ export interface Props<Message> {
   readonly radius?: 'rounded' | 'pill' | 'sharp';
   readonly size?: 'default' | 'compact';
   readonly className?: string;
+  readonly thumbTransition?: ThumbTransition;
 }
 
 export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): Html {
@@ -37,7 +45,7 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
                 ...button,
                 h.Id(props.id),
                 h.Disabled(!!props.disabled),
-                h.Class(`ff-switch ${props.className ?? ''}`),
+                h.Class(rowClass(props)),
                 h.DataAttribute('size', props.size ?? 'default'),
                 h.DataAttribute('radius', props.radius ?? 'rounded'),
                 h.OnMount(
@@ -46,11 +54,36 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
               ],
               [
                 h.span(
-                  [h.Class('ff-switch-track'), h.AriaHidden(true)],
-                  [h.span([h.Class('ff-switch-thumb')], [])],
+                  [
+                    h.Class(trackClass(props)),
+                    h.DataAttribute('slot', 'switch-track'),
+                    h.Style(trackStyle(props)),
+                    h.AriaHidden(true),
+                  ],
+                  [
+                    h.span(
+                      [
+                        h.Class(thumbClass(props)),
+                        h.DataAttribute('slot', 'switch-thumb'),
+                        ...(props.thumbTransition
+                          ? [
+                              h.DataAttribute(
+                                'switch-transition',
+                                JSON.stringify(props.thumbTransition),
+                              ),
+                            ]
+                          : []),
+                      ],
+                      [],
+                    ),
+                  ],
                 ),
                 h.span(
-                  [h.Id(Primitive.labelId(props.id)), h.Class('ff-switch-label')],
+                  [
+                    h.Id(Primitive.labelId(props.id)),
+                    h.Class(labelClass(props)),
+                    h.DataAttribute('slot', 'switch-label'),
+                  ],
                   [props.label],
                 ),
               ],

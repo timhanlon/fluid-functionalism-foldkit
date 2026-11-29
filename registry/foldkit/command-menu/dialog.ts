@@ -1,3 +1,4 @@
+import * as commandStyle from '../../shared/command-menu/classes';
 import { Schema } from 'effect';
 import { Command, Submodel, type Update } from 'foldkit';
 import { defineMessageUnion } from 'foldkit/message';
@@ -110,7 +111,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
           showCloseButton: false,
           width: 'lg',
           position: 'top',
-          className: 'ff-command-dialog',
+          className: commandStyle.dialog,
           ...(props.size ? { size: props.size } : {}),
           ...(props.radius ? { radius: props.radius } : {}),
           renderContent: ({ initialFocus }) =>

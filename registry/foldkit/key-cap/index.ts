@@ -1,8 +1,8 @@
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
 import { splitKeys } from '../../shared/key-cap/keys';
-import '../../shared/key-cap/styles.css';
+import { capClass, capsClass, type Tone } from '../../shared/key-cap/classes';
 export { splitKeys };
-export type Tone = 'default' | 'inverted';
+export type { Tone };
 export interface Props<M> {
   readonly children: readonly (Html | string)[];
   readonly tone?: Tone;
@@ -18,7 +18,7 @@ export function view<M>(props: Props<M>, h: HtmlBuilder<M>): Html {
   const glyph = typeof child === 'string' && !/[a-z0-9]/i.test(child);
   return h.kbd(
     [
-      h.Class(`ff-key-cap ${props.className ?? ''}`),
+      h.Class(capClass(props.tone ?? 'default', glyph, props.className)),
       h.DataAttribute('tone', props.tone ?? 'default'),
       h.DataAttribute('glyph', String(glyph)),
       ...(props.attributes ?? []),
@@ -29,7 +29,7 @@ export function view<M>(props: Props<M>, h: HtmlBuilder<M>): Html {
 export function keys<M>(props: KeysProps<M>, h: HtmlBuilder<M>): Html {
   const keys = typeof props.keys === 'string' ? splitKeys(props.keys) : props.keys;
   return h.span(
-    [h.Class(`ff-key-caps ${props.className ?? ''}`), ...(props.attributes ?? [])],
+    [h.Class(capsClass(props.className)), ...(props.attributes ?? [])],
     keys.map((key, index) =>
       view({ children: [key], tone: props.tone, attributes: [h.Key(`${key}-${index}`)] }, h),
     ),

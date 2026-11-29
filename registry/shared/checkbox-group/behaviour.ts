@@ -7,12 +7,12 @@ import { shapeRadius } from '../shape';
  * the group's own rows, not those of a group nested inside it. */
 export function mountCheckboxGroup(root: HTMLElement): () => void {
   const rows = () =>
-    [...root.querySelectorAll<HTMLElement>('.ff-checkbox')].filter(
-      (row) => row.closest('.ff-checkbox-group') === root,
+    [...root.querySelectorAll<HTMLElement>('[data-slot=checkbox-row]')].filter(
+      (row) => row.closest('[data-slot=checkbox-group]') === root,
     );
   const hover = mountHover(root, {
-    itemSelector: '.ff-checkbox',
-    ownsItem: (row) => row.closest('.ff-checkbox-group') === root,
+    itemSelector: '[data-slot=checkbox-row]',
+    ownsItem: (row) => row.closest('[data-slot=checkbox-group]') === root,
     nearest: false,
     axis: 'y',
     radius: () => `${shapeRadius(root.dataset.radius, 8, 20, 1)}px`,

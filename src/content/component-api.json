@@ -554,6 +554,12 @@
           "description": ""
         },
         {
+          "name": "iconLibrary",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
           "name": "iconOnly",
           "optional": true,
           "type": "boolean",
@@ -621,7 +627,7 @@
         {
           "name": "separator",
           "optional": true,
-          "type": "string | null",
+          "type": "Html | string | null",
           "description": "undefined uses the icon library chevron; null removes separators."
         },
         {
@@ -641,6 +647,12 @@
     {
       "name": "CrumbProps",
       "fields": [
+        {
+          "name": "slot",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
         {
           "name": "children",
           "optional": false,
@@ -663,6 +675,24 @@
           "name": "attributes",
           "optional": true,
           "type": "readonly (Attribute<ParentMessage> | ChildAttribute)[]",
+          "description": ""
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "'default' | 'compact'",
+          "description": ""
+        },
+        {
+          "name": "radius",
+          "optional": true,
+          "type": "Radius",
+          "description": ""
+        },
+        {
+          "name": "current",
+          "optional": true,
+          "type": "boolean",
           "description": ""
         }
       ]
@@ -721,6 +751,18 @@
           "description": ""
         },
         {
+          "name": "aria-expanded",
+          "optional": true,
+          "type": "boolean | 'true' | 'false'",
+          "description": ""
+        },
+        {
+          "name": "aria-haspopup",
+          "optional": true,
+          "type": "PopupType",
+          "description": ""
+        },
+        {
           "name": "type",
           "optional": true,
           "type": "'button' | 'submit' | 'reset'",
@@ -742,6 +784,12 @@
           "name": "trailingIcon",
           "optional": true,
           "type": "Html",
+          "description": ""
+        },
+        {
+          "name": "shortcut",
+          "optional": true,
+          "type": "string | readonly string[]",
           "description": ""
         },
         {
@@ -1625,6 +1673,12 @@
       "name": "Props",
       "fields": [
         {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
           "name": "count",
           "optional": false,
           "type": "number",
@@ -1679,6 +1733,12 @@
     {
       "name": "Props",
       "fields": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
         {
           "name": "key",
           "optional": true,
@@ -1766,7 +1826,13 @@
         },
         {
           "name": "checked",
-          "optional": false,
+          "optional": true,
+          "type": "boolean",
+          "description": ""
+        },
+        {
+          "name": "defaultChecked",
+          "optional": true,
           "type": "boolean",
           "description": ""
         },
@@ -2343,11 +2409,57 @@
   ],
   "combobox": [
     {
+      "name": "InitConfig",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "lifetime",
+          "optional": true,
+          "type": "number",
+          "description": ""
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "description": "Seeds the component model when the consumer leaves the selection uncontrolled."
+        }
+      ]
+    },
+    {
+      "name": "Multi.InitConfig",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "lifetime",
+          "optional": true,
+          "type": "number",
+          "description": ""
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "readonly string[]",
+          "description": "Seeds the component model when the consumer leaves the selection uncontrolled."
+        }
+      ]
+    },
+    {
       "name": "Multi.Props",
       "fields": [
         {
           "name": "values",
-          "optional": false,
+          "optional": true,
           "type": "readonly string[]",
           "description": ""
         },
@@ -2374,6 +2486,12 @@
           "optional": true,
           "type": "Filter<Data>",
           "description": "Filter the item dataset passed to the primitive view."
+        },
+        {
+          "name": "inputValue",
+          "optional": true,
+          "type": "string",
+          "description": ""
         },
         {
           "name": "label",
@@ -2522,6 +2640,12 @@
           "optional": true,
           "type": "Filter<Data>",
           "description": "Filter the item dataset passed to the primitive view."
+        },
+        {
+          "name": "inputValue",
+          "optional": true,
+          "type": "string",
+          "description": ""
         },
         {
           "name": "label",
@@ -2744,6 +2868,12 @@
       "name": "UpdateOptions",
       "fields": [
         {
+          "name": "query",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
           "name": "tabs",
           "optional": true,
           "type": "{ readonly items: readonly Pick<Tab, 'value'>[]; readonly value: string }",
@@ -2795,6 +2925,12 @@
     {
       "name": "Props",
       "fields": [
+        {
+          "name": "query",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
         {
           "name": "size",
           "optional": true,
@@ -3091,6 +3227,12 @@
           "name": "anchorOffset",
           "optional": true,
           "type": "number",
+          "description": ""
+        },
+        {
+          "name": "popupClassName",
+          "optional": true,
+          "type": "string",
           "description": ""
         },
         {
@@ -3409,6 +3551,12 @@
       "name": "Options",
       "fields": [
         {
+          "name": "tableOptions",
+          "optional": true,
+          "type": "Partial< Omit< TableOptions<T>, | 'data' | 'columns' | 'state' | 'onStateChange' | 'initialState' | 'getRowId' | 'getSubRows' | 'enableRowSelection' | 'enableColumnPinning' > >",
+          "description": "Additional TanStack configuration. Fluid owns data, columns and model state."
+        },
+        {
           "name": "manual",
           "optional": true,
           "type": "{ readonly rowCount: number; readonly sorting: Readonly<SortingState>; readonly pageIndex: number; readonly pageSize: number; }",
@@ -3705,6 +3853,12 @@
           "optional": true,
           "type": "string",
           "description": ""
+        },
+        {
+          "name": "tableOptions",
+          "optional": true,
+          "type": "Partial< Omit< TableOptions<T>, | 'data' | 'columns' | 'state' | 'onStateChange' | 'initialState' | 'getRowId' | 'getSubRows' | 'enableRowSelection' | 'enableColumnPinning' > >",
+          "description": "Additional TanStack configuration. Fluid owns data, columns and model state."
         },
         {
           "name": "manual",
@@ -4232,6 +4386,12 @@
           "description": ""
         },
         {
+          "name": "container",
+          "optional": true,
+          "type": "string",
+          "description": "ID of a positioned element to contain the dialog and its backdrop."
+        },
+        {
           "name": "renderTrigger",
           "optional": true,
           "type": "(attributes: readonly ChildAttribute[]) => Html",
@@ -4390,7 +4550,7 @@
         {
           "name": "trigger",
           "optional": true,
-          "type": "{ readonly attributes: readonly (Attribute<Message> | ChildAttribute)[]; readonly children: readonly Html[]; }",
+          "type": "Trigger | ((open: boolean) => Trigger)",
           "description": "Replaces the Button-styled trigger (ColorPicker's format menu)."
         },
         {
@@ -4457,6 +4617,12 @@
           "name": "anchorOffset",
           "optional": true,
           "type": "number",
+          "description": ""
+        },
+        {
+          "name": "popupClassName",
+          "optional": true,
+          "type": "string",
           "description": ""
         },
         {
@@ -4735,7 +4901,7 @@
         {
           "name": "trigger",
           "optional": true,
-          "type": "{ readonly attributes: readonly (Attribute<Message> | ChildAttribute)[]; readonly children: readonly Html[]; }",
+          "type": "Trigger | ((open: boolean) => Trigger)",
           "description": "Replaces the Button-styled trigger (ColorPicker's format menu)."
         },
         {
@@ -4784,6 +4950,12 @@
           "name": "anchorOffset",
           "optional": true,
           "type": "number",
+          "description": ""
+        },
+        {
+          "name": "popupClassName",
+          "optional": true,
+          "type": "string",
           "description": ""
         },
         {
@@ -4989,6 +5161,12 @@
           "description": ""
         },
         {
+          "name": "popupClassName",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
           "name": "popupAttributes",
           "optional": true,
           "type": "readonly ChildAttribute[]",
@@ -5099,7 +5277,7 @@
         {
           "name": "trigger",
           "optional": true,
-          "type": "{ readonly attributes: readonly (Attribute<Message> | ChildAttribute)[]; readonly children: readonly Html[]; }",
+          "type": "Trigger | ((open: boolean) => Trigger)",
           "description": "Replaces the Button-styled trigger (ColorPicker's format menu)."
         },
         {
@@ -5225,6 +5403,12 @@
         },
         {
           "name": "value",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "defaultValue",
           "optional": true,
           "type": "string",
           "description": ""
@@ -5722,6 +5906,18 @@
           "optional": true,
           "type": "boolean",
           "description": ""
+        },
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "attributes",
+          "optional": true,
+          "type": "Readonly<Record<string, string>>",
+          "description": ""
         }
       ]
     },
@@ -5774,6 +5970,29 @@
     }
   ],
   "select": [
+    {
+      "name": "InitConfig",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "lifetime",
+          "optional": true,
+          "type": "number",
+          "description": ""
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "description": "Seeds a selection owned by the Select model. Pass value to the view to control it."
+        }
+      ]
+    },
     {
       "name": "Item",
       "fields": [
@@ -6745,6 +6964,12 @@
           "optional": true,
           "type": "string",
           "description": ""
+        },
+        {
+          "name": "thumbTransition",
+          "optional": true,
+          "type": "ThumbTransition",
+          "description": ""
         }
       ]
     }
@@ -7128,14 +7353,32 @@
       "fields": [
         {
           "name": "id",
-          "optional": false,
+          "optional": true,
           "type": "string",
           "description": ""
         },
         {
           "name": "value",
-          "optional": false,
+          "optional": true,
           "type": "string",
+          "description": ""
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "rows",
+          "optional": true,
+          "type": "number",
+          "description": ""
+        },
+        {
+          "name": "cols",
+          "optional": true,
+          "type": "number",
           "description": ""
         },
         {
@@ -7152,6 +7395,12 @@
         },
         {
           "name": "name",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "className",
           "optional": true,
           "type": "string",
           "description": ""
@@ -7223,6 +7472,12 @@
     {
       "name": "Props",
       "fields": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
         {
           "name": "showIcon",
           "optional": true,
@@ -7591,6 +7846,18 @@
           "optional": true,
           "type": "boolean",
           "description": "Keep the panel in the trigger’s overlay when it already escapes clipping."
+        },
+        {
+          "name": "hoverable",
+          "optional": true,
+          "type": "boolean",
+          "description": ""
+        },
+        {
+          "name": "contentClassName",
+          "optional": true,
+          "type": "string",
+          "description": ""
         },
         {
           "name": "dismissOnHoverEscape",

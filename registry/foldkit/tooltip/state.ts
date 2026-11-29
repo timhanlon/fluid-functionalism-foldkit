@@ -90,7 +90,7 @@ export const ControlledOpen = Mount.defineStream('Tooltip.ControlledOpen', {
     Stream.callback<typeof Message.ControlledOpenChanged.Type>((queue) =>
       Effect.acquireRelease(
         Effect.sync(() => {
-          const root = element.closest('.ff-tooltip-anchor') ?? element;
+          const root = element.closest('[data-slot=tooltip-anchor]') ?? element;
           let previous: string | undefined;
           const sync = () => {
             const value = root.getAttribute('data-tooltip-force-open') ?? 'auto';

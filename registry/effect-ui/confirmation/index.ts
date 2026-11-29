@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { Banner, BannerAction, type BannerProps } from '../banner';
 import { Icon } from '../icons';
-import '../../shared/confirmation/styles.css';
+import { answerClass } from '../../shared/confirmation/classes';
 
 /** Fluid Functionalism f801409: a question in a Banner, with a parent-owned answer. */
 export type ConfirmationState = 'requested' | 'approved' | 'denied';
@@ -67,10 +67,13 @@ export function Confirmation<Msg>(h: Html.H<Msg>, props: ConfirmationProps<Msg>)
               // initial={false} suppresses it. Match the observed immediate answer.
               h.span
                 .key(state)
-                .class('ff-confirmation-answer')
+                .class(answerClass(props.size))
                 .attr('role', 'status')
                 .children(
-                  Icon<Msg>(state === 'approved' ? 'check' : 'x', props.icons),
+                  Icon<Msg>(state === 'approved' ? 'check' : 'x', props.icons).attrs({
+                    width: '14',
+                    height: '14',
+                  }),
                   state === 'approved' ? (approvedLabel ?? 'Approved') : (deniedLabel ?? 'Denied'),
                 ),
             ],

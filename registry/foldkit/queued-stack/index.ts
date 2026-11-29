@@ -9,7 +9,7 @@ import { icon } from '../icons';
 import { QueuedMessage } from '../input-message/state';
 import { Mounted } from './runtime';
 import { Message } from './messages';
-import '../../shared/queued-stack/styles.css';
+import * as style from '../../shared/queued-stack/classes';
 
 /** Upstream's QueuedStack block: a Sonner-style pile of queued messages over
  * the composer. Collapsed, the front card and two peeks show; hovering (or a
@@ -90,7 +90,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   const size = props.size ?? 'default',
     compact = size === 'compact';
   const count = props.queue.length;
-  if (count === 0) return h.div([h.Key('empty'), h.Class('ff-qs-empty')], []);
+  if (count === 0) return h.div([h.Key('empty'), h.DataAttribute('slot', 'queued-empty')], []);
   const tip = (
     key: string,
     content: string,
@@ -111,10 +111,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     });
   const glyph = (name: Parameters<typeof icon>[0], px: number, stroke: number) =>
     h.span(
-      [
-        h.Class('ff-qs-glyph'),
-        h.Style({ '--ff-qs-glyph': `${px}px`, '--ff-qs-stroke': String(stroke) }),
-      ],
+      [h.Class(style.glyph(px, stroke)), h.DataAttribute('slot', 'queued-glyph')],
       [icon(name, props.icons, h)],
     );
   // Thumbnails inset 8px (7 compact) from the card follow its curve.
@@ -132,7 +129,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         [
           ...attributes,
           h.Type('button'),
-          h.Class('ff-qs-action'),
+          h.Class(style.action(props.radius)),
+          h.DataAttribute('slot', 'queued-action'),
           h.AriaLabel(aria),
           h.OnClick(message),
         ],
@@ -144,7 +142,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       // A distinct key: the empty placeholder must not be patched into the
       // stack, or its Mount would never run.
       h.Key('stack'),
-      h.Class('ff-queued-stack'),
+      h.Class(style.root),
+      h.DataAttribute('slot', 'queued-stack'),
       h.DataAttribute('size', size),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.DataAttribute('count', String(count)),
@@ -153,13 +152,28 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     ],
     [
       h.div(
-        [h.Class('ff-qs-inner')],
+        [h.Class(style.inner), h.DataAttribute('slot', 'queued-inner')],
         [
           tip('count', `${count} queued message${count === 1 ? '' : 's'}`, 'left', (attributes) =>
             h.div(
-              [...attributes, h.Class('ff-qs-gutter'), h.Tabindex(-1)],
               [
-                hidden > 0 ? h.span([h.Class('ff-qs-count')], [String(count)]) : null,
+                ...attributes,
+                h.Class(style.gutter),
+                h.DataAttribute('slot', 'queued-gutter'),
+                h.Style({ height: cardHeight(size) + 'px', width: '40px' }),
+                h.Tabindex(-1),
+              ],
+              [
+                hidden > 0
+                  ? h.span(
+                      [
+                        h.Class(style.count),
+                        h.DataAttribute('slot', 'queued-count'),
+                        h.Style({ fontVariationSettings: "'wght' 550, 'opsz' 18" }),
+                      ],
+                      [String(count)],
+                    )
+                  : null,
                 glyph('corner-down-right', 16, 2),
               ],
             ),
@@ -169,7 +183,9 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               [
                 ...attributes,
                 h.Type('button'),
-                h.Class('ff-qs-collapse'),
+                h.Class(style.collapse(props.radius)),
+                h.DataAttribute('slot', 'queued-collapse'),
+                h.Style({ height: cardHeight(size) + 'px', width: '40px' }),
                 h.AriaLabel('Collapse queued messages'),
                 h.DataAttribute('qs-collapse', ''),
               ],
@@ -182,7 +198,9 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             return h.div(
               [
                 h.Key(item.id),
-                h.Class('ff-qs-card'),
+                h.Class(style.card(compact, item.files.length > 0, props.radius)),
+                h.DataAttribute('slot', 'queued-card'),
+                h.Style({ height: cardHeight(size) + 'px' }),
                 h.DataAttribute('qs-card', item.id),
                 h.DataAttribute('index', String(index)),
                 ...(item.files.length > 0 ? [h.DataAttribute('files', '')] : []),
@@ -191,7 +209,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               [
                 item.files.length > 0
                   ? h.div(
-                      [h.Class('ff-qs-files')],
+                      [h.Class(style.files), h.DataAttribute('slot', 'queued-files')],
                       [
                         ...item.files.slice(0, 3).map((file, position) =>
                           FileThumbnail.view(
@@ -207,7 +225,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                         item.files.length > 3
                           ? h.span(
                               [
-                                h.Class('ff-qs-more'),
+                                h.Class(style.more(compact)),
+                                h.DataAttribute('slot', 'queued-more'),
                                 h.Style({ borderRadius: `${attachmentRadius}px` }),
                               ],
                               [`+${item.files.length - 3}`],
@@ -216,9 +235,9 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                       ],
                     )
                   : null,
-                h.span([h.Class('ff-qs-label')], [label]),
+                h.span([h.Class(style.label), h.DataAttribute('slot', 'queued-label')], [label]),
                 h.div(
-                  [h.Class('ff-qs-actions')],
+                  [h.Class(style.actions), h.DataAttribute('slot', 'queued-actions')],
                   [
                     action(
                       `edit-${item.id}`,

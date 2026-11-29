@@ -1,3 +1,4 @@
+import * as calStyle from '../../shared/calendar/classes';
 import { Command, Component, Mount, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Effect, Option, Queue, Schema, Stream } from 'effect';
@@ -39,7 +40,6 @@ import {
   selectDay,
   selectedDay,
 } from '../../shared/calendar/selection';
-import '../../shared/calendar/styles.css';
 
 export { Day, Selection };
 
@@ -357,49 +357,54 @@ export const Calendar = Html.component({
       const navKey = directions.length === 2 ? 'pair' : directions[0]! < 0 ? 'previous' : 'next';
       return h.div
         .key(`nav-${navKey}`)
-        .class('ff-calendar-nav')
+        .attr('data-slot', 'calendar-nav')
+        .class(calStyle.nav(twoUp, directions[0] ?? 1, !!props.showWeekNumber))
         .attrs({ 'data-slot': 'calendar-nav', 'data-calendar-inert': '' })
         .children(
           TooltipGroup(h, {
             key: navKey,
             children: directions.map((direction) =>
-              h.span.class('ff-calendar-nav-slot').children(
-                Tooltip(h, {
-                  key: direction < 0 ? 'previous' : 'next',
-                  props: {
-                    content: direction < 0 ? 'Previous month' : 'Next month',
-                    radius: props.radius,
-                  },
-                  trigger: (element) =>
-                    Button(h, {
-                      element,
-                      variant: 'ghost',
-                      // Upstream's icon-compact: the chevron renders at 14px.
-                      size: 'icon-compact',
+              h.span
+                .attr('data-slot', 'calendar-nav-slot')
+                .class(calStyle.navSlot)
+                .children(
+                  Tooltip(h, {
+                    key: direction < 0 ? 'previous' : 'next',
+                    props: {
+                      content: direction < 0 ? 'Previous month' : 'Next month',
                       radius: props.radius,
-                      label:
-                        direction < 0
-                          ? (customLabels?.previousMonth ?? 'Go to the Previous Month')
-                          : (customLabels?.nextMonth ?? 'Go to the Next Month'),
-                      disabled: !navigationTarget(model, options, direction),
-                      onPress: M.ClickedNavigation({ direction }),
-                      className: 'ff-calendar-nav-button',
-                      children: [
-                        h.span
-                          .class('ff-calendar-nav-chevron')
-                          .attr('data-direction', String(direction))
-                          .children(Icon<Msg>('chevron-right', props.icons)),
-                      ],
-                    }).attr('data-calendar-nav', direction < 0 ? 'previous' : 'next'),
-                }),
-              ),
+                    },
+                    trigger: (element) =>
+                      Button(h, {
+                        element,
+                        variant: 'ghost',
+                        // Upstream's icon-compact: the chevron renders at 14px.
+                        size: 'icon-compact',
+                        radius: props.radius,
+                        label:
+                          direction < 0
+                            ? (customLabels?.previousMonth ?? 'Go to the Previous Month')
+                            : (customLabels?.nextMonth ?? 'Go to the Next Month'),
+                        disabled: !navigationTarget(model, options, direction),
+                        onPress: M.ClickedNavigation({ direction }),
+                        className:
+                          'relative z-[1] size-[min(var(--calendar-col),var(--cell-size))] p-0 [&>span:first-child]:bg-transparent! [&>span:first-child]:shadow-none! active:[&>span:first-child]:bg-active!',
+                        children: [
+                          Icon<Msg>('chevron-right', props.icons, {
+                            className: calStyle.navChevron(direction, stacked, props.dir === 'rtl'),
+                          }),
+                        ],
+                      }).attr('data-calendar-nav', direction < 0 ? 'previous' : 'next'),
+                  }),
+                ),
             ),
           }),
         );
     };
     const weekdays = (grid: (typeof grids)[number], visual = false) =>
       h.div
-        .class('ff-calendar-weekdays')
+        .attr('data-slot', 'calendar-weekdays')
+        .class(calStyle.weekdays)
         .attrs({
           'data-calendar-inert': '',
           'aria-hidden': visual ? 'true' : undefined,
@@ -407,18 +412,22 @@ export const Calendar = Html.component({
         })
         .children(
           props.showWeekNumber
-            ? h.span.class('ff-calendar-week-number').attrs(
-                visual
-                  ? {}
-                  : {
-                      role: 'columnheader',
-                      'aria-label': customLabels?.weekNumberHeader ?? 'Week Number',
-                    },
-              )
+            ? h.span
+                .attr('data-slot', 'calendar-week-number')
+                .class(calStyle.weekNumber)
+                .attrs(
+                  visual
+                    ? {}
+                    : {
+                        role: 'columnheader',
+                        'aria-label': customLabels?.weekNumberHeader ?? 'Week Number',
+                      },
+                )
             : null,
           grid.weeks[0]!.days.map((date) =>
             h.span
-              .class('ff-calendar-weekday')
+              .attr('data-slot', 'calendar-weekday')
+              .class(calStyle.weekday)
               .attrs(
                 visual
                   ? {}
@@ -478,7 +487,8 @@ export const Calendar = Html.component({
         isEqual(model.committedEnd.value, date);
       return h.div
         .key(key(date))
-        .class('ff-calendar-cell')
+        .attr('data-slot', 'calendar-cell')
+        .class(calStyle.cell)
         .attrs({
           role: 'gridcell',
           'aria-selected': String(selected),
@@ -491,7 +501,8 @@ export const Calendar = Html.component({
           slice
             ? h.span
                 .key('band')
-                .class('ff-calendar-band')
+                .attr('data-slot', 'calendar-range-band')
+                .class(calStyle.band)
                 .attrs({ 'data-slot': 'calendar-range-band', 'aria-hidden': 'true' })
                 .style({
                   left: slice.left,
@@ -507,7 +518,8 @@ export const Calendar = Html.component({
             : h.button
                 .key('day')
                 .id(dayId(props.id, date))
-                .class('ff-calendar-day')
+                .attr('data-slot', 'calendar-day')
+                .class(calStyle.day)
                 .attrs({
                   type: 'button',
                   'aria-label':
@@ -538,13 +550,15 @@ export const Calendar = Html.component({
                 )
                 .children(
                   h.span
-                    .class('ff-calendar-number')
+                    .attr('data-slot', 'calendar-number')
+                    .class(calStyle.number)
                     .children(formatters?.day?.(toNative(date)) ?? String(date.day)),
                   showDetail
                     ? h.span
                         .key('detail')
                         .id(detailId)
-                        .class('ff-calendar-day-detail')
+
+                        .class(calStyle.dayDetail)
                         .attr('data-slot', 'calendar-day-detail')
                         .children(
                           typeof detail === 'function'
@@ -555,7 +569,8 @@ export const Calendar = Html.component({
                   today && !showDetail
                     ? h.span
                         .key('today')
-                        .class('ff-calendar-today-dot')
+                        .attr('data-slot', 'calendar-today-dot')
+                        .class(calStyle.todayDot)
                         .attrs({ 'data-slot': 'calendar-today-dot', 'aria-hidden': 'true' })
                     : null,
                 ),
@@ -567,7 +582,8 @@ export const Calendar = Html.component({
       const showNav = !props.hideNavigation && !props.disableNavigation;
       return h.div
         .key(`slot-${index}`)
-        .class('ff-calendar-month')
+        .attr('data-slot', 'calendar-month')
+        .class(calStyle.month)
         .attrs({
           'data-slot': 'calendar-month',
           'data-month': key(grid.month),
@@ -575,29 +591,35 @@ export const Calendar = Html.component({
         })
         .children(
           h.div
-            .class('ff-calendar-caption')
+            .attr('data-slot', 'calendar-caption')
+            .class(calStyle.caption)
             .attrs({ 'data-slot': 'calendar-caption', 'data-calendar-inert': '' })
             .children(
               twoUp && index === 0 && showNav ? nav([-1]) : null,
               h.span
                 .key('caption')
-                .class('ff-calendar-caption-layer')
+                .attr('data-slot', 'calendar-caption-layer')
+                .class(calStyle.captionLayer)
                 .children(
                   h.span
-                    .class('ff-calendar-caption-inner')
+                    .attr('data-slot', 'calendar-caption-inner')
+                    .class(calStyle.captionInner)
                     .children(
                       h.span
-                        .class('ff-calendar-caption-clip')
+                        .attr('data-slot', 'calendar-caption-clip')
+                        .class(calStyle.captionClip)
                         .children(
                           h.span
                             .key(key(grid.month))
                             .id(captionId)
-                            .class('ff-calendar-caption-text')
+                            .attr('data-slot', 'calendar-caption-text')
+                            .class(calStyle.captionText)
                             .attrs({ role: 'status', 'aria-live': 'polite' })
                             .children(name),
                           h.span
                             .key('outgoing')
-                            .class('ff-calendar-caption-outgoing')
+                            .attr('data-slot', 'calendar-caption-outgoing')
+                            .class(calStyle.captionOutgoing)
                             .attr('aria-hidden', 'true'),
                         ),
                     ),
@@ -611,7 +633,8 @@ export const Calendar = Html.component({
                 : null,
             ),
           h.div
-            .class('ff-calendar-grid')
+            .attr('data-slot', 'calendar-grid')
+            .class(calStyle.grid)
             .attrs({
               'data-slot': 'calendar-grid',
               role: 'grid',
@@ -621,20 +644,27 @@ export const Calendar = Html.component({
             })
             .children(
               h.div
-                .class('ff-calendar-weeks')
+
+                .class(calStyle.weeks)
                 .attr('data-slot', 'calendar-weeks')
                 .children(
                   h.div
                     .key(key(grid.month))
-                    .class('ff-calendar-weeks-panel')
+                    .attr('data-slot', 'calendar-weeks-panel')
+                    .class(calStyle.weeksPanel)
                     .attr('role', 'rowgroup')
                     .children(
                       stacked
-                        ? h.div.key('sr').class('ff-calendar-sr-only').children(weekdays(grid))
+                        ? h.div
+                            .key('sr')
+                            .attr('data-slot', 'calendar-sr-only')
+                            .class(calStyle.srOnly)
+                            .children(weekdays(grid))
                         : weekdays(grid).key('weekdays'),
                       h.div
                         .key('days')
-                        .class('ff-calendar-days')
+                        .attr('data-slot', 'calendar-days')
+                        .class(calStyle.days)
                         .style(
                           twoUp && !props.fill
                             ? {
@@ -646,13 +676,15 @@ export const Calendar = Html.component({
                           grid.weeks.map((week) =>
                             h.div
                               .key(key(week.days[0]!))
-                              .class('ff-calendar-week')
+                              .attr('data-slot', 'calendar-week')
+                              .class(calStyle.week)
                               .attr('role', 'row')
                               .children(
                                 props.showWeekNumber
                                   ? h.div
                                       .key('week-number')
-                                      .class('ff-calendar-week-number')
+                                      .attr('data-slot', 'calendar-week-number')
+                                      .class(calStyle.weekNumber)
                                       .attrs({
                                         'data-calendar-inert': '',
                                         role: 'rowheader',
@@ -671,7 +703,8 @@ export const Calendar = Html.component({
                     ),
                   h.div
                     .key('outgoing')
-                    .class('ff-calendar-weeks-outgoing')
+                    .attr('data-slot', 'calendar-weeks-outgoing')
+                    .class(calStyle.weeksOutgoing)
                     .attr('aria-hidden', 'true'),
                 ),
             ),
@@ -679,7 +712,8 @@ export const Calendar = Html.component({
     });
     return h.div
       .id(props.id)
-      .class('ff-calendar')
+      .attr('data-slot', 'calendar-root')
+      .class(calStyle.root)
       .attrs({
         'data-slot': 'calendar-root',
         'data-size': props.size ?? 'default',
@@ -715,33 +749,44 @@ export const Calendar = Html.component({
       .onMount(RunCalendar({}).pipe(Mount.map(fromEvent)))
       .children(
         h.div
-          .class('ff-calendar-body')
+
+          .class(calStyle.body)
           .attr('data-slot', 'calendar')
           .children(
             h.div
-              .class('ff-calendar-months')
+
+              .class(calStyle.months)
               .attr('data-slot', 'calendar-months')
               .children(
                 stacked && grids[0]
                   ? h.div
                       .key('sticky')
-                      .class('ff-calendar-sticky-weekdays')
+                      .attr('data-slot', 'calendar-sticky-weekdays')
+                      .class(calStyle.stickyWeekdays)
                       .attr('data-calendar-inert', '')
                       .children(weekdays(grids[0], true))
                   : null,
                 stacked && !props.hideNavigation && !props.disableNavigation
                   ? h.div
                       .key('stacked-nav')
-                      .class('ff-calendar-stacked-nav')
+                      .attr('data-slot', 'calendar-stacked-nav')
+                      .class(calStyle.stackedNav)
                       .children(nav([-1, 1]))
                   : null,
                 h.div
                   .key('strip')
-                  .class('ff-calendar-strip')
+                  .attr('data-slot', 'calendar-strip')
+                  .class(calStyle.strip)
+                  .style(
+                    stacked && !props.hideNavigation && !props.disableNavigation
+                      ? calStyle.stackedMask
+                      : {},
+                  )
                   .children(
                     h.div
                       .key('layers')
-                      .class('ff-calendar-hover-layers')
+                      .attr('data-slot', 'calendar-hover-layers')
+                      .class(calStyle.hoverLayers)
                       .attr('aria-hidden', 'true'),
                     rendered,
                   ),

@@ -1,3 +1,4 @@
+import * as sidebarStyle from '../../shared/sidebar/classes';
 import { shapeClass } from '../../shared/shape';
 import type { Attribute, ChildAttribute, Html } from 'foldkit/html';
 import { cn } from '../../../src/lib/utils';
@@ -101,7 +102,10 @@ export function workspaceHeader<P>(
           tileSlot,
           name,
           h.span(
-            [h.Class('ml-auto inline-flex @max-[7rem]:hidden ff-sidebar-glyph'), glyphSize(kit)],
+            [
+              h.Class(`ml-auto inline-flex @max-[7rem]:hidden ${sidebarStyle.glyph}`),
+              glyphSize(kit),
+            ],
             [icon('chevron-down', kit.icons, h)],
           ),
         ],
@@ -133,7 +137,7 @@ export function searchField<P>(
       h.span(
         [
           h.Class(
-            'pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground ff-sidebar-glyph',
+            `pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground ${sidebarStyle.glyph}`,
           ),
           glyphSize(kit),
         ],
@@ -186,7 +190,10 @@ export function userFooter<P>(
         ...(props.render ? { renderButton: props.render } : {}),
         content: [
           h.img([
-            h.Src(props.avatar ?? '/micka.png'),
+            h.Src(props.avatar ?? '/micka-48.webp'),
+            ...(props.avatar === undefined
+              ? [h.Attribute('srcset', '/micka-32.webp 1x, /micka-48.webp 2x')]
+              : []),
             h.Alt(''),
             h.Attribute('width', '20'),
             h.Attribute('height', '20'),
@@ -203,7 +210,7 @@ export function userFooter<P>(
             [
               h.DataAttribute('guide', 'true'),
               h.Class(
-                'ml-auto -mr-0.5 flex size-6 shrink-0 items-center justify-center ff-sidebar-glyph',
+                `ml-auto -mr-0.5 flex size-6 shrink-0 items-center justify-center ${sidebarStyle.glyph}`,
               ),
             ],
             [icon('chevrons-up-down', kit.icons, h)],
@@ -351,7 +358,7 @@ export function callout<P>(kit: Kit<P>, props: CalloutProps<P>): Html {
               h.DataAttribute('slot', 'card-media'),
               h.Class(
                 cn(
-                  'inline-flex items-center justify-center shrink-0 size-8 ff-sidebar-callout-media',
+                  `inline-flex items-center justify-center shrink-0 size-8 ${sidebarStyle.calloutMedia}`,
                   shapeClass(kit.radius, 'rounded-lg', 'rounded-full'),
                   props.mediaClass ?? 'bg-hover',
                 ),
@@ -421,7 +428,7 @@ export function callout<P>(kit: Kit<P>, props: CalloutProps<P>): Html {
               banner ? 'bg-card/70 backdrop-blur-sm hover:bg-card' : 'hover:bg-hover',
               'pointer-events-none opacity-0 transition-opacity duration-80 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100',
               shapeClass(kit.radius, 'rounded-lg', 'rounded-full'),
-              'ff-sidebar-glyph',
+              `${sidebarStyle.glyph}`,
             ),
           ),
         ],

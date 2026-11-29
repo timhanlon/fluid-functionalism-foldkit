@@ -1,3 +1,4 @@
+import * as commandStyle from '../../shared/command-menu/classes';
 // The Effect UI counterpart of components/command-menu/dialog.ts: a command
 // menu in a top-anchored dialog, with the hidden anchor the shortcut runtime
 // reads to let an open palette answer its own combo. The caller owns whether
@@ -44,7 +45,7 @@ export function CommandDialog<Msg>(h: Html.H<Msg>, options: CommandDialogOptions
         showCloseButton: false,
         width: 'lg',
         position: 'top',
-        className: 'ff-command-dialog',
+        className: commandStyle.dialog,
         size: menu.size,
         radius: menu.radius,
         icons: menu.icons,

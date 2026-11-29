@@ -1,3 +1,4 @@
+import { weightClass } from '../../shared/icons/classes';
 import { Option, Schema } from 'effect';
 import { Command, Submodel, type Update } from 'foldkit';
 import { defineMessageUnion } from 'foldkit/message';
@@ -19,8 +20,7 @@ import {
 } from '../../shared/command-menu/state';
 import { Mounted } from './runtime';
 import { Message } from './messages';
-import '../../../src/fluid-hover/styles.css';
-import '../../shared/command-menu/styles.css';
+import * as commandStyle from '../../shared/command-menu/classes';
 export * from '../../shared/command-menu/shortcuts';
 export { defaultFilter, resolve, sections, type Filter } from '../../shared/command-menu/state';
 /** Foldkit's command item: its icon is Foldkit `Html`. */
@@ -59,6 +59,7 @@ export const OutMessage = defineMessageUnion({
    * the menu open); the item's own action is the consumer's to run. */
   Selected: { value: Schema.String },
   TabChanged: { value: Schema.String },
+  RequestedQuery: { query: Schema.String },
 });
 export type OutMessage = typeof OutMessage.Type;
 
@@ -68,6 +69,7 @@ export interface Tab {
   readonly icon?: Html;
 }
 export interface UpdateOptions extends ListOptions<Item> {
+  readonly query?: string;
   /** The tabs under the field, if any: ← and → in the field switch them. */
   readonly tabs?: { readonly items: readonly Pick<Tab, 'value'>[]; readonly value: string };
 }
@@ -88,10 +90,12 @@ export function update(
     const resolved = resolve(query, options);
     return { resolved, active: current({ ...model, query }, resolved) };
   };
-  const { resolved, active } = settle(model.query);
+  const { resolved, active } = settle(options.query ?? model.query);
   const base = { ...model, rows: resolved.key, active };
   switch (message._tag) {
     case 'QueryChanged': {
+      if (options.query !== undefined)
+        return { model, outMessage: OutMessage.RequestedQuery({ query: message.query }) };
       const next = resolve(message.query, options);
       return {
         model: {
@@ -125,6 +129,8 @@ export function update(
       return { model: base, outMessage: OutMessage.Selected({ value: row.value }) };
     }
     case 'Cleared': {
+      if (options.query !== undefined)
+        return { model, outMessage: OutMessage.RequestedQuery({ query: '' }) };
       const next = resolve('', options);
       return {
         model: {
@@ -168,6 +174,7 @@ export interface Hint {
   readonly keys: string | readonly string[];
 }
 export interface Props extends ListOptions<Item> {
+  readonly query?: string;
   readonly size?: 'default' | 'compact';
   readonly radius?: 'rounded' | 'pill' | 'sharp';
   /** Icon set for the default search glyph. */
@@ -211,7 +218,7 @@ export function shortcut<Message>(
   return KeyCap.keys(
     {
       keys: caps(keys, props.mac ?? true),
-      className: 'ff-command-shortcut',
+      className: commandStyle.shortcut,
       attributes: [
         h.DataAttribute('slot', 'command-menu-shortcut'),
         h.DataAttribute('size', props.size ?? 'default'),
@@ -225,7 +232,8 @@ export function shortcut<Message>(
 export const view = Submodel.defineView<Model, Message, Props>((model, props, h) => {
   const size = props.size ?? 'default',
     mac = props.mac ?? true;
-  const resolved = resolve(model.query, props),
+  const query = props.query ?? model.query;
+  const resolved = resolve(query, props),
     active = current(model, resolved);
   const listId = `${model.id}-list`;
   const rowId = (index: number) => `${listId}-${index}`;
@@ -259,29 +267,34 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       case 'ArrowUp':
         return Option.some(Message.Moved({ to: 'previous' }));
       case 'Home':
-        return model.query === '' ? Option.some(Message.Moved({ to: 'first' })) : Option.none();
+        return query === '' ? Option.some(Message.Moved({ to: 'first' })) : Option.none();
       case 'End':
-        return model.query === '' ? Option.some(Message.Moved({ to: 'last' })) : Option.none();
+        return query === '' ? Option.some(Message.Moved({ to: 'last' })) : Option.none();
       case 'Enter':
         return Option.some(Message.Picked({ index: null }));
       case 'Escape':
         // In a dialog the shell closes on Escape; inline it clears the query.
-        return props.inDialog || model.query === ''
-          ? Option.none()
-          : Option.some(Message.Cleared());
+        return props.inDialog || query === '' ? Option.none() : Option.some(Message.Cleared());
       default:
         return Option.none();
     }
   };
   const input = h.div(
-    [h.Class('ff-command-input'), h.DataAttribute('slot', 'command-menu-input')],
+    [h.Class(commandStyle.input(size)), h.DataAttribute('slot', 'command-menu-input')],
     [
       searchIcon
-        ? h.span([h.Class('ff-command-input-icon'), h.AriaHidden(true)], [searchIcon])
+        ? h.span(
+            [
+              h.DataAttribute('slot', 'command-menu-input-icon'),
+              h.Class(commandStyle.inputIcon(size)),
+              h.AriaHidden(true),
+            ],
+            [searchIcon],
+          )
         : null,
       h.input([
         h.Id(`${model.id}-input`),
-        h.Class('ff-command-field'),
+        h.Class(commandStyle.field(size)),
         h.Type('text'),
         h.Role('combobox'),
         h.Attribute('aria-expanded', 'true'),
@@ -292,7 +305,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         h.Attribute('autocorrect', 'off'),
         h.Attribute('spellcheck', 'false'),
         h.Placeholder(props.placeholder ?? 'Type a command or search…'),
-        h.Value(model.query),
+        h.Value(query),
         h.OnInput((query) => Message.QueryChanged({ query })),
         h.OnKeyDownPreventDefault(key),
         ...(props.inputAttributes ?? []),
@@ -301,10 +314,10 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   );
   const tabs = props.tabs
     ? h.div(
-        [h.Class('ff-command-tabs'), h.DataAttribute('slot', 'command-menu-tabs')],
+        [h.Class(commandStyle.tabs(size)), h.DataAttribute('slot', 'command-menu-tabs')],
         [
           h.div(
-            [h.Class('ff-command-tabs-list'), h.DataAttribute('command-keep-focus', '')],
+            [h.Class(commandStyle.tabsList), h.DataAttribute('command-keep-focus', '')],
             [
               h.submodel({
                 slotId: 'tabs',
@@ -326,14 +339,14 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             ],
           ),
           props.tabsTrailing
-            ? h.div([h.Class('ff-command-tabs-trailing')], props.tabsTrailing())
+            ? h.div([h.Class(commandStyle.tabsTrailing)], props.tabsTrailing())
             : null,
         ],
       )
     : null;
   const filters = props.filters
     ? h.div(
-        [h.Class('ff-command-filters'), h.DataAttribute('slot', 'command-menu-filters')],
+        [h.Class(commandStyle.filters(size)), h.DataAttribute('slot', 'command-menu-filters')],
         props.filters(),
       )
     : null;
@@ -350,22 +363,41 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         h.DataAttribute('value', item.value),
         h.DataAttribute('slot', 'command-menu-item'),
         ...(isActive ? [h.DataAttribute('active', '')] : []),
-        h.Class('ff-command-item'),
+        h.Class(commandStyle.item(size, props.radius, isActive, item)),
         ...(item.destructive ? [h.DataAttribute('destructive', '')] : []),
         h.OnClick(Message.Picked({ index })),
       ],
       [
         item.icon
-          ? h.span([h.Class('ff-command-item-icon'), h.AriaHidden(true)], [item.icon])
+          ? h.span(
+              [
+                h.DataAttribute('slot', 'command-menu-item-icon'),
+                h.Class(`${commandStyle.itemIcon(size)} ${weightClass.commandIcon}`),
+                h.AriaHidden(true),
+              ],
+              [item.icon],
+            )
           : null,
         props.renderItem
           ? props.renderItem(item, index, isActive)
           : h.span(
-              [h.Class('ff-command-item-text')],
+              [h.DataAttribute('slot', 'command-menu-item-text'), h.Class(commandStyle.itemText)],
               [
-                h.span([h.Class('ff-command-item-label')], [item.label]),
+                h.span(
+                  [
+                    h.DataAttribute('slot', 'command-menu-item-label'),
+                    h.Class(commandStyle.itemLabel),
+                  ],
+                  [item.label],
+                ),
                 item.description
-                  ? h.span([h.Class('ff-command-item-description')], [item.description])
+                  ? h.span(
+                      [
+                        h.DataAttribute('slot', 'command-menu-item-description'),
+                        h.Class(commandStyle.itemDescription),
+                      ],
+                      [item.description],
+                    )
                   : null,
               ],
             ),
@@ -376,8 +408,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   const empty = resolved.rows.length === 0;
   const list = ScrollArea.view(
     {
-      className: 'ff-command-scroll scroll-divider',
-      viewportClassName: 'ff-command-viewport scroll-fade',
+      className: commandStyle.scroll,
+      viewportClassName: commandStyle.viewport,
       viewportFocusable: false,
       children: [
         h.div(
@@ -385,7 +417,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             h.Id(listId),
             h.Role('listbox'),
             h.Tabindex(-1),
-            h.Class('ff-command-list'),
+            h.Class(commandStyle.list),
             h.DataAttribute('slot', 'command-menu-list'),
             ...(empty ? [h.DataAttribute('empty', '')] : []),
           ],
@@ -395,7 +427,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   [
                     h.Role('status'),
                     h.Attribute('aria-live', 'polite'),
-                    h.Class('ff-command-empty'),
+                    h.Class(commandStyle.empty(size)),
                     h.DataAttribute('slot', 'command-menu-empty'),
                   ],
                   [props.empty],
@@ -410,12 +442,16 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   h.Key(section.id),
                   h.Role('group'),
                   ...(headingId ? [h.AriaLabelledBy(headingId)] : []),
-                  h.Class('ff-command-group'),
+                  h.Class(commandStyle.group),
                 ],
                 [
                   section.heading
                     ? h.div(
-                        [h.Id(headingId!), h.Role('presentation'), h.Class('ff-command-heading')],
+                        [
+                          h.Id(headingId!),
+                          h.Role('presentation'),
+                          h.Class(commandStyle.heading(size)),
+                        ],
                         [section.heading],
                       )
                     : null,
@@ -432,7 +468,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   const activeRow = active === null ? undefined : resolved.rows[active];
   const footer = props.footer
     ? h.div(
-        [h.Class('ff-command-footer'), h.DataAttribute('slot', 'command-menu-footer')],
+        [h.Class(commandStyle.footer(size)), h.DataAttribute('slot', 'command-menu-footer')],
         [
           ...(props.footer === true
             ? [
@@ -443,19 +479,22 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             : props.footer.hints
           ).map((hint) =>
             h.span(
-              [h.Key(hint.label), h.Class('ff-command-hint')],
+              [h.Key(hint.label), h.Class(commandStyle.hint)],
               [h.span([], [hint.label]), shortcut(hint.keys, { mac, size, inline: true }, h)],
             ),
           ),
           props.footer === true && activeRow
             ? h.span(
                 [
-                  h.Class('ff-command-footer-action'),
+                  h.Class(commandStyle.footerAction),
                   h.DataAttribute('slot', 'command-menu-footer-action'),
                 ],
                 [
                   h.span(
-                    [h.Class('ff-command-footer-action-label')],
+                    [
+                      h.DataAttribute('slot', 'command-menu-footer-action-label'),
+                      h.Class(commandStyle.footerActionLabel),
+                    ],
                     [activeRow.action ?? activeRow.label],
                   ),
                   shortcut('enter', { mac, size, inline: true }, h),
@@ -467,7 +506,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     : null;
   return h.div(
     [
-      h.Class(`ff-command-menu ${props.className ?? ''}`),
+      h.Class(commandStyle.menu(props.className)),
       h.DataAttribute('slot', 'command-menu'),
       h.DataAttribute('size', size),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
@@ -481,8 +520,13 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     ],
     [
       h.div(
-        [h.Class('ff-command-frame')],
-        [h.div([h.Class('ff-command-column')], [input, tabs, filters, list, footer])],
+        [h.DataAttribute('slot', 'command-menu-frame'), h.Class(commandStyle.frame)],
+        [
+          h.div(
+            [h.DataAttribute('slot', 'command-menu-column'), h.Class(commandStyle.column)],
+            [input, tabs, filters, list, footer],
+          ),
+        ],
       ),
     ],
   );

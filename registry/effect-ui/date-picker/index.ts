@@ -1,3 +1,4 @@
+import * as popupStyle from '../../shared/popup/classes';
 import { Command, Component, Mount, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Positioning } from '@effect/ui-kit';
@@ -36,8 +37,7 @@ import {
 import { TimeField, WaitForExit, WaitForFrame, type TimeFieldProps } from './time-field';
 import { TimeRange, type Preset } from '../../shared/date-picker/types';
 import { parseDateInput } from '../../shared/date-picker/parse-date';
-import '../../shared/popup/styles.css';
-import '../../shared/date-picker/styles.css';
+import * as dateStyle from '../../shared/date-picker/classes';
 
 export { TimeRange };
 export type { Preset };
@@ -168,7 +168,7 @@ export const RunDatePanel = Mount.makeStream(
       Effect.acquireRelease(
         Effect.sync(() => {
           const dispose = mountDatePanel(content);
-          const panel = content.closest<HTMLElement>('.ff-date-picker-popup') ?? content;
+          const panel = content.closest<HTMLElement>('[data-slot="date-picker-popup"]') ?? content;
           const document = content.ownerDocument;
           const key = (event: KeyboardEvent) => {
             if (event.key === 'Escape' && !event.defaultPrevented)
@@ -676,7 +676,7 @@ export const DatePicker = Html.component({
     const presetList = () =>
       h.div
         .key('presets')
-        .class('ff-date-picker-presets')
+        .class(dateStyle.presets)
         .attrs({ 'data-slot': 'date-picker-presets', role: 'group', 'aria-label': 'Presets' })
         .children(
           (props.presets ?? []).map((preset, index) => {
@@ -689,15 +689,18 @@ export const DatePicker = Html.component({
               key(selectedValue.from.value) === key(fromNative(preset.range.from)) &&
               key(selectedValue.to.value) === key(fromNative(preset.range.to));
             return h.button
-              .class('ff-date-picker-preset')
+              .attr('data-slot', 'date-picker-preset')
+              .class(dateStyle.preset)
               .attrs({ type: 'button', 'aria-pressed': String(active) })
               .on('click', M.ClickedPreset({ index }))
               .children(
                 h.span
-                  .class('ff-date-picker-preset-label')
+                  .attr('data-slot', 'date-picker-preset-label')
+                  .class(dateStyle.presetLabel)
                   .children(
                     h.span
-                      .class('ff-date-picker-preset-sizer')
+                      .attr('data-slot', 'date-picker-preset-sizer')
+                      .class(dateStyle.presetSizer)
                       .attr('aria-hidden', 'true')
                       .children(preset.label),
                     h.span.children(preset.label),
@@ -757,7 +760,7 @@ export const DatePicker = Html.component({
     const shown = model.presence !== 'closed';
     return h.div
       .id(props.id)
-      .class('ff-date-picker')
+      .class(dateStyle.root)
       .attrs({
         role: 'group',
         'aria-label': props.label,
@@ -788,7 +791,8 @@ export const DatePicker = Html.component({
           : null,
         h.div
           .key('date')
-          .class('ff-date-picker-date')
+          .attr('data-slot', 'date-picker-date')
+          .class(dateStyle.date)
           .children(
             props.typeable
               ? h.label
@@ -800,27 +804,31 @@ export const DatePicker = Html.component({
                     'data-open': String(model.open),
                     'data-placeholder': String(!hasValue && !model.typedDate),
                   })
-                  .class('ff-date-picker-trigger ff-date-picker-typed-trigger')
+                  .class(dateStyle.typedTrigger)
                   .children(
                     props.variant !== 'ghost'
                       ? h.span
                           .key('icon')
-                          .class('ff-date-picker-icon')
+                          .attr('data-slot', 'date-picker-icon')
+                          .class(dateStyle.icon)
                           .attr('aria-hidden', 'true')
                           .children(Icon<Msg>('calendar', props.icons))
                       : null,
                     h.span
                       .key('label')
-                      .class('ff-date-picker-label')
+                      .attr('data-slot', 'date-picker-label')
+                      .class(dateStyle.label)
                       .children(
                         h.span
-                          .class('ff-date-picker-placeholder-sizer')
+                          .attr('data-slot', 'date-picker-placeholder-sizer')
+                          .class(dateStyle.placeholderSizer)
                           .attr('aria-hidden', 'true')
                           .children((model.typedDate ?? (hasValue ? label : '')) || placeholder),
                         props.fitLabel
                           ? null
                           : h.span
-                              .class('ff-date-picker-label-sizer')
+                              .attr('data-slot', 'date-picker-label-sizer')
+                              .class(dateStyle.labelSizer)
                               .attr('aria-hidden', 'true')
                               .children(
                                 sizer.map((parts) =>
@@ -830,7 +838,8 @@ export const DatePicker = Html.component({
                         h.input
                           .key('text')
                           .id(triggerId(props.id))
-                          .class('ff-date-picker-text')
+                          .attr('data-slot', 'date-picker-text')
+                          .class(dateStyle.text)
                           .attrs({
                             type: 'text',
                             size: '1',
@@ -863,7 +872,7 @@ export const DatePicker = Html.component({
               : h.button
                   .key('trigger')
                   .id(triggerId(props.id))
-                  .class('ff-date-picker-trigger')
+                  .class(dateStyle.trigger)
                   .attrs({
                     type: 'button',
                     'aria-expanded': String(model.open),
@@ -881,19 +890,22 @@ export const DatePicker = Html.component({
                     props.variant !== 'ghost'
                       ? h.span
                           .key('icon')
-                          .class('ff-date-picker-icon')
+                          .attr('data-slot', 'date-picker-icon')
+                          .class(dateStyle.icon)
                           .attr('aria-hidden', 'true')
                           .children(Icon<Msg>('calendar', props.icons))
                       : null,
                     h.span
                       .key('label')
-                      .class('ff-date-picker-label')
+                      .attr('data-slot', 'date-picker-label')
+                      .class(dateStyle.label)
                       .children(
                         h.span.children(label),
                         props.fitLabel
                           ? null
                           : h.span
-                              .class('ff-date-picker-label-sizer')
+                              .attr('data-slot', 'date-picker-label-sizer')
+                              .class(dateStyle.labelSizer)
                               .attr('aria-hidden', 'true')
                               .children(
                                 sizer.map((parts) =>
@@ -903,7 +915,8 @@ export const DatePicker = Html.component({
                         props.fitLabel
                           ? null
                           : h.span
-                              .class('ff-date-picker-placeholder-sizer')
+                              .attr('data-slot', 'date-picker-placeholder-sizer')
+                              .class(dateStyle.placeholderSizer)
                               .attr('aria-hidden', 'true')
                               .children(placeholder),
                       ),
@@ -911,7 +924,8 @@ export const DatePicker = Html.component({
             shown
               ? h.div
                   .key('shield')
-                  .class('ff-popup-backdrop')
+                  .attr('data-popup-backdrop', '')
+                  .class(popupStyle.shield)
                   .attrs({
                     'aria-hidden': 'true',
                     'data-slot': 'popup-shield',
@@ -923,7 +937,8 @@ export const DatePicker = Html.component({
             shown
               ? h.div
                   .key('positioner')
-                  .class('ff-popup-positioner')
+                  .attr('data-popup-positioner', '')
+                  .class(popupStyle.positioner)
                   .popover('manual', true)
                   .attr('style', Positioning.positionerStyle(args.positionMethod))
                   .onMount(
@@ -934,7 +949,8 @@ export const DatePicker = Html.component({
                   .children(
                     h.div
                       .id(panelId(props.id))
-                      .class('ff-popup ff-date-picker-popup')
+                      .attr('data-popup', '')
+                      .class(`${popupStyle.panel} ${dateStyle.popup}`)
                       .attrs({
                         role: 'dialog',
                         'aria-label': props.label ?? (rangeMode ? 'Choose dates' : 'Choose a date'),
@@ -961,7 +977,8 @@ export const DatePicker = Html.component({
                       })
                       .children(
                         h.div
-                          .class('ff-date-picker-content')
+                          .attr('data-slot', 'date-picker-content')
+                          .class(dateStyle.content)
                           .onMount(
                             RunDatePanel({ pickerId: props.id }).pipe(
                               Mount.map((reason) => M.DismissedPanel({ reason })),
@@ -971,7 +988,8 @@ export const DatePicker = Html.component({
                             showPresets && !stacked ? presetList() : null,
                             h.div
                               .key('calendar')
-                              .class('ff-date-picker-calendar')
+                              .attr('data-slot', 'date-picker-calendar')
+                              .class(dateStyle.calendar)
                               .children(
                                 Calendar(h, {
                                   key: String(model.openGeneration),
@@ -1007,19 +1025,22 @@ export const DatePicker = Html.component({
         timed && !twoRows
           ? h.span
               .key('time-divider')
-              .class('ff-date-picker-time-divider')
+              .attr('data-slot', 'date-picker-time-divider')
+              .class(dateStyle.timeDivider)
               .attr('aria-hidden', 'true')
           : null,
         twoRows
           ? h.span
               .key('row-divider')
-              .class('ff-date-picker-row-divider')
+              .attr('data-slot', 'date-picker-row-divider')
+              .class(dateStyle.rowDivider)
               .attr('aria-hidden', 'true')
           : null,
         timed
           ? h.span
               .key('times')
-              .class('ff-date-picker-times')
+              .attr('data-slot', 'date-picker-times')
+              .class(dateStyle.times)
               .children(
                 kind === 'time' ? [timeField('time')] : [timeField('start'), timeField('end')],
               )
@@ -1027,7 +1048,7 @@ export const DatePicker = Html.component({
         clearWanted || model.clearState === 'visible' || model.clearState === 'leaving'
           ? h.button
               .key('clear')
-              .class('ff-date-picker-clear')
+              .class(dateStyle.clear)
               .attrs({
                 type: 'button',
                 'data-clear-state': model.clearState,

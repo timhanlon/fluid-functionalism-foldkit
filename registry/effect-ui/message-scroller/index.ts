@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html';
 import { Effect, Queue, Schema, Stream, type Scope } from 'effect';
 import { Icon } from '../icons';
 import { mountScrollButton, mountScroller } from '../../shared/message-scroller/behaviour';
-import '../../shared/message-scroller/styles.css';
+import * as style from '../../shared/message-scroller/classes';
 
 const Phase = Schema.Literals([
   'Idle',
@@ -166,17 +166,21 @@ export function ScrollButton<Msg>(
   return scroller
     .buttonPosition(h.div)
     .key('return-to-latest')
-    .class('ff-ms-button-position')
+    .class(style.position)
     .children(
       scroller
         .returnButton(h.button)
-        .class('ff-ms-button', options.className)
+        .class(style.button(options.size === 'compact', options.className))
         .attrs({
           type: 'button',
           'aria-label': options.label ?? 'Scroll to latest',
           'data-size': options.size ?? 'default',
         })
-        .children(Icon<Msg>('arrow-down', options.icons)),
+        .children(
+          Icon<Msg>('arrow-down', options.icons, {
+            className: options.size === 'compact' ? 'size-3.5' : 'size-4',
+          }),
+        ),
     );
 }
 
@@ -186,7 +190,7 @@ export function MessageScrollerContent<Msg>(
 ) {
   return h.div
     .key('message-content')
-    .class('ff-ms-content', props.className)
+    .class(style.cn(style.column, props.className))
     .attrs({
       'data-ms-content': '',
       role: 'log',
@@ -206,7 +210,7 @@ export function MessageScrollerItem<Msg>(
   },
 ) {
   const item = h.div
-    .class('ff-ms-item', props.className)
+    .class(style.cn(style.column, props.className))
     .attr('data-ms-anchor', String(!!props.anchor));
   return (props.key ? item.key(props.key) : item).children(props.children);
 }
@@ -235,11 +239,11 @@ export function MessageScroller<Msg>(h: Html.H<Msg>, options: MessageScrollerOpt
       scroller
         .root(h.div)
         .id(options.id)
-        .class('ff-message-scroller', options.className)
+        .class(style.cn(style.root, options.className))
         .children(
           h.div
             .key('viewport')
-            .class('ff-ms-viewport', options.viewportClassName)
+            .class(style.cn(style.viewport, options.viewportClassName))
             .attrs({
               'data-ms-viewport': '',
               role: 'region',
@@ -258,7 +262,7 @@ export function MessageScroller<Msg>(h: Html.H<Msg>, options: MessageScrollerOpt
                 : null,
               h.div
                 .key('spacer')
-                .class('ff-ms-spacer')
+                .class(style.spacer)
                 .attrs({ 'data-ms-spacer': '', 'aria-hidden': 'true' }),
             ),
         ),

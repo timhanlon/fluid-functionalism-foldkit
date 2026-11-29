@@ -2,7 +2,7 @@ import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { domMount } from '../dom-mount';
 import { mountScrollArea } from '../../shared/scroll-area/behaviour';
-import '../../shared/scroll-area/styles.css';
+import * as classes from '../../shared/scroll-area/classes';
 
 export interface ScrollAreaProps<Msg, C extends View.Children<Msg>> {
   readonly children: C;
@@ -29,16 +29,18 @@ export function ScrollAreaDecoration<Msg>(h: Html.H<Msg>, props: Decoration) {
   const bar = (axis: 'vertical' | 'horizontal') =>
     h.div
       .key(axis)
-      .class('ff-scrollbar')
+      .class(classes.bar(axis))
       .attrs({
         'data-slot': 'scroll-area-scrollbar',
         'data-orientation': axis,
         'aria-hidden': 'true',
       })
-      .children(h.div.class('ff-scroll-thumb').attr('data-slot', 'scroll-area-thumb'));
+      .children(
+        h.div.class(classes.thumb(axis, props.radius)).attr('data-slot', 'scroll-area-thumb'),
+      );
   return {
     root: h.div
-      .class('ff-scroll-area', props.className)
+      .class(classes.root(props.className))
       .attrs({
         'data-slot': 'scroll-area',
         'data-scroll-orientation': orientation,
@@ -46,14 +48,12 @@ export function ScrollAreaDecoration<Msg>(h: Html.H<Msg>, props: Decoration) {
         style: props.style,
       })
       .onMount(ScrollTracks({})),
-    viewport: h.div
-      .class('ff-scroll-viewport', 'base-ui-disable-scrollbar', props.viewportClassName)
-      .attrs({
-        'data-slot': 'scroll-area-viewport',
-        tabindex: props.viewportFocusable === false ? '-1' : '0',
-        role: props.viewportFocusable === false || !props.label ? undefined : 'region',
-        'aria-label': props.label,
-      }),
+    viewport: h.div.class(classes.viewport(orientation, props.viewportClassName)).attrs({
+      'data-slot': 'scroll-area-viewport',
+      tabindex: props.viewportFocusable === false ? '-1' : '0',
+      role: props.viewportFocusable === false || !props.label ? undefined : 'region',
+      'aria-label': props.label,
+    }),
     tracks: [
       orientation !== 'horizontal' ? bar('vertical') : null,
       orientation !== 'vertical' ? bar('horizontal') : null,
@@ -67,7 +67,12 @@ export function ScrollArea<Msg, C extends View.Children<Msg>>(
 ) {
   const parts = ScrollAreaDecoration(h, props);
   return parts.root.children(
-    parts.viewport.children(h.div.class('ff-scroll-content').children(props.children)),
+    parts.viewport.children(
+      h.div
+        .class(classes.content)
+        .attr('data-slot', 'scroll-area-content')
+        .children(props.children),
+    ),
     ...parts.tracks,
   );
 }

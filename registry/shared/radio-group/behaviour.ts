@@ -1,3 +1,4 @@
+import { selection } from './classes';
 import { shapeRadius } from '../shape';
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { mountHover } from '../../../src/fluid-hover/engine';
@@ -11,12 +12,12 @@ export function mountRadioGroup(
   options: { readonly horizontalKeys: boolean },
 ): () => void {
   const rows = () =>
-    [...root.querySelectorAll<HTMLElement>('.ff-radio')].filter(
-      (row) => row.closest('.ff-radio-group') === root,
+    [...root.querySelectorAll<HTMLElement>('[role=radio]')].filter(
+      (row) => row.closest('[role=radiogroup]') === root,
     );
   const hover = mountHover(root, {
-    itemSelector: '.ff-radio',
-    ownsItem: (row) => row.closest('.ff-radio-group') === root,
+    itemSelector: '[role=radio]',
+    ownsItem: (row) => row.closest('[role=radiogroup]') === root,
     nearest: false,
     axis: 'y',
     radius: () => `${shapeRadius(root.dataset.radius, 8, 20, 1)}px`,
@@ -24,7 +25,7 @@ export function mountRadioGroup(
   const focus = mountListFocus(root, rows);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const background = document.createElement('div');
-  background.className = 'ff-radio-selection';
+  background.dataset.slot = 'radio-selection';
   background.setAttribute('aria-hidden', 'true');
   root.prepend(background);
   let motion: AnimationPlaybackControls | undefined,
@@ -44,6 +45,7 @@ export function mountRadioGroup(
         height: selected.offsetHeight,
       };
       background.hidden = false;
+      background.className = selection(root.dataset.radius);
       background.style.borderRadius = `${shapeRadius(root.dataset.radius, 8, 20, 1)}px`;
       if (!initialized || reduced.matches)
         Object.assign(background.style, {
@@ -56,7 +58,7 @@ export function mountRadioGroup(
       initialized = true;
     }
     for (const row of rows()) {
-      const dot = row.querySelector<HTMLElement>('.ff-radio-dot');
+      const dot = row.querySelector<HTMLElement>('[data-slot=radio-dot]');
       if (!dot) continue;
       const checked = row.getAttribute('aria-checked') === 'true',
         previous = dots.get(dot);

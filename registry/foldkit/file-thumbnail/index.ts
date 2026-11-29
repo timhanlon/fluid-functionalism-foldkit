@@ -6,10 +6,16 @@ import {
   type Attachment,
 } from '../../shared/file-thumbnail/types';
 import { Mounted } from './runtime';
-import '../../shared/file-thumbnail/styles.css';
+import {
+  thumbnailClass,
+  loadingClass,
+  spinnerClass,
+  fallbackClass,
+} from '../../shared/file-thumbnail/classes';
 export { loadPdfjs, renderPdfFirstPage, setPdfWorkerSrc } from '../../shared/file-thumbnail/pdf';
 export type { Attachment, RemoteFile } from '../../shared/file-thumbnail/types';
 export interface Props<Message> {
+  readonly className?: string;
   readonly file: Attachment;
   readonly size: number;
   readonly radius?: number;
@@ -26,7 +32,7 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
         : 'file';
   return h.div(
     [
-      h.Class('ff-file-thumbnail'),
+      h.Class(thumbnailClass(props.shape, props.className)),
       h.DataAttribute('file', attachmentIdentity(props.file)),
       h.DataAttribute('kind', kind),
       h.DataAttribute('size', String(props.size)),
@@ -41,18 +47,23 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
       ...(props.attributes ?? []),
     ],
     [
-      h.div([h.Class('ff-thumbnail-preview')], []),
+      h.div([h.DataAttribute('thumbnail-preview', '')], []),
       h.div(
-        [h.Class('ff-thumbnail-loading')],
         [
-          h.div(
-            [h.Class('ff-thumbnail-spinner'), h.AriaLabel('Loading preview'), h.Role('status')],
-            [],
-          ),
+          h.Class(loadingClass),
+          h.DataAttribute('thumbnail-loading', ''),
+          h.Hidden(kind === 'file'),
         ],
+        [h.div([h.Class(spinnerClass), h.AriaLabel('Loading preview'), h.Role('status')], [])],
       ),
       h.div(
-        [h.Class('ff-thumbnail-fallback'), h.Role('img'), h.AriaLabel(attachmentName(props.file))],
+        [
+          h.Class(fallbackClass),
+          h.DataAttribute('thumbnail-fallback', ''),
+          h.Hidden(kind !== 'file'),
+          h.Role('img'),
+          h.AriaLabel(attachmentName(props.file)),
+        ],
         [
           h.svg(
             [

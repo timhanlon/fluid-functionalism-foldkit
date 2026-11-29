@@ -12,7 +12,7 @@ import { Tooltip as TooltipPrimitive } from '@foldkit/ui';
 import { icon, type IconName } from '../icons';
 import { Mounted } from './runtime';
 import { init, Model, Message } from './state';
-import '../../shared/breadcrumb/styles.css';
+import * as classes from '../../shared/breadcrumb/classes';
 export { init, Model, Message, OutMessage, update, collapseCount } from './state';
 
 export interface Item {
@@ -21,6 +21,7 @@ export interface Item {
   readonly selected?: string;
   readonly href?: string;
   readonly icon?: IconName;
+  readonly iconLibrary?: string;
   /** Keep a name for an icon-only home link. */
   readonly iconOnly?: boolean;
   /** Sibling destinations. A menu step uses a native button. */
@@ -37,12 +38,13 @@ export interface Props {
   readonly reveal?: 'menu' | 'expand';
   readonly openOnHover?: boolean;
   /** undefined uses the icon library chevron; null removes separators. */
-  readonly separator?: string | null;
+  readonly separator?: Html | string | null;
   readonly className?: string;
   readonly attributes?: readonly Attribute<Message>[];
 }
 
-export interface CrumbProps<ParentMessage> {
+export interface CrumbProps<ParentMessage> extends classes.Look {
+  readonly slot?: string;
   readonly children: readonly (Html | string)[];
   readonly separator?: Html | null;
   readonly className?: string;
@@ -56,13 +58,17 @@ export function decoration<ParentMessage>(
 ) {
   return {
     attributes: [
-      h.Class(`ff-breadcrumb-target ${props.className ?? ''}`),
+      h.Class(classes.target(props)),
+      h.Style({ 'font-variation-settings': classes.normal }),
+      h.DataAttribute('slot', props.slot ?? 'breadcrumb-link'),
       h.DataAttribute('breadcrumb-target', ''),
       ...(props.attributes ?? []),
     ],
     children: [
       ...props.children.map((child) =>
-        typeof child === 'string' ? h.span([h.Class('ff-breadcrumb-label')], [child]) : child,
+        typeof child === 'string'
+          ? h.span([h.Class(classes.label), h.DataAttribute('slot', 'breadcrumb-label')], [child])
+          : child,
       ),
       props.separator ?? null,
     ],
@@ -77,16 +83,19 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         maxHidden,
         props.collapse === 'overflow' ? model.hidden : Math.max(0, props.collapse ?? 0),
       );
+  const glyph = (name: IconName, library = props.icons) =>
+    icon(name, library, h, { className: classes.iconStroke(library) });
   const separator = () =>
     props.separator === null
       ? null
       : h.span(
           [
-            h.Class('ff-breadcrumb-separator'),
+            h.Class(classes.separator(props, props.separator === undefined)),
+            h.DataAttribute('slot', 'breadcrumb-separator'),
             h.AriaHidden(true),
             h.DataAttribute('default', String(props.separator === undefined)),
           ],
-          [props.separator ?? icon('chevron-right', props.icons, h)],
+          [props.separator ?? glyph('chevron-right')],
         );
   const crumb = (
     item: Item,
@@ -99,14 +108,28 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       {
         children: [
           more
-            ? icon('more-horizontal', props.icons, h)
+            ? h.span(
+                [
+                  h.DataAttribute('slot', 'breadcrumb-ellipsis'),
+                  h.Role('presentation'),
+                  h.Class(classes.ellipsis),
+                ],
+                [glyph('more-horizontal'), h.span([h.Class('sr-only')], ['More'])],
+              )
             : item.icon
-              ? icon(item.icon, props.icons, h)
+              ? glyph(item.icon, item.iconLibrary)
               : null,
           ...(more || item.iconOnly ? [] : [item.label]),
         ],
         separator: current ? null : separator(),
-        className: current ? 'ff-breadcrumb-page' : '',
+        current,
+        size: props.size,
+        radius: props.radius,
+        slot: current
+          ? 'breadcrumb-page'
+          : menuItems || more || !item.href
+            ? 'breadcrumb-button'
+            : 'breadcrumb-link',
         attributes: [
           h.DataAttribute('breadcrumb-key', key),
           ...(more || item.iconOnly ? [h.AriaLabel(item.label)] : []),
@@ -201,7 +224,14 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             radius: props.radius,
             renderTrigger: (attributes) =>
               menuItems
-                ? h.span([...attributes, h.Class('ff-breadcrumb-tip-trigger')], [target()])
+                ? h.span(
+                    [
+                      ...attributes,
+                      h.Class('inline-flex min-w-0'),
+                      h.DataAttribute('slot', 'breadcrumb-tip-trigger'),
+                    ],
+                    [target()],
+                  )
                 : target(attributes),
           },
         });
@@ -215,7 +245,12 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         .map((item) => ({ value: item.value, label: item.label }));
       children.push(
         h.li(
-          [h.Key('more'), h.DataAttribute('index', 'more')],
+          [
+            h.Key('more'),
+            h.Class(classes.item),
+            h.DataAttribute('slot', 'breadcrumb-item'),
+            h.DataAttribute('index', 'more'),
+          ],
           [
             crumb(
               {
@@ -233,14 +268,20 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     }
     children.push(
       h.li(
-        [h.Key(item.value), h.DataAttribute('index', String(index))],
+        [
+          h.Key(item.value),
+          h.Class(classes.item),
+          h.DataAttribute('slot', 'breadcrumb-item'),
+          h.DataAttribute('index', String(index)),
+        ],
         [crumb(item, item.value, index === props.items.length - 1)],
       ),
     );
   });
   return h.nav(
     [
-      h.Class(`ff-breadcrumb ${props.className ?? ''}`),
+      h.Class(classes.root(props)),
+      h.DataAttribute('slot', 'breadcrumb'),
       h.AriaLabel(props.label ?? 'Breadcrumb'),
       h.DataAttribute('size', props.size ?? 'default'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
@@ -248,6 +289,6 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       h.OnMount(Mounted()),
       ...(props.attributes ?? []),
     ],
-    [h.ol([h.Class('ff-breadcrumb-list')], children)],
+    [h.ol([h.Class(classes.list(props)), h.DataAttribute('slot', 'breadcrumb-list')], children)],
   );
 });

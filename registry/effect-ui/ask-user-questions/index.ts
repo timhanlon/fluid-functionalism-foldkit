@@ -1,11 +1,12 @@
+import { KeyCap } from '../key-cap';
+import { capsClass } from '../../shared/key-cap/classes';
+import * as style from '../../shared/ask-user-questions/classes';
 import { Mount, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Effect, Queue, Schema, Stream } from 'effect';
-import { cn } from '../../../src/lib/utils';
 import { Button } from '../button';
 import { Icon } from '../icons';
 import { mountAskUserQuestions, type FlowEvent } from '../../shared/ask-user-questions/behaviour';
-import '../../shared/ask-user-questions/styles.css';
 
 /** Validates trimmed free text on submit; a message blocks advancing. */
 const Validate = Schema.declare(
@@ -13,14 +14,6 @@ const Validate = Schema.declare(
 );
 
 /** Upstream's ShortcutChip, inverted on the primary button. */
-const shortcutChip =
-  'inline-flex items-center justify-center gap-0.5 px-1 min-w-[18px] h-[18px] text-[length:var(--fs-micro,11px)] leading-none font-sans bg-background/15 text-background';
-/** The chip's corners per shape (upstream's shape.bg). */
-const shortcutRadius = {
-  rounded: 'rounded-lg',
-  pill: 'rounded-[20px]',
-  sharp: 'rounded-[1px]',
-} as const;
 
 export const QuestionOption = Schema.Struct({
   id: Schema.optional(Schema.String),
@@ -233,7 +226,8 @@ export const AskUserQuestions = Html.component({
     const field = (free: boolean) =>
       h.textarea
         .key(`${questionId}-field`)
-        .class('auq-textarea')
+        .attr('data-slot', 'question-textarea')
+        .class(style.textarea(compact))
         .attrs({
           rows: '1',
           'data-auq-field': free ? 'free' : 'other',
@@ -259,6 +253,7 @@ export const AskUserQuestions = Html.component({
     ) =>
       Button(h, {
         variant: primary ? 'primary' : 'ghost',
+        className: style.footerButton(name === 'back'),
         size: 'compact',
         radius: props.radius ?? 'rounded',
         disabled,
@@ -271,22 +266,32 @@ export const AskUserQuestions = Html.component({
         leadingIcon: name === 'back' ? arrow(true) : undefined,
         // Skip's → hints at the ArrowRight key (desktop only, as upstream).
         trailingIcon:
-          name === 'skip' ? h.span.class('auq-skip-arrow').children(arrow()) : undefined,
+          name === 'skip'
+            ? h.span
+                .attr('data-slot', 'question-skip-arrow')
+                .class(style.skipArrow)
+                .children(arrow())
+            : undefined,
         children: primary
           ? [
-              h.span.class('auq-submit-label').children(
-                label,
-                h.span
-                  .class('auq-submit-shortcut')
-                  .attr('aria-hidden', 'true')
-                  .children(
-                    // Upstream's ShortcutChip: one chip for ⌘↵ (⌃↵ off macOS).
-                    h.kbd.class(shortcutChip, shortcutRadius[props.radius ?? 'rounded']).children(
-                      // One flex item, as upstream's adjacent text runs are.
-                      h.span.children(h.span.attr('data-auq-modifier', '').children('⌃'), '↵'),
+              h.span
+                .attr('data-slot', 'question-submit-label')
+                .class(style.submitLabel)
+                .children(
+                  label,
+                  h.span
+                    .attr('data-slot', 'question-submit-shortcut')
+                    .class(style.submitShortcut)
+                    .attr('aria-hidden', 'true')
+                    .children(
+                      h.span
+                        .class(capsClass())
+                        .children(
+                          KeyCap(h, '⌃', { tone: 'inverted' }).attr('data-auq-modifier', ''),
+                          KeyCap(h, '↵', { tone: 'inverted' }),
+                        ),
                     ),
-                  ),
-              ),
+                ),
             ]
           : [label],
       })
@@ -294,24 +299,32 @@ export const AskUserQuestions = Html.component({
         .attr('data-auq-action', name);
     const weight = (active: boolean) => `'wght' ${active ? 550 : 400},'opsz' ${active ? 18 : 14}`;
     const title = (label: string, active: boolean) =>
-      h.span.class('auq-option-label').children(
-        h.span
-          .class('col-start-1 row-start-1 invisible')
-          .attr('aria-hidden', 'true')
-          .style({ fontVariationSettings: "'wght' 550,'opsz' 18" })
-          .children(label),
-        h.span
-          .class('col-start-1 row-start-1 auq-option-title')
-          .style({ fontVariationSettings: weight(active) })
-          .children(label),
-      );
+      h.span
+        .attr('data-slot', 'question-option-label')
+        .class(style.label)
+        .children(
+          h.span
+            .class('col-start-1 row-start-1 invisible')
+            .attr('aria-hidden', 'true')
+            .style({ fontVariationSettings: "'wght' 550,'opsz' 18" })
+            .children(label),
+          h.span
+            .attr('data-slot', 'question-option-title')
+            .class(style.optionTitle)
+            .style({ fontVariationSettings: weight(active) })
+            .children(label),
+        );
     const options = q.options ?? [];
     const tabStop = Math.max(
       0,
       options.findIndex((option, index) => selected.includes(optionKey(option, index))),
     );
     const chipSlot = <C extends View.Children<Msg>>(content: C) =>
-      h.span.class('auq-chip-slot').attr('aria-hidden', 'true').children(content);
+      h.span
+        .attr('data-slot', 'question-chip-slot')
+        .class(style.chipSlot(compact, q))
+        .attr('aria-hidden', 'true')
+        .children(content);
     const rows = options.map((option, i) => {
       const optionId = optionKey(option, i);
       const checked = selected.includes(optionId);
@@ -320,19 +333,20 @@ export const AskUserQuestions = Html.component({
       const chip = () =>
         chipSlot([
           h.span
-            .class('auq-chip', q.multiSelect ? 'auq-checkbox' : undefined)
+            .attr('data-slot', 'question-chip')
+            .class(style.chip(compact, !!q.multiSelect, props.radius))
             .children(String(i + 1)),
           !q.multiSelect && q.chipPosition !== 'left'
-            ? h.span.class('auq-arrow').children(arrow())
+            ? h.span
+                .attr('data-slot', 'question-arrow')
+                .class(style.arrow(props.radius))
+                .children(arrow())
             : null,
         ]);
       return h.div
         .key(optionId)
-        .class(
-          'auq-option',
-          q.layout === 'stacked' ? 'auq-stacked' : undefined,
-          q.chipPosition === 'left' ? 'auq-chip-left' : undefined,
-        )
+        .attr('data-slot', 'question-option')
+        .class(style.option(compact, q, props.radius))
         .attrs({
           role: q.multiSelect ? 'checkbox' : 'radio',
           'aria-checked': String(checked),
@@ -345,42 +359,58 @@ export const AskUserQuestions = Html.component({
           q.chipPosition === 'left' ? chip().key('chip-left') : null,
           h.span
             .key('body')
-            .class('auq-option-body')
+            .attr('data-slot', 'question-option-body')
+            .class(style.optionBody(compact, q))
             .children(
-              title(option.title, checked),
-              option.description
-                ? h.span
-                    .class('auq-description text-muted-foreground')
-                    .children(
-                      q.layout === 'stacked' ? option.description : ' ' + option.description,
-                    )
-                : null,
+              h.span.class(q.layout === 'stacked' ? 'contents' : undefined).children(
+                title(option.title, checked),
+                option.description
+                  ? h.span
+                      .attr('data-slot', 'question-description')
+                      .class(
+                        q.layout === 'stacked'
+                          ? style.description(compact)
+                          : 'text-muted-foreground',
+                      )
+                      .children(
+                        q.layout === 'stacked' ? option.description : ' ' + option.description,
+                      )
+                  : null,
+              ),
             ),
           q.chipPosition !== 'left'
             ? chip().key('chip')
             : !q.multiSelect
-              ? chipSlot([h.span.class('auq-arrow').children(arrow())]).key('arrow')
+              ? chipSlot([
+                  h.span
+                    .attr('data-slot', 'question-arrow')
+                    .class(style.arrow(props.radius))
+                    .children(arrow()),
+                ]).key('arrow')
               : null,
         );
     });
     const other = q.allowOther
       ? h.div
           .key('other')
-          .class('auq-other')
+          .attr('data-slot', 'question-other')
+          .class(style.other(compact, q, props.radius))
           .attr('data-filled', String(!!text))
           .children(
             field(false),
             q.multiSelect || !text.trim()
               ? chipSlot([
                   h.span
-                    .class('auq-chip', q.multiSelect ? 'auq-checkbox' : undefined)
+                    .attr('data-slot', 'question-chip')
+                    .class(style.chip(compact, !!q.multiSelect, props.radius))
                     .children(String(options.length + 1)),
                 ]).key('chip')
               : null,
             !q.multiSelect && text.trim()
               ? h.button
                   .key('submit')
-                  .class('auq-other-submit')
+                  .attr('data-slot', 'question-other-submit')
+                  .class(style.otherSubmit(props.radius))
                   .attrs({ type: 'button', 'aria-label': 'Submit other answer' })
                   .on('click', M.RequestedSubmit())
                   .children(arrow())
@@ -389,12 +419,7 @@ export const AskUserQuestions = Html.component({
       : null;
     return h.div
       .key(key)
-      .class(
-        cn(
-          'auq-flow relative w-full max-w-[520px] overflow-hidden bg-card border border-border rounded-xl',
-          props.className,
-        ),
-      )
+      .class(style.root(props.radius, props.className))
       .attrs({
         'data-size': compact ? 'compact' : 'default',
         'data-radius': props.radius ?? 'rounded',
@@ -404,7 +429,8 @@ export const AskUserQuestions = Html.component({
       .onMount(RunFlow({}).pipe(Mount.map(flowMessage)))
       .children(
         h.div
-          .class('auq-header', compact ? 'auq-compact' : undefined)
+          .attr('data-slot', 'question-header')
+          .class(style.header(compact))
           // Separate text runs, as upstream's JSX renders them: each run shapes
           // on its own, which sets the digits' kerning.
           .children(
@@ -417,11 +443,13 @@ export const AskUserQuestions = Html.component({
             ),
           ),
         h.div
-          .class('auq-morph')
+          .attr('data-slot', 'question-morph')
+          .class(style.morph)
           .attr('data-auq-morph', '')
           .children(
             h.div
-              .class('auq-body', showFooter ? 'auq-with-footer' : undefined)
+              .attr('data-slot', 'question-body')
+              .class(style.body(compact, showFooter))
               .attr('data-auq-body', '')
               .children(
                 h.div
@@ -429,21 +457,21 @@ export const AskUserQuestions = Html.component({
                   .class('flex flex-col gap-2')
                   .children(
                     h.h3
-                      .class('auq-title text-foreground')
+                      .attr('data-slot', 'question-title')
+                      .class(style.title)
                       .style({ fontVariationSettings: "'wght' 550,'opsz' 18" })
                       .children(q.title),
                     q.freeText
                       ? h.div
                           .key('free')
-                          .class(
-                            'auq-free-field',
-                            q.freeTextMultiline === false ? 'auq-single-line' : undefined,
-                          )
+                          .attr('data-slot', 'question-free-field')
+                          .class(style.freeField(compact, q, text, props.radius))
                           .attr('data-filled', String(!!text))
                           .children(field(true))
                       : h.div
                           .key(questionId + '-rows')
-                          .class('auq-options relative flex flex-col -mx-3')
+                          .attr('data-slot', 'question-options')
+                          .class(style.options)
                           .attrs({
                             role: q.multiSelect ? 'group' : 'radiogroup',
                             'aria-label': q.title,
@@ -455,34 +483,39 @@ export const AskUserQuestions = Html.component({
         showFooter
           ? h.div
               .key('footer')
-              .class('auq-footer')
+              .attr('data-slot', 'question-footer')
+              .class(style.footer(compact))
               .children(
-                h.div
-                  .class('auq-footer-left')
-                  .children(
-                    showBack ? footerButton('back', 'Back') : null,
-                    error
-                      ? h.span
-                          .key('error')
-                          .id(`${key}-error`)
-                          .class('auq-error text-destructive')
-                          .attr('role', 'alert')
-                          .children(error)
-                      : null,
-                  ),
-                h.div
-                  .class('flex items-center gap-2')
-                  .children(
-                    showSkip ? footerButton('skip', props.skipLabel ?? 'Skip') : null,
-                    showSubmit
-                      ? footerButton(
-                          'submit',
-                          q.nextLabel ?? (step === questions.length - 1 ? 'Finish' : 'Continue'),
-                          true,
-                          !text.trim() && (!selected.length || !!q.freeText),
-                        )
-                      : null,
-                  ),
+                h.div.class(style.footerRow).children(
+                  h.div
+                    .attr('data-slot', 'question-footer-left')
+                    .class(style.footerLeft)
+                    .children(
+                      showBack ? footerButton('back', 'Back') : null,
+                      error
+                        ? h.span
+                            .key('error')
+                            .id(`${key}-error`)
+                            .attr('data-slot', 'question-error')
+                            .class(style.error)
+                            .attr('role', 'alert')
+                            .children(error)
+                        : null,
+                    ),
+                  h.div
+                    .class('flex items-center gap-2')
+                    .children(
+                      showSkip ? footerButton('skip', props.skipLabel ?? 'Skip') : null,
+                      showSubmit
+                        ? footerButton(
+                            'submit',
+                            q.nextLabel ?? (step === questions.length - 1 ? 'Finish' : 'Continue'),
+                            true,
+                            !text.trim() && (!selected.length || !!q.freeText),
+                          )
+                        : null,
+                    ),
+                ),
               )
           : null,
       );

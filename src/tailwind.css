@@ -2,6 +2,9 @@
  * LICENSE.original), compiled by @tailwindcss/vite against this port's own
  * sources instead of shipping the captured upstream bundle. */
 @import 'tailwindcss' source(none);
+@import '../registry/shared/button/registry.css';
+@import '../registry/shared/scroll-area/registry.css';
+@import '../registry/shared/thinking-indicator/registry.css';
 @source "./";
 @source "../registry/foldkit";
 @source "../registry/effect-ui";
@@ -396,7 +399,6 @@ html,
 body {
   margin: 0;
   min-height: 100vh;
-  overscroll-behavior-y: none;
   background-color: var(--background);
   /* Explicit text color so unstyled text follows the theme (and so the UA's
      color-scheme-driven canvastext default never shows through). */
@@ -415,8 +417,8 @@ body {
 @layer base {
   /* Text selection in the accent, tuned per theme: 25% over the light page
      under dark text, 40% over the dark page, where a lighter tint is needed
-     to read as a highlight. Descendants inherit the root highlight. */
-  :root::selection {
+     to read as a highlight. Text keeps its own color. */
+  ::selection {
     background-color: light-dark(
       color-mix(in oklab, var(--fluid-accent, #6b97ff) 25%, transparent),
       color-mix(in oklab, var(--fluid-accent, #6b97ff) 40%, transparent)
@@ -777,7 +779,40 @@ html[data-size='compact'] {
     margin-top: var(--typeset-space-subsection);
   }
 
-  :where(.typeset :is(h1, h2, h3, h4, h5, h6) + *):not(:where(.typeset .not-typeset *)) {
+  :where(
+    .typeset
+      :is(h1, h2, h3, h4, h5, h6)
+      + :is(
+        p,
+        ul,
+        ol,
+        pre,
+        blockquote,
+        figure,
+        table,
+        .typeset-scroll,
+        .tableWrapper,
+        img,
+        video,
+        .not-typeset,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        hr,
+        div,
+        section,
+        aside,
+        dl,
+        details,
+        nav,
+        header,
+        footer,
+        form
+      )
+  ):not(:where(.typeset .not-typeset *)) {
     margin-top: var(--typeset-space-heading);
   }
 
@@ -787,7 +822,40 @@ html[data-size='compact'] {
     margin-top: var(--typeset-space-rule);
   }
 
-  :where(.typeset hr + *):not(:where(.typeset .not-typeset *)) {
+  :where(
+    .typeset
+      hr
+      + :is(
+        p,
+        ul,
+        ol,
+        pre,
+        blockquote,
+        figure,
+        table,
+        .typeset-scroll,
+        .tableWrapper,
+        img,
+        video,
+        .not-typeset,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        hr,
+        div,
+        section,
+        aside,
+        dl,
+        details,
+        nav,
+        header,
+        footer,
+        form
+      )
+  ):not(:where(.typeset .not-typeset *)) {
     margin-top: var(--typeset-space-rule);
   }
 
@@ -1304,33 +1372,6 @@ html.transitioning *::after {
    6. UTILITIES
 ============================================================================ */
 
-/* ── shimmer-text (thinking-indicator, thinking-steps) ── */
-
-@keyframes shimmer {
-  0% {
-    background-position: 0% 0;
-  }
-  100% {
-    background-position: 100% 0;
-  }
-}
-
-.shimmer-text {
-  color: transparent;
-  background: linear-gradient(
-    90deg,
-    light-dark(#a3a3a3, #525252) 0%,
-    light-dark(#a3a3a3, #525252) 35%,
-    light-dark(#525252, #a3a3a3) 50%,
-    light-dark(#a3a3a3, #525252) 65%,
-    light-dark(#a3a3a3, #525252) 100%
-  );
-  background-size: 300% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  animation: shimmer 1.5s ease-in-out infinite;
-}
-
 /* ── Spinner keyframes ── */
 
 @keyframes spinner-move {
@@ -1435,47 +1476,6 @@ html.transitioning *::after {
   }
 }
 
-/* ── scroll-fade — vendored equivalent of shadcn's scroll-fade utility ──
-   (https://ui.shadcn.com/docs/utils/scroll-fade). A mask-image dissolves the
-   content toward the edges that have more to scroll. CSS scroll-driven
-   animations make it scroll-aware: the true start/end edge stays crisp until
-   you scroll past it. Browsers without scroll-driven animations (Firefox) get
-   no fade: a static one would sit on edges with nothing past them. Apply to a
-   scroll container, or to a ScrollArea via `viewportClassName`. */
-
-@property --sf-start {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 1;
-}
-@property --sf-end {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 1;
-}
-
-@keyframes sf-reveal-start {
-  from {
-    --sf-start: 1;
-  }
-  to {
-    --sf-start: 0;
-  }
-}
-@keyframes sf-reveal-end {
-  from {
-    --sf-end: 0;
-  }
-  to {
-    --sf-end: 1;
-  }
-}
-
-.scroll-fade,
-.scroll-fade-x {
-  --scroll-fade-size: 48px;
-}
-
 /* ── scroll-divider — a hairline marking a scroll edge ──────────────────────
    Pairs with .scroll-fade on a descendant viewport: where the fade dissolves
    content, this draws the line that says "the region continues". The line
@@ -1546,54 +1546,6 @@ html.transitioning *::after {
      (nothing under it, like a sidebar with no footer) draws no end line. */
   .scroll-divider:last-child::after {
     content: none;
-  }
-}
-
-/* Scroll-aware: the start/end edge stays solid until there's content past it. */
-@supports (animation-timeline: scroll()) {
-  .scroll-fade {
-    mask-image: linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, var(--sf-start)) 0,
-      #000 var(--scroll-fade-size),
-      #000 calc(100% - var(--scroll-fade-size)),
-      rgba(0, 0, 0, var(--sf-end)) 100%
-    );
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, var(--sf-start)) 0,
-      #000 var(--scroll-fade-size),
-      #000 calc(100% - var(--scroll-fade-size)),
-      rgba(0, 0, 0, var(--sf-end)) 100%
-    );
-    animation:
-      sf-reveal-start both linear,
-      sf-reveal-end both linear;
-    animation-timeline: scroll(self), scroll(self);
-    animation-range-start: 0, calc(100% - var(--scroll-fade-size));
-    animation-range-end: var(--scroll-fade-size), 100%;
-  }
-  .scroll-fade-x {
-    mask-image: linear-gradient(
-      to right,
-      rgba(0, 0, 0, var(--sf-start)) 0,
-      #000 var(--scroll-fade-size),
-      #000 calc(100% - var(--scroll-fade-size)),
-      rgba(0, 0, 0, var(--sf-end)) 100%
-    );
-    -webkit-mask-image: linear-gradient(
-      to right,
-      rgba(0, 0, 0, var(--sf-start)) 0,
-      #000 var(--scroll-fade-size),
-      #000 calc(100% - var(--scroll-fade-size)),
-      rgba(0, 0, 0, var(--sf-end)) 100%
-    );
-    animation:
-      sf-reveal-start both linear,
-      sf-reveal-end both linear;
-    animation-timeline: scroll(self inline), scroll(self inline);
-    animation-range-start: 0, calc(100% - var(--scroll-fade-size));
-    animation-range-end: var(--scroll-fade-size), 100%;
   }
 }
 
@@ -1858,14 +1810,6 @@ html.transitioning *::after {
   }
 }
 
-/* Shiki dual-theme: the light/dark colors are inlined per token by shiki;
-   light-dark() picks the active one. */
-.shiki,
-.shiki span {
-  color: light-dark(var(--shiki-light), var(--shiki-dark)) !important;
-  background-color: transparent !important;
-}
-
 /* Changelog migration diffs (app/changelog): shiki's TSX colors per line,
    tinted green or red by the line's +/- marker, which moves into a gutter.
    The selectors outrank `.shiki span`'s transparent background above. */
@@ -1903,4 +1847,34 @@ html.transitioning *::after {
 /* PlaygroundLayout holds the expanded table width while its frame moves. */
 [data-preview-moving] [data-slot='scroll-area-viewport'] table {
   min-width: var(--preview-table-w) !important;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable-Italic.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+[data-radix-scroll-area-viewport] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+[data-radix-scroll-area-viewport]::-webkit-scrollbar {
+  display: none;
+}
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
 }

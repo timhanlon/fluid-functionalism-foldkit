@@ -1,6 +1,5 @@
 import { mountHover } from '../../../src/fluid-hover/engine';
 import { shapeRadius } from '../shape';
-import '../../../src/fluid-hover/styles.css';
 
 /** What the layout runtime reports: step widths for overflow collapse, and
  * whether a step's label is cut off, which shows its tooltip. */
@@ -25,7 +24,7 @@ export function mountBreadcrumb(
     disposed = false;
   const hover = mountHover(root, {
     itemSelector: '[data-breadcrumb-target]',
-    ownsItem: (item) => item.closest('.ff-breadcrumb') === root,
+    ownsItem: (item) => item.closest('[data-slot=breadcrumb]') === root,
     axis: 'xy',
     nearest: false,
     keyboardNavigation: false,
@@ -38,14 +37,14 @@ export function mountBreadcrumb(
     const count = Number(root.dataset.count);
     widths.length = count;
     let ellipsis = 44;
-    for (const item of root.querySelectorAll<HTMLElement>('.ff-breadcrumb-list > li')) {
+    for (const item of root.querySelectorAll<HTMLElement>('[data-slot=breadcrumb-list] > li')) {
       const index = item.dataset.index;
       if (index === 'more') {
         ellipsis = item.getBoundingClientRect().width;
         continue;
       }
       if (index === undefined) continue;
-      const label = item.querySelector<HTMLElement>('.ff-breadcrumb-label');
+      const label = item.querySelector<HTMLElement>('[data-slot=breadcrumb-label]');
       const page = item.querySelector('[aria-current="page"]');
       widths[Number(index)] =
         item.getBoundingClientRect().width +
@@ -53,7 +52,7 @@ export function mountBreadcrumb(
     }
     for (const target of root.querySelectorAll<HTMLElement>('[data-breadcrumb-key]')) {
       const key = target.dataset.breadcrumbKey!;
-      const label = target.querySelector<HTMLElement>('.ff-breadcrumb-label');
+      const label = target.querySelector<HTMLElement>('[data-slot=breadcrumb-label]');
       const cut = !!label && label.scrollWidth > label.clientWidth + 0.5;
       if (cuts.get(key) !== cut) {
         cuts.set(key, cut);

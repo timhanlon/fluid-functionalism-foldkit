@@ -1,3 +1,4 @@
+import { queuedRemove, tileRemove } from './classes';
 import { shapeRadius } from '../shape';
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { mountHover } from '../../../src/fluid-hover/engine';
@@ -15,7 +16,7 @@ export function mountInputMessage(
   stepped: (step: -1 | 1) => void,
 ): () => void {
   const root = element;
-  const field = root.querySelector<HTMLTextAreaElement>('textarea.ff-im-field');
+  const field = root.querySelector<HTMLTextAreaElement>('textarea[data-slot=im-field]');
   if (!field) return () => {};
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const touch = matchMedia('(hover: none)');
@@ -26,7 +27,24 @@ export function mountInputMessage(
     motion.finished.then(() => motions.delete(motion));
     return motion;
   };
-  const syncTouch = () => root.toggleAttribute('data-touch', touch.matches);
+  const syncTouch = () => {
+    root.toggleAttribute('data-touch', touch.matches);
+    for (const tile of root.querySelectorAll<HTMLElement>('[data-slot=im-tile-remove]')) {
+      tile.className = tileRemove(touch.matches);
+    }
+    for (const button of root.querySelectorAll<HTMLElement>('[data-slot=im-queued-remove]'))
+      button.className = queuedRemove(touch.matches);
+  };
+  const syncEdge = () => {
+    const color = root.hasAttribute('data-drag-over')
+      ? 'var(--fluid-accent, #6B97FF)'
+      : field.matches(':focus-visible')
+        ? 'color-mix(in oklab, var(--foreground) 20%, transparent)'
+        : root.matches(':hover[data-click-to-focus]:not([data-im-disabled])')
+          ? 'var(--border)'
+          : undefined;
+    root.style.boxShadow = color ? `0 0 0 1px ${color}, 0 1px 1px -0.5px var(--shadow-color)` : '';
+  };
 
   // ── Auto-growing textarea, between min and max rows ──────────────
   let lineHeight = 0,
@@ -95,7 +113,7 @@ export function mountInputMessage(
         for (const [key, old] of previous)
           if (!current.has(key) && old.node.parentElement === null) {
             const container = root.querySelector<HTMLElement>(
-              selector === '[data-im-tile]' ? '.ff-im-files' : '.ff-im-queue',
+              selector === '[data-im-tile]' ? '[data-slot=im-files]' : '[data-slot=im-queue]',
             );
             if (!container) continue;
             const ghost = old.node.cloneNode(true) as HTMLElement;
@@ -131,7 +149,7 @@ export function mountInputMessage(
     const next = button?.dataset.imMode;
     if (next === mode) return;
     mode = next;
-    const glyph = button?.querySelector<HTMLElement>('.ff-im-send-glyph');
+    const glyph = button?.querySelector<HTMLElement>('[data-slot=im-send-glyph]');
     if (glyph && !reduced.matches) play(glyph, { opacity: [0, 1], scale: [0.6, 1] }, fast);
     else if (glyph) play(glyph, { opacity: [0, 1] }, fast);
   };
@@ -143,7 +161,7 @@ export function mountInputMessage(
   let hover: ReturnType<typeof mountHover> | undefined,
     fromPointer = false;
   let hoverNode: HTMLElement | undefined;
-  const list = () => root.querySelector<HTMLElement>('.ff-im-suggestions');
+  const list = () => root.querySelector<HTMLElement>('[data-slot=im-suggestions]');
   const attachHover = () => {
     const node = list();
     if (!node || hover) return;
@@ -182,6 +200,7 @@ export function mountInputMessage(
     syncRegions(initial);
     tiles(initial);
     rows(initial);
+    syncEdge();
     syncSend();
     syncHighlight();
   };
@@ -249,9 +268,13 @@ export function mountInputMessage(
   };
   // A suggestion press keeps focus in the field.
   const keepFocus = (event: MouseEvent) => {
-    if (event.target instanceof Element && event.target.closest('.ff-im-suggestions'))
+    if (event.target instanceof Element && event.target.closest('[data-slot=im-suggestions]'))
       event.preventDefault();
   };
+  root.addEventListener('mouseenter', syncEdge);
+  root.addEventListener('mouseleave', syncEdge);
+  field.addEventListener('focus', syncEdge);
+  field.addEventListener('blur', syncEdge);
   root.addEventListener('keydown', keydown, true);
   root.addEventListener('mousedown', mousedown);
   root.addEventListener('mousedown', keepFocus);
@@ -263,6 +286,10 @@ export function mountInputMessage(
   return () => {
     observer.disconnect();
     widths.disconnect();
+    root.removeEventListener('mouseenter', syncEdge);
+    root.removeEventListener('mouseleave', syncEdge);
+    field.removeEventListener('focus', syncEdge);
+    field.removeEventListener('blur', syncEdge);
     root.removeEventListener('keydown', keydown, true);
     root.removeEventListener('mousedown', mousedown);
     root.removeEventListener('mousedown', keepFocus);

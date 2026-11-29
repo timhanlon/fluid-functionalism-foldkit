@@ -1,10 +1,10 @@
+import { previous as previousClass } from '../../shared/tooltip/classes';
 import { Mount, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { TooltipProvider } from '@effect/ui-kit';
 import { Effect, Queue, Schema, Stream } from 'effect';
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { exitFallbackMs, spring } from '../../shared/motion';
-import '../../shared/tooltip/styles.css';
 
 export const GroupSide = Schema.Literals(['top', 'right', 'bottom', 'left']);
 export type GroupSide = typeof GroupSide.Type;
@@ -91,9 +91,9 @@ export type BubbleResult =
 function mountBubble(box: HTMLElement, send: (result: BubbleResult) => void) {
   const panel = box.parentElement;
   // A top-layer popover keeps its place in the tree, inside its group.
-  const host = box.closest<Host>('.ff-tooltip-group');
-  const shape = box.querySelector<HTMLElement>('.ff-tooltip-shape');
-  const label = box.querySelector<HTMLElement>('.ff-tooltip-label');
+  const host = box.closest<Host>('[data-slot=tooltip-group]');
+  const shape = box.querySelector<HTMLElement>('[data-slot=tooltip-shape]');
+  const label = box.querySelector<HTMLElement>('[data-slot=tooltip-label]');
   if (!panel || !host || !shape || !label)
     return { sync: (_closing: boolean) => {}, dispose: () => {} };
   const store = storeOf(host);
@@ -129,7 +129,7 @@ function mountBubble(box: HTMLElement, send: (result: BubbleResult) => void) {
     label.style.transform = `translate(${value.rideX}px, ${value.rideY}px)`;
     if (previousLabel) {
       previousLabel.style.opacity = String(value.previous);
-      previousLabel.style.transform = `translate(-50%, -50%) translate(${value.rideX}px, ${value.rideY}px)`;
+      previousLabel.style.transform = `translate(${value.rideX}px, ${value.rideY}px)`;
     }
   };
   const settle = () => {
@@ -205,7 +205,8 @@ function mountBubble(box: HTMLElement, send: (result: BubbleResult) => void) {
     for (const node of [clone, ...clone.querySelectorAll<HTMLElement>('*')])
       node.removeAttribute('id');
     clone.setAttribute('aria-hidden', 'true');
-    clone.classList.add('ff-tooltip-previous');
+    clone.className = previousClass;
+    clone.dataset.slot = 'tooltip-previous';
     from.release();
     const b = box.getBoundingClientRect();
     const scale = b.width / box.offsetWidth || 1;
@@ -358,7 +359,7 @@ export function TooltipGroup<Msg, C extends View.Children<Msg>>(
         props: { timeout: props.skipDelayDuration ?? 300 },
         view: () =>
           group
-            .scope(h.span.class('ff-tooltip-group', options.className))
+            .scope(h.span.class('contents', options.className).attr('data-slot', 'tooltip-group'))
             .children(options.children),
       }),
   });

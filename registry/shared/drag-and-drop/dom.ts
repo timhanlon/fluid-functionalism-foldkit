@@ -74,14 +74,13 @@ export function autoScroll(clientY: number): void {
   else if (fromBottom < EDGE) window.scrollBy(0, MAX_SPEED * (1 - fromBottom / EDGE));
 }
 
-/** Holds the grabbing cursor and blocks text selection while a pointer drag
- * runs; returns the function that releases them. */
-export function holdDragStyles(): () => void {
-  const style = document.createElement('style');
-  style.textContent = `
-    :root { user-select: none !important; -webkit-user-select: none !important; }
-    * { cursor: grabbing !important; }
-  `;
-  document.head.appendChild(style);
-  return () => style.remove();
+/** Give the carried item a fixed hit layer. Underlying drop targets are
+ * still discoverable through elementsFromPoint, without restyling the page. */
+export function mountDragShield(): () => void {
+  const shield = document.createElement('div');
+  shield.className = 'fixed inset-0 z-[var(--z-popover,60)] cursor-grabbing select-none';
+  shield.setAttribute('aria-hidden', 'true');
+  shield.setAttribute('data-drag-shield', '');
+  document.body.append(shield);
+  return () => shield.remove();
 }

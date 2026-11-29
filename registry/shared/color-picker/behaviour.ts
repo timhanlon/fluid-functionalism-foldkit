@@ -1,7 +1,7 @@
+import { cursor as cursorClass } from './classes';
 import { shapeRadius } from '../shape';
 import { mountHover } from '../../../src/fluid-hover/engine';
 import { channels, type Channel } from './channels';
-import '../../../src/fluid-hover/styles.css';
 
 /** What the picker's DOM reports: a square drag, a committed channel field,
  * an EyeDropper being available, and the format menu's controlled open. */
@@ -56,7 +56,7 @@ function display(input: HTMLInputElement, n: number) {
 /** The ↔ arrow that stands in for the cursor pointer lock hides. */
 function scrubCursor() {
   const cursor = document.createElement('div');
-  cursor.className = 'ff-cp-scrub-cursor';
+  cursor.className = cursorClass;
   cursor.setAttribute('aria-hidden', 'true');
   cursor.innerHTML =
     '<svg width="24" height="14" viewBox="0 0 24 14" fill="#000" stroke="#fff" stroke-width="1"><path d="M0.5 7l5-5v3.5h13V2l5 5-5 5V8.5h-13V12l-5-5z"/></svg>';
@@ -86,8 +86,8 @@ export function mountColorPicker(
 
   // Saturation square: the press sets the color, capture keeps the
   // drag alive past the edges, where the clamp pins the thumb.
-  const square = () => root.querySelector<HTMLElement>('.ff-cp-square');
-  const ghost = () => root.querySelector<HTMLElement>('.ff-cp-ghost');
+  const square = () => root.querySelector<HTMLElement>('[data-slot=color-picker-square]');
+  const ghost = () => root.querySelector<HTMLElement>('[data-slot=color-picker-ghost]');
   let dragging = false;
   let dragRect: DOMRect | undefined;
   // Accent changes dirty styles across the page. Reading layout on
@@ -113,7 +113,7 @@ export function mountColorPicker(
     ring.setAttribute('data-shown', '');
   };
   on(root, 'pointerdown', (event) => {
-    const target = (event.target as HTMLElement).closest('.ff-cp-square');
+    const target = (event.target as HTMLElement).closest('[data-slot=color-picker-square]');
     if (!target || (event.pointerType === 'mouse' && event.button !== 0)) return;
     event.preventDefault();
     dragRect = target.getBoundingClientRect();
@@ -124,7 +124,7 @@ export function mountColorPicker(
     offer({ _tag: 'SquareMoved', s: x, v: 1 - y });
   });
   on(root, 'pointermove', (event) => {
-    if (!(event.target as HTMLElement).closest('.ff-cp-square')) return;
+    if (!(event.target as HTMLElement).closest('[data-slot=color-picker-square]')) return;
     if (!dragging) return placeGhost(event);
     const { x, y } = point(event);
     offer({ _tag: 'SquareMoved', s: x, v: 1 - y });
@@ -132,7 +132,8 @@ export function mountColorPicker(
   const release = (event: PointerEvent) => {
     if (!dragging) return;
     dragging = false;
-    if ((event.target as HTMLElement).closest?.('.ff-cp-square')) placeGhost(event);
+    if ((event.target as HTMLElement).closest?.('[data-slot=color-picker-square]'))
+      placeGhost(event);
     dragRect = undefined;
   };
   on(root, 'pointerup', release);
@@ -144,7 +145,7 @@ export function mountColorPicker(
   on(window, 'resize', invalidateDragRect);
   on(root, 'pointerout', (event) => {
     if (
-      (event.target as HTMLElement).closest('.ff-cp-square') &&
+      (event.target as HTMLElement).closest('[data-slot=color-picker-square]') &&
       !square()?.contains(event.relatedTarget as Node | null)
     )
       placeGhost(null);
@@ -155,15 +156,16 @@ export function mountColorPicker(
   on(root, 'keydown', (event) => {
     if (
       event.key === 'Escape' &&
-      (event.target as HTMLElement).closest('.ff-popup[data-cp-format]')
+      (event.target as HTMLElement).closest('[data-popup][data-cp-format]')
     )
       event.stopPropagation();
   });
 
   // Channel fields: typing edits the DOM draft, committed on blur.
-  const fieldOf = (input: HTMLInputElement) => input.closest<HTMLElement>('.ff-cp-field');
+  const fieldOf = (input: HTMLInputElement) =>
+    input.closest<HTMLElement>('[data-slot=color-picker-field]');
   const syncFields = () => {
-    for (const input of root.querySelectorAll<HTMLInputElement>('.ff-cp-input')) {
+    for (const input of root.querySelectorAll<HTMLInputElement>('[data-slot=color-picker-input]')) {
       if (!fieldOf(input)?.hasAttribute('data-editing')) {
         const value = input.dataset.value ?? '';
         if (input.value !== value) input.value = value;
@@ -191,20 +193,23 @@ export function mountColorPicker(
   let scrubPress = false;
   on(root, 'focusin', (event) => {
     const input = event.target as HTMLElement;
-    if (!(input instanceof HTMLInputElement) || !input.classList.contains('ff-cp-input')) return;
+    if (!(input instanceof HTMLInputElement) || !input.matches('[data-slot=color-picker-input]'))
+      return;
     if (scrubPress) return;
     fieldOf(input)?.setAttribute('data-editing', '');
     input.select();
   });
   on(root, 'focusout', (event) => {
     const input = event.target as HTMLElement;
-    if (!(input instanceof HTMLInputElement) || !input.classList.contains('ff-cp-input')) return;
+    if (!(input instanceof HTMLInputElement) || !input.matches('[data-slot=color-picker-input]'))
+      return;
     fieldOf(input)?.removeAttribute('data-editing');
     if (input.value !== input.dataset.value) commit(input, input.value);
   });
   on(root, 'keydown', (event) => {
     const input = event.target as HTMLElement;
-    if (!(input instanceof HTMLInputElement) || !input.classList.contains('ff-cp-input')) return;
+    if (!(input instanceof HTMLInputElement) || !input.matches('[data-slot=color-picker-input]'))
+      return;
     if (event.key === 'Enter') input.blur();
     else if (event.key === 'Escape') {
       input.value = input.dataset.value ?? '';
@@ -240,11 +245,13 @@ export function mountColorPicker(
     root,
     'pointerdown',
     (event) => {
-      const area = (event.target as HTMLElement).closest<HTMLElement>('.ff-cp-scrub');
-      const field = area?.closest<HTMLElement>('.ff-cp-field');
+      const area = (event.target as HTMLElement).closest<HTMLElement>(
+        '[data-slot=color-picker-scrub]',
+      );
+      const field = area?.closest<HTMLElement>('[data-slot=color-picker-field]');
       if (!area || !field || field.hasAttribute('data-editing')) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
-      const input = area.querySelector<HTMLInputElement>('.ff-cp-input');
+      const input = area.querySelector<HTMLInputElement>('[data-slot=color-picker-input]');
       if (!input) return;
       event.preventDefault();
       scrubPress = true;
@@ -313,8 +320,10 @@ export function mountColorPicker(
   const placeMenu = () => {
     cancelAnimationFrame(placeFrame);
     placeFrame = requestAnimationFrame(() => {
-      const menu = root.querySelector<HTMLElement>('.ff-cp-pinned-menu');
-      const trigger = menu?.parentElement?.querySelector<HTMLElement>('.ff-cp-format');
+      const menu = root.querySelector<HTMLElement>('[data-slot=color-picker-pinned-menu]');
+      const trigger = menu?.parentElement?.querySelector<HTMLElement>(
+        '[data-slot=color-picker-format]',
+      );
       if (!menu || !trigger) return;
       let top = 0,
         bottom = innerHeight;
@@ -330,17 +339,17 @@ export function mountColorPicker(
       menu.dataset.placement = below ? 'bottom-start' : 'top-start';
     });
   };
-  if (root.querySelector('.ff-cp-pinned-menu')) {
+  if (root.querySelector('[data-slot=color-picker-pinned-menu]')) {
     placeMenu();
     on(window, 'scroll', placeMenu, { capture: true, passive: true });
     on(window, 'resize', placeMenu);
   }
 
   // Swatches: one fluid hover across the grid, rows and columns alike.
-  const strip = root.querySelector<HTMLElement>('.ff-cp-swatches');
+  const strip = root.querySelector<HTMLElement>('[data-slot=color-picker-swatches]');
   const hover = strip
     ? mountHover(strip, {
-        itemSelector: '.ff-cp-swatch',
+        itemSelector: '[data-slot=color-picker-swatch]',
         axis: 'xy',
         radius: () => `${shapeRadius(root.dataset.radius, 12, 9999, 1)}px`,
       })
@@ -357,7 +366,7 @@ export function mountColorPicker(
     const mark = () =>
       strip.toggleAttribute('data-over-selected', over?.getAttribute('aria-pressed') === 'true');
     on(strip, 'pointerover', (event) => {
-      over = (event.target as Element).closest('.ff-cp-swatch');
+      over = (event.target as Element).closest('[data-slot=color-picker-swatch]');
       mark();
     });
     on(strip, 'pointerleave', () => {

@@ -1,3 +1,4 @@
+import * as style from '../../shared/slider/classes';
 import { Input } from '@foldkit/ui';
 import { Option } from 'effect';
 import { Submodel } from 'foldkit';
@@ -15,13 +16,17 @@ export function valueDisplay(model: Model, props: ValueProps, h: HtmlBuilder<Mes
     limits = range(model),
     formatted = props.formatValue?.(props.value) ?? String(props.value);
   return h.span(
-    [h.Class('ff-slider-value')],
+    [h.DataAttribute('slot', 'slider-value'), h.Class(style.value)],
     [
       // Ghosts for both ends, as upstream stacks them: either can print the
       // wider string (a negative min carries a minus sign).
       ...[limits.min, limits.max].map((end) =>
         h.span(
-          [h.Class('ff-slider-value-sizer'), h.AriaHidden(true)],
+          [
+            h.DataAttribute('slot', 'slider-value-sizer'),
+            h.Class(style.valueSizer),
+            h.AriaHidden(true),
+          ],
           [
             props.label ? h.span([], [`${props.label}: `]) : null,
             props.formatValue?.(end) ?? String(end),
@@ -33,12 +38,12 @@ export function valueDisplay(model: Model, props: ValueProps, h: HtmlBuilder<Mes
         [
           // The label and its colon are separate text runs, as upstream's are.
           h.span(
-            [h.Class('ff-slider-value-label')],
+            [h.DataAttribute('slot', 'slider-value-label'), h.Class(style.valueLabel)],
             props.label ? [h.span([], [props.label]), ': '] : [''],
           ),
           model.editing
             ? h.span(
-                [h.Class('ff-slider-edit-slot')],
+                [h.DataAttribute('slot', 'slider-edit-slot'), h.Class(style.editSlot)],
                 [
                   Input.view(
                     {
@@ -49,7 +54,8 @@ export function valueDisplay(model: Model, props: ValueProps, h: HtmlBuilder<Mes
                       toView: ({ input }) =>
                         h.input([
                           ...input,
-                          h.Class('ff-slider-edit'),
+                          h.DataAttribute('slot', 'slider-edit'),
+                          h.Class(style.edit),
                           h.AriaLabel(props.ariaLabel ?? 'Edit slider value'),
                           h.Min(String(limits.min)),
                           h.Max(String(limits.max)),
@@ -71,7 +77,8 @@ export function valueDisplay(model: Model, props: ValueProps, h: HtmlBuilder<Mes
               )
             : h.span(
                 [
-                  h.Class('ff-slider-edit-trigger'),
+                  h.DataAttribute('slot', 'slider-edit-trigger'),
+                  h.Class(style.editTrigger),
                   h.OnClick(Message.StartedEditing({ value: props.value })),
                 ],
                 [formatted],

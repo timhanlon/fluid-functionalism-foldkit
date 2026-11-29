@@ -1,3 +1,4 @@
+import * as sidebarStyle from '../../shared/sidebar/classes';
 import { Component, Mount, type View } from '@effect/ui';
 import type { Scope } from 'effect';
 import type { Html } from '@effect/ui/html';
@@ -106,7 +107,7 @@ export function WorkspaceHeader<Msg>(
           name,
           h.span
             .key('chevron')
-            .class('ml-auto inline-flex @max-[7rem]:hidden ff-sidebar-glyph')
+            .class(`ml-auto inline-flex @max-[7rem]:hidden ${sidebarStyle.glyph}`)
             .style(glyphSize(look))
             .children(Icon<Msg>('chevron-down', props.icons)),
         ],
@@ -139,7 +140,7 @@ export function SearchField<Msg>(
   return h.div.class('group/search relative').children(
     h.span
       .class(
-        'pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground ff-sidebar-glyph',
+        `pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground ${sidebarStyle.glyph}`,
       )
       .style(glyphSize(props))
       .children(Icon<Msg>('search', props.icons)),
@@ -191,7 +192,10 @@ export function UserFooter<Msg>(
         },
         content: [
           h.img.key('avatar').attrs({
-            src: props.avatar ?? '/micka.png',
+            src: props.avatar ?? '/micka-48.webp',
+            ...(props.avatar === undefined
+              ? { srcset: '/micka-32.webp 1x, /micka-48.webp 2x' }
+              : {}),
             alt: '',
             width: '20',
             height: '20',
@@ -204,7 +208,7 @@ export function UserFooter<Msg>(
             .key('chevrons')
             .attr('data-guide', 'true')
             .class(
-              'ml-auto -mr-0.5 flex size-6 shrink-0 items-center justify-center ff-sidebar-glyph',
+              `ml-auto -mr-0.5 flex size-6 shrink-0 items-center justify-center ${sidebarStyle.glyph}`,
             )
             .children(Icon<Msg>('chevrons-up-down', props.icons)),
         ],
@@ -295,7 +299,7 @@ export function Callout<Msg>(h: Html.H<Msg>, props: CalloutProps<Msg>) {
         banner ? 'bg-card/70 backdrop-blur-sm hover:bg-card' : 'hover:bg-hover',
         'pointer-events-none opacity-0 transition-opacity duration-80 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100',
         shapeClass(props.radius, 'rounded-lg', 'rounded-full'),
-        'ff-sidebar-glyph',
+        `${sidebarStyle.glyph}`,
       ),
     )
     .children(Icon<Msg>('x', props.icons));
@@ -329,7 +333,7 @@ export function Callout<Msg>(h: Html.H<Msg>, props: CalloutProps<Msg>) {
             .attr('data-slot', 'card-media')
             .class(
               cn(
-                'inline-flex items-center justify-center shrink-0 size-8 ff-sidebar-callout-media',
+                `inline-flex items-center justify-center shrink-0 size-8 ${sidebarStyle.calloutMedia}`,
                 shapeClass(props.radius, 'rounded-lg', 'rounded-full'),
                 props.mediaClass ?? 'bg-hover',
               ),

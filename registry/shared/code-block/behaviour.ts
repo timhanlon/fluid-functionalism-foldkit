@@ -5,6 +5,7 @@ export function mountHighlight(element: HTMLElement): () => void {
   let revision = 0;
   const sync = () => {
     const source = root.dataset.source ?? '',
+      lang = root.dataset.language === 'tsx' ? 'tsx' : 'typescript',
       current = ++revision;
     const pre = document.createElement('pre'),
       code = document.createElement('code');
@@ -12,7 +13,7 @@ export function mountHighlight(element: HTMLElement): () => void {
     pre.append(code);
     root.replaceChildren(pre);
     import('./highlight')
-      .then((module) => module.highlight(source))
+      .then((module) => module.highlight(source, lang))
       .then(
         (html) => {
           if (current === revision) root.innerHTML = html;
@@ -21,7 +22,7 @@ export function mountHighlight(element: HTMLElement): () => void {
       );
   };
   const observer = new MutationObserver(sync);
-  observer.observe(root, { attributes: true, attributeFilter: ['data-source'] });
+  observer.observe(root, { attributes: true, attributeFilter: ['data-source', 'data-language'] });
   sync();
   return () => {
     ++revision;

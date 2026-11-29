@@ -3,7 +3,7 @@ import { childAttributes, type ChildAttribute, type Html } from 'foldkit/html';
 import * as Tree from '../dropdown/tree';
 import { Mounted, AnchorPortal } from './runtime';
 import { Message, type Model } from './state';
-import '../../shared/context-menu/styles.css';
+import { rootClass, anchorClass } from '../../shared/context-menu/classes';
 export {
   Model,
   Message,
@@ -42,7 +42,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   return h.div(
     [
       h.Id(model.id),
-      h.Class('ff-context-menu'),
+      h.Class(rootClass),
       h.DataAttribute('context-menu-root', ''),
       h.DataAttribute('context-revision', String(model.revision)),
       h.DataAttribute('context-disabled', String(!!props.disabled)),
@@ -55,6 +55,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         const active = opened && model.triggerId === trigger.id;
         const attributes = childAttributes([
           h.Key(trigger.id),
+          h.DataAttribute('slot', 'context-menu-trigger'),
           h.Id(trigger.id),
           h.DataAttribute('context-menu-trigger', trigger.id),
           h.DataAttribute('context-disabled', String(!!trigger.disabled)),
@@ -85,7 +86,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                 attributes: childAttributes([
                   h.AriaHidden(true),
                   h.Tabindex(-1),
-                  h.Class('ff-context-menu-anchor'),
+                  h.Class(anchorClass),
                   h.DataAttribute('context-menu-anchor', ''),
                   h.Style({ left: `${model.point.x}px`, top: `${model.point.y}px` }),
                   h.OnMount(AnchorPortal()),

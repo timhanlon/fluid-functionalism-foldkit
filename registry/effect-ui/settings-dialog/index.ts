@@ -20,7 +20,7 @@ import {
 } from '../sidebar';
 import { Switch } from '../switch';
 import { sections } from '../../shared/settings-dialog/sections';
-import '../../shared/settings-dialog/styles.css';
+import * as styles from '../../shared/settings-dialog/classes';
 
 export { sections };
 
@@ -30,7 +30,8 @@ type Section = typeof Section.Type;
 export const SettingsDialogProps = Schema.Struct({
   id: Schema.String,
   /** Controlled: whether the dialog is open. */
-  open: Schema.Boolean,
+  open: Schema.optional(Schema.Boolean),
+  defaultOpen: Schema.optional(Schema.Boolean),
   defaultSection: Schema.optional(Section),
   size: Schema.optional(Schema.Literals(['default', 'compact'])),
   radius: Schema.optional(Schema.Literals(['rounded', 'pill', 'sharp'])),
@@ -58,6 +59,7 @@ export const SettingsDialog = Html.component({
   name: 'SettingsDialog',
   props: SettingsDialogProps,
   model: Schema.Struct({
+    open: Schema.Boolean,
     section: Section,
     values: Schema.Record(Schema.String, Schema.String),
     toggles: Schema.Record(Schema.String, Schema.Boolean),
@@ -65,7 +67,12 @@ export const SettingsDialog = Html.component({
   message: SettingsDialogMessage,
   events: SettingsDialogEvents,
 }).make({
-  init: ({ props }) => ({ section: props.defaultSection ?? 'general', values: {}, toggles: {} }),
+  init: ({ props }) => ({
+    open: props.defaultOpen ?? false,
+    section: props.defaultSection ?? 'general',
+    values: {},
+    toggles: {},
+  }),
   update: ($, message) => {
     const choose = (value: string) =>
       Schema.is(Section)(value) && value !== $.model.section
@@ -74,8 +81,11 @@ export const SettingsDialog = Html.component({
     return SettingsDialogMessage.match(message, {
       // Opening starts the demo afresh.
       ClickedTrigger: () =>
-        $.evolve({ values: {}, toggles: {} }).emit(SettingsDialogEvents.RequestedOpen()),
-      RequestedCloseDialog: () => $.emit(SettingsDialogEvents.RequestedClose()),
+        $.evolve({ open: true, values: {}, toggles: {} }).emit(
+          SettingsDialogEvents.RequestedOpen(),
+        ),
+      RequestedCloseDialog: () =>
+        $.evolve({ open: false }).emit(SettingsDialogEvents.RequestedClose()),
       PickedSection: ({ value }) => choose(value),
       PickedSetting: ({ key, value }) =>
         key === 'section'
@@ -127,15 +137,12 @@ export const SettingsDialog = Html.component({
     ) =>
       h.div
         .key(key)
-        .class('ff-settings-row')
+        .class(styles.row)
         .children(
           h.div
-            .class('ff-settings-row-copy')
-            .children(
-              h.span.children(label),
-              h.span.class('ff-settings-caption').children(description),
-            ),
-          h.div.class('ff-settings-control').children(control),
+            .class(styles.rowCopy)
+            .children(h.span.children(label), h.span.class(styles.caption).children(description)),
+          h.div.class(styles.control).children(control),
         );
     const toggle = (key: string, label: string, description: string, initial: boolean) =>
       row(
@@ -149,7 +156,7 @@ export const SettingsDialog = Html.component({
           size,
           checked: model.toggles[key] ?? initial,
           onToggle: (checked) => M.ToggledSetting({ key, checked }),
-          className: 'ff-settings-switch',
+          className: styles.switchLabel,
         }),
       );
     const button = (label: string) =>
@@ -235,12 +242,12 @@ export const SettingsDialog = Html.component({
                 ),
               ),
             ),
-            h.div.key('invite').class('ff-settings-invite').children(button('Invite people')),
+            h.div.key('invite').class(styles.invite).children(button('Invite people')),
           );
         default:
           return h.div
             .key('general')
-            .class('ff-settings-general')
+            .class(styles.general)
             .children(
               InputGroup(h, {
                 size,
@@ -296,7 +303,7 @@ export const SettingsDialog = Html.component({
       }
     })();
     return Dialog(h, {
-      open: props.open,
+      open: props.open ?? model.open,
       onRequestOpen: M.ClickedTrigger(),
       onRequestClose: M.RequestedCloseDialog(),
       title: 'Settings',
@@ -309,7 +316,7 @@ export const SettingsDialog = Html.component({
       size,
       radius,
       icons: props.icons,
-      className: 'ff-settings-dialog',
+      className: styles.dialog,
       // Focus the selected navigation row, as upstream does: the scrollable
       // sidebar viewport would otherwise take initial focus and paint a ring
       // clipped by the dialog's rounded corners.
@@ -321,7 +328,7 @@ export const SettingsDialog = Html.component({
             SidebarWrapper(h, sidebar, {
               shortcut: null,
               mobileBreakpoint: 640,
-              className: 'ff-settings-shell',
+              className: styles.shell,
             }).children(
               SidebarPanel(
                 h,
@@ -330,10 +337,10 @@ export const SettingsDialog = Html.component({
                   ...look,
                   collapsible: 'none',
                   height: 'h-full',
-                  className: 'ff-settings-sidebar hidden sm:flex',
+                  className: styles.sidebar,
                 },
                 [
-                  h.div.class('ff-settings-sidebar-heading').children(h.h2('Settings')),
+                  h.div.class(styles.sidebarHeading).children(h.h2('Settings')),
                   SidebarContent(h, sidebar, look, [
                     SidebarGroup(h, sidebar, { ...look, label: 'Workspace' }, [
                       SidebarMenu(
@@ -359,24 +366,24 @@ export const SettingsDialog = Html.component({
                   ]),
                 ],
               ),
-              h.div.class('ff-settings-main').children(
+              h.div.class(styles.main).children(
                 h.div
-                  .class('ff-settings-panel-heading')
+                  .class(styles.panelHeading)
                   .children(
                     h.div
-                      .class('ff-settings-mobile')
+                      .class(styles.mobile)
                       .children(
                         h.h2('Settings'),
                         picker('section', 'Section', model.section, sections),
                       ),
-                    h.h3.class('ff-settings-desktop').children(current.label),
-                    h.p.class('ff-settings-desktop').children(current.description),
+                    h.h3.class(styles.desktopTitle).children(current.label),
+                    h.p.class(styles.desktopDescription).children(current.description),
                   ),
                 ScrollArea(h, {
                   label: `${current.label} settings`,
-                  className: 'ff-settings-scroll',
+                  className: styles.scroll,
                   radius,
-                  children: [h.div.class('ff-settings-panel').children(content)],
+                  children: [h.div.class(styles.panel).children(content)],
                 }),
               ),
             ),

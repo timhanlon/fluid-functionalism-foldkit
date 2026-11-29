@@ -1,5 +1,5 @@
+import * as chipStyle from '../../shared/filter-chips/classes';
 import type { ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
-import * as Button from '../button';
 import { icon } from '../icons';
 import type { Appearance } from '../../shared/filter-chips/types';
 import { FilterMounted } from './mount';
@@ -16,7 +16,8 @@ export function FilterSegment<Msg>(
 ): Html {
   return h.button(
     [
-      h.Class('ff-data-table-filter-segment'),
+      h.DataAttribute('slot', 'data-table-filter-segment'),
+      h.Class(chipStyle.segment),
       h.Type('button'),
       h.AriaLabel(props.label),
       h.OnClick(props.onPress),
@@ -35,31 +36,31 @@ export interface FilterChipProps<Msg> extends Appearance {
 }
 export function FilterChip<Msg>(props: FilterChipProps<Msg>, h: HtmlBuilder<Msg>): Html {
   const trigger = (attributes: readonly ChildAttribute[]) =>
-    Button.view<Msg>(
-      {
-        label: `Remove the ${props.label} filter`,
-        children: [icon('x', props.icons, h)],
-        onClick: props.onRemove,
-        variant: 'ghost',
-        size: 'icon-compact',
-        radius: props.radius,
-        className: 'ff-data-table-filter-remove ff-data-table-filter-segment',
-        attributes: props.removeTooltip ? attributes : [h.Title('Remove filter'), ...attributes],
-      },
-      h,
+    h.button(
+      [
+        h.Type('button'),
+        h.AriaLabel(`Remove the ${props.label} filter`),
+        h.OnClick(props.onRemove),
+        h.Class(chipStyle.remove(props.size)),
+        h.DataAttribute('slot', 'data-table-filter-segment'),
+        ...(!props.removeTooltip ? [h.Title('Remove filter')] : []),
+        ...attributes,
+      ],
+      [icon('x', props.icons, h)],
     );
   return h.div(
     [
       h.Key(props.key),
-      h.Class('ff-data-table-filter'),
+      h.DataAttribute('slot', 'data-table-filter'),
+      h.Class(chipStyle.chip(props)),
       ...appearance(props, h),
       h.OnMount(FilterMounted()),
     ],
     [
       h.span(
-        [h.Class('ff-data-table-filter-content')],
+        [h.DataAttribute('slot', 'data-table-filter-content'), h.Class(chipStyle.content)],
         [
-          h.span([h.Class('ff-data-table-filter-label')], [props.label]),
+          h.span([h.Class(chipStyle.label(props.size))], [props.label]),
           ...props.controls,
           props.removeTooltip ? props.removeTooltip(trigger) : trigger([]),
         ],
@@ -74,7 +75,12 @@ export interface FilterChipsProps extends Appearance {
 }
 export function FilterChips<Msg>(props: FilterChipsProps, h: HtmlBuilder<Msg>): Html {
   return h.div(
-    [h.Class('ff-data-table-filters'), h.Hidden(!!props.hidden), ...appearance(props, h)],
+    [
+      h.DataAttribute('slot', 'data-table-filter-chips'),
+      h.Class(chipStyle.chips),
+      h.Hidden(!!props.hidden),
+      ...appearance(props, h),
+    ],
     [...props.chips, props.actions ?? null],
   );
 }

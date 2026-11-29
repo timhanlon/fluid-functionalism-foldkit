@@ -1,11 +1,10 @@
+import * as styles from '../../shared/sidebar-menu/classes';
 import { defineSilentMountWithArgs } from '../silent-mount';
 import { Button } from '@foldkit/ui';
 import { Effect, Schema } from 'effect';
 import { Mount } from 'foldkit';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 import { mountSidebarMenu } from '../../shared/sidebar-menu/behaviour';
-import '../../shared/sidebar-menu/styles.css';
-import '../../../src/fluid-hover/styles.css';
 
 const Mounted = defineSilentMountWithArgs('SidebarMenu.Mount', {
   args: { focusRing: Schema.Boolean },
@@ -39,12 +38,13 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
   const selected = props.items.findIndex((item) => item.value === props.value && !item.disabled);
   const tabStop = selected < 0 ? props.items.findIndex((item) => !item.disabled) : selected;
   return h.div(
-    [h.Class(`ff-sidebar-group ${props.className ?? ''}`)],
+    [h.Class(styles.group(props.className))],
     [
-      props.groupLabel ? h.div([h.Class('ff-sidebar-group-label')], [props.groupLabel]) : null,
+      props.groupLabel ? h.div([h.Class(styles.groupLabel)], [props.groupLabel]) : null,
       h.ul(
         [
-          h.Class('ff-sidebar-menu'),
+          h.DataAttribute('slot', 'sidebar-menu'),
+          h.Class(styles.menu),
           h.AriaLabel(props.label),
           h.DataAttribute('size', props.size ?? 'default'),
           h.DataAttribute('radius', props.radius ?? 'rounded'),
@@ -62,7 +62,8 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
                     h.button(
                       [
                         ...button,
-                        h.Class('ff-sidebar-menu-button'),
+                        h.DataAttribute('slot', 'sidebar-menu-button'),
+                        h.Class(styles.button(props)),
                         h.Tabindex(index === tabStop ? 0 : -1),
                         ...(item.value === props.value
                           ? [h.Attribute('aria-current', 'page')]
@@ -70,12 +71,9 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
                       ],
                       [
                         item.icon
-                          ? h.span(
-                              [h.Class('ff-sidebar-menu-icon'), h.AriaHidden(true)],
-                              [item.icon],
-                            )
+                          ? h.span([h.Class(styles.icon(props)), h.AriaHidden(true)], [item.icon])
                           : null,
-                        h.span([h.Class('ff-sidebar-menu-label')], [item.label]),
+                        h.span([h.Class(styles.label)], [item.label]),
                       ],
                     ),
                 },

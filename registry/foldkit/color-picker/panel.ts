@@ -1,4 +1,4 @@
-import { shapeClass } from '../../shared/shape';
+import * as cpStyle from '../../shared/color-picker/classes';
 import { Option } from 'effect';
 import { Submodel, Subscription } from 'foldkit';
 import {
@@ -33,7 +33,6 @@ import {
   type Model,
 } from './state';
 import { Mounted } from './runtime';
-import '../../shared/color-picker/styles.css';
 
 /** A swatch for the strip: a CSS color, or one with a name (tooltip and
  * accessible label). */
@@ -121,7 +120,8 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
 
   const square = h.div(
     [
-      h.Class('ff-cp-square'),
+      h.DataAttribute('slot', 'color-picker-square'),
+      h.Class(cpStyle.square),
       h.Role('application'),
       h.AriaLabel('Saturation and brightness'),
       h.Tabindex(0),
@@ -144,7 +144,8 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
       // Black rising over white → pure hue: the HSV plane for this hue.
       h.div(
         [
-          h.Class('ff-cp-plane'),
+          h.DataAttribute('slot', 'color-picker-plane'),
+          h.Class(cpStyle.plane),
           h.Style({
             background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${model.h}, 100%, 50%))`,
           }),
@@ -153,7 +154,8 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
       ),
       h.div(
         [
-          h.Class('ff-cp-thumb'),
+          h.DataAttribute('slot', 'color-picker-thumb'),
+          h.Class(cpStyle.thumb),
           h.Style({
             left: `${model.s * 100}%`,
             top: `${(1 - model.v) * 100}%`,
@@ -163,7 +165,10 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
         [],
       ),
       // The stand-in cursor while hovering, placed by the runtime.
-      h.div([h.Class('ff-cp-ghost'), h.AriaHidden(true)], []),
+      h.div(
+        [h.DataAttribute('slot', 'color-picker-ghost'), h.Class(cpStyle.ghost), h.AriaHidden(true)],
+        [],
+      ),
     ],
   );
 
@@ -213,11 +218,21 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
       ? h.button(
           [
             h.Type('button'),
-            h.Class('ff-cp-control ff-cp-eyedropper'),
+            h.DataAttribute('slot', 'color-picker-eyedropper'),
+            h.Class(cpStyle.eyedropper),
             h.AriaLabel('Pick color from screen'),
             h.OnClick(Message.EyedropperRequested()),
           ],
-          [h.span([h.Class('ff-cp-glyph'), h.AriaHidden(true)], [icon('pipette', props.icons, h)])],
+          [
+            h.span(
+              [
+                h.DataAttribute('slot', 'color-picker-glyph'),
+                h.Class(cpStyle.glyph),
+                h.AriaHidden(true),
+              ],
+              [icon('pipette', props.icons, h)],
+            ),
+          ],
         )
       : null;
 
@@ -230,7 +245,8 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
   ) => {
     const spec = channel === 'hex' ? undefined : channelSpecs[channel];
     const input = h.input([
-      h.Class('ff-cp-input'),
+      h.DataAttribute('slot', 'color-picker-input'),
+      h.Class(cpStyle.input),
       h.AriaLabel(label),
       h.Attribute('inputmode', options.inputMode ?? (spec ? 'numeric' : 'text')),
       h.Attribute('autocomplete', 'off'),
@@ -259,15 +275,33 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
           ]
         : []),
     ]);
-    const prefix = options.prefix ? h.span([h.Class('ff-cp-prefix')], [options.prefix]) : null;
+    const prefix = options.prefix
+      ? h.span(
+          [h.DataAttribute('slot', 'color-picker-prefix'), h.Class(cpStyle.prefix)],
+          [options.prefix],
+        )
+      : null;
     return tip(channel, tipLabel, (attributes) =>
       h.div(
-        [...attributes, h.Class('ff-cp-cell')],
+        [...attributes, h.DataAttribute('slot', 'color-picker-cell'), h.Class(cpStyle.cell)],
         [
           h.div(
-            [h.Class('ff-cp-field'), ...(spec ? [h.DataAttribute('scrub', '')] : [])],
+            [
+              h.DataAttribute('slot', 'color-picker-field'),
+              h.Class(cpStyle.field),
+              ...(spec ? [h.DataAttribute('scrub', '')] : []),
+            ],
             spec
-              ? [h.span([h.Class('ff-cp-scrub'), h.Role('presentation')], [prefix, input])]
+              ? [
+                  h.span(
+                    [
+                      h.DataAttribute('slot', 'color-picker-scrub'),
+                      h.Class(cpStyle.scrub),
+                      h.Role('presentation'),
+                    ],
+                    [prefix, input],
+                  ),
+                ]
               : [prefix, input],
           ),
         ],
@@ -277,7 +311,11 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
   const alphaField = field('alphaPercent', 'Alpha', 'Alpha', `${Math.round(parsed.a * 100)}%`);
   const inputRow = (fields: readonly Html[]) =>
     h.div(
-      [h.Class('ff-cp-inputs'), h.DataAttribute('columns', model.format === 'hex' ? '2' : '4')],
+      [
+        h.DataAttribute('slot', 'color-picker-inputs'),
+        h.Class(cpStyle.inputs),
+        h.DataAttribute('columns', model.format === 'hex' ? '2' : '4'),
+      ],
       model.format === 'hex'
         ? fields
         : [
@@ -332,9 +370,8 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
 
   return h.div(
     [
-      h.Class(
-        `ff-color-picker flex flex-col gap-2 p-3 ${props.surface ?? 'bg-surface-3 shadow-surface-1'} ${shapeClass(props.radius, 'rounded-xl', 'rounded-3xl')} ${props.className ?? ''}`,
-      ),
+      h.DataAttribute('slot', 'color-picker'),
+      h.Class(cpStyle.panel(props)),
       h.DataAttribute('size', size),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.Style({ width: '280px' }),
@@ -346,8 +383,18 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
     ],
     [
       square,
-      h.div([h.Class('ff-cp-rails')], [hueRail, alphaRail]),
-      h.div([h.Class('ff-cp-inputs'), h.DataAttribute('columns', '2')], [formatMenu, eyedropper]),
+      h.div(
+        [h.DataAttribute('slot', 'color-picker-rails'), h.Class(cpStyle.rails)],
+        [hueRail, alphaRail],
+      ),
+      h.div(
+        [
+          h.DataAttribute('slot', 'color-picker-inputs'),
+          h.Class(cpStyle.inputs),
+          h.DataAttribute('columns', '2'),
+        ],
+        [formatMenu, eyedropper],
+      ),
       inputs,
       props.swatches && props.swatches.length > 0
         ? swatchViews(model.cacheKey, swatchStrip, [
@@ -385,7 +432,7 @@ function swatchStrip(
     typeof item === 'string' ? { color: item, label: undefined } : item,
   );
   const row = h.div(
-    [h.Class('ff-cp-swatches')],
+    [h.DataAttribute('slot', 'color-picker-swatches'), h.Class(cpStyle.swatches)],
     items.map(({ color, label }, index) => {
       const cell = (attributes: readonly ChildAttribute[]) =>
         h.button(
@@ -393,19 +440,37 @@ function swatchStrip(
             ...attributes,
             h.Key(`${color}-${index}`),
             h.Type('button'),
-            h.Class('ff-cp-swatch'),
+            h.DataAttribute('slot', 'color-picker-swatch'),
+            h.Class(cpStyle.swatch),
             h.AriaLabel(label ?? `Select color ${color}`),
             h.AriaPressed(String(index === selected)),
             h.OnClick(Message.SwatchPicked({ color })),
           ],
           [
-            h.span([h.Class('ff-cp-band'), h.AriaHidden(true)], []),
             h.span(
               [
-                h.Class('ff-cp-chip'),
+                h.DataAttribute('slot', 'color-picker-band'),
+                h.Class(cpStyle.band),
+                h.AriaHidden(true),
+              ],
+              [],
+            ),
+            h.span(
+              [
+                h.DataAttribute('slot', 'color-picker-chip'),
+                h.Class(cpStyle.chip),
                 h.Style({ backgroundImage: checker, backgroundSize: '8px 8px' }),
               ],
-              [h.span([h.Class('ff-cp-chip-color'), h.Style({ backgroundColor: color })], [])],
+              [
+                h.span(
+                  [
+                    h.DataAttribute('slot', 'color-picker-chip-color'),
+                    h.Class(cpStyle.chipColor),
+                    h.Style({ backgroundColor: color }),
+                  ],
+                  [],
+                ),
+              ],
             ),
           ],
         );
@@ -469,7 +534,7 @@ function hueRailView(
     view: Slider.view,
     toParentMessage: (message) => Message.Hue({ message }),
     viewInputs: {
-      value: Math.round(hue),
+      value: hue,
       label: 'Hue',
       showValue: false,
       hideFill: true,
@@ -511,12 +576,20 @@ function formatControlView(
   const formatOpen = state.isOpen;
   const formatTrigger = (open: boolean) => ({
     attributes: [
-      h.Class('ff-cp-control ff-cp-format'),
+      h.DataAttribute('slot', 'color-picker-format'),
+      h.Class(cpStyle.format),
       h.DataAttribute('cp-format-open', String(open)),
     ],
     children: [
       h.span([], [formatLabels[selectedFormat]]),
-      h.span([h.Class('ff-cp-chevron'), h.AriaHidden(true)], [icon('chevron-down', icons, h)]),
+      h.span(
+        [
+          h.DataAttribute('slot', 'color-picker-chevron'),
+          h.Class(cpStyle.chevron),
+          h.AriaHidden(true),
+        ],
+        [icon('chevron-down', icons, h)],
+      ),
     ],
   });
   const formatMenu = h.submodel({
@@ -534,6 +607,7 @@ function formatControlView(
       surfaceLevel: 5,
       portal: portalMenu ?? true,
       backdrop: formatBackdrop,
+      popupClassName: cpStyle.formatMenu,
       popupAttributes: childAttributes([h.DataAttribute('cp-format', '')]),
       trigger: formatTrigger(formatOpen),
     },

@@ -4,7 +4,7 @@ import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html'
 import { icon } from '../icons';
 import { Message, type Model } from './state';
 import { Mounted, ButtonMounted } from './runtime';
-import '../../shared/message-scroller/styles.css';
+import * as style from '../../shared/message-scroller/classes';
 export { Model, Message, init, update } from './state';
 
 export interface Props {
@@ -43,7 +43,7 @@ export interface ButtonProps<M> {
 export function content<M>(props: ContentProps<M>, h: HtmlBuilder<M>): Html {
   return h.div(
     [
-      h.Class(`ff-ms-content ${props.className ?? ''}`),
+      h.Class(style.cn(style.column, props.className)),
       h.Key('message-content'),
       h.DataAttribute('ms-content', ''),
       h.Role('log'),
@@ -56,7 +56,7 @@ export function content<M>(props: ContentProps<M>, h: HtmlBuilder<M>): Html {
 export function item<M>(props: ItemProps<M>, h: HtmlBuilder<M>): Html {
   return h.div(
     [
-      h.Class(`ff-ms-item ${props.className ?? ''}`),
+      h.Class(style.cn(style.column, props.className)),
       h.DataAttribute('ms-anchor', String(!!props.anchor)),
       ...(props.key ? [h.Key(props.key)] : []),
       ...(props.attributes ?? []),
@@ -68,7 +68,7 @@ export function button<M>(model: Model, props: ButtonProps<M>, h: HtmlBuilder<M>
   if (!model.button.isShowing && model.button.transitionState === 'Idle') return null;
   return h.div(
     [
-      h.Class('ff-ms-button-position'),
+      h.Class(style.position),
       h.Key('return-to-latest'),
       h.DataAttribute('ms-phase', model.button.transitionState),
       h.DataAttribute('ms-generation', String(model.button.transitionGeneration)),
@@ -82,11 +82,15 @@ export function button<M>(model: Model, props: ButtonProps<M>, h: HtmlBuilder<M>
             h.button(
               [
                 ...button,
-                h.Class(`ff-ms-button ${props.className ?? ''}`),
+                h.Class(style.button(props.size === 'compact', props.className)),
                 h.AriaLabel(props.label ?? 'Scroll to latest'),
                 h.DataAttribute('size', props.size ?? 'default'),
               ],
-              [icon('arrow-down', props.icons, h)],
+              [
+                icon('arrow-down', props.icons, h, {
+                  className: props.size === 'compact' ? 'size-3.5' : 'size-4',
+                }),
+              ],
             ),
         },
         h,
@@ -98,7 +102,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   h.div(
     [
       h.Id(model.id),
-      h.Class(`ff-message-scroller ${props.className ?? ''}`),
+      h.Class(style.cn(style.root, props.className)),
       h.DataAttribute('message-scroller', ''),
       h.DataAttribute('ms-auto-scroll', String(props.autoScroll ?? true)),
       h.DataAttribute('ms-peek', String(props.peek ?? 16)),
@@ -109,7 +113,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     [
       h.div(
         [
-          h.Class(`ff-ms-viewport ${props.viewportClassName ?? ''}`),
+          h.Class(style.cn(style.viewport, props.viewportClassName)),
           h.Key('viewport'),
           h.DataAttribute('ms-viewport', ''),
           h.Role('region'),
@@ -137,7 +141,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             [
               h.Key('spacer'),
               h.DataAttribute('ms-spacer', ''),
-              h.Class('ff-ms-spacer'),
+              h.Class(style.spacer),
               h.AriaHidden(true),
             ],
             [],

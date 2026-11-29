@@ -2,7 +2,7 @@ import { Tabs as Primitive } from '@foldkit/ui';
 import { Submodel } from 'foldkit';
 import type { ChildAttribute, Html } from 'foldkit/html';
 import { Mounted } from './runtime';
-import '../../shared/tabs/styles.css';
+import * as classes from '../../shared/tabs/classes';
 
 const behavior = Primitive.create();
 export const Model = Primitive.Model;
@@ -51,12 +51,12 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       isTabDisabled: (_, index) => !!props.items[index]?.disabled,
       toView: ({ tablist, tabs }) =>
         h.div(
-          [h.Class(`ff-tabs ${props.className ?? ''}`)],
+          [h.Class(classes.root(props.className)), h.DataAttribute('slot', 'tabs')],
           [
             h.div(
               [
                 ...tablist,
-                h.Class('ff-tabs-list'),
+                h.Class(classes.list),
                 h.DataAttribute('size', props.size ?? 'default'),
                 h.DataAttribute('radius', props.radius ?? 'rounded'),
                 h.OnMount(Mounted()),
@@ -70,29 +70,51 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                     ...tab.tab,
                     h.Key(item.value),
                     h.DataAttribute('tab-value', item.value),
-                    h.Class(`ff-tab ${item.className ?? ''}`),
+                    h.Class(classes.tab(props, collapse, item.className)),
                     h.DataAttribute('collapse-label', String(collapse)),
                     ...(collapse ? [h.AriaLabel(item.label)] : []),
                     ...(props.itemToAttributes?.(item.value, tab.index) ?? []),
                   ],
                   [
                     item.icon
-                      ? h.span([h.Class('ff-tab-icon'), h.AriaHidden(true)], [item.icon])
+                      ? h.span(
+                          [
+                            h.Class(classes.icon(props, tab.isActive)),
+                            h.DataAttribute('slot', 'tab-icon'),
+                            h.AriaHidden(true),
+                          ],
+                          [item.icon],
+                        )
                       : null,
                     h.span(
                       [
-                        h.Class('ff-tab-label-clip'),
+                        h.Class(collapse ? classes.clip : 'contents'),
+                        h.DataAttribute('slot', 'tab-label-clip'),
                         ...(collapse && !tab.isActive ? [h.AriaHidden(true)] : []),
                       ],
                       [
                         h.span(
-                          [h.Class('ff-tab-label')],
+                          [h.Class(classes.label(props)), h.DataAttribute('slot', 'tab-label')],
                           [
                             h.span(
-                              [h.Class('ff-tab-label-sizer'), h.AriaHidden(true)],
+                              [
+                                h.Class(classes.reserve),
+                                h.DataAttribute('slot', 'tab-label-sizer'),
+                                h.Style({ 'font-variation-settings': classes.weight(true) }),
+                                h.AriaHidden(true),
+                              ],
                               [item.label],
                             ),
-                            h.span([h.Class('ff-tab-label-text')], [item.label]),
+                            h.span(
+                              [
+                                h.Class(classes.text(tab.isActive)),
+                                h.DataAttribute('slot', 'tab-label-text'),
+                                h.Style({
+                                  'font-variation-settings': classes.weight(tab.isActive),
+                                }),
+                              ],
+                              [item.label],
+                            ),
                           ],
                         ),
                       ],
@@ -105,7 +127,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               h.div(
                 [
                   ...tab.panel,
-                  h.Class('ff-tabs-panel'),
+                  h.Class('outline-none'),
                   h.Tabindex(-1),
                   h.Hidden(
                     !tab.isActive ||

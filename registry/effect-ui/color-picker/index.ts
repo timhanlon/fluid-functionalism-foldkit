@@ -1,9 +1,10 @@
+import * as cpStyle from '../../shared/color-picker/classes';
+import * as dStyle from '../../shared/dropdown/classes';
 import { Command, Mount, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Effect, Queue, Schema, Stream } from 'effect';
 import { Dropdown } from '../dropdown';
 import { Icon } from '../icons';
-import { shapeClass } from '../../shared/shape';
 import { Slider } from '../slider';
 import { Tooltip } from '../tooltip';
 import { TooltipGroup } from '../tooltip/group';
@@ -32,7 +33,6 @@ import {
   type ColorState,
   type Emitted,
 } from '../../shared/color-picker/logic';
-import '../../shared/color-picker/styles.css';
 
 export { defaultColor };
 
@@ -340,7 +340,8 @@ export const ColorPicker = Html.component({
 
     const square = h.div
       .key('square')
-      .class('ff-cp-square')
+      .attr('data-slot', 'color-picker-square')
+      .class(cpStyle.square)
       .attrs({ role: 'application', 'aria-label': 'Saturation and brightness', tabindex: '0' })
       .on(
         'keydown',
@@ -352,27 +353,37 @@ export const ColorPicker = Html.component({
       )
       .children(
         // Black rising over white to the pure hue: the HSV plane for this hue.
-        h.div.class('ff-cp-plane').style({
-          background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${model.h}, 100%, 50%))`,
-        }),
-        h.div.class('ff-cp-thumb').style({
-          left: `${model.s * 100}%`,
-          top: `${(1 - model.v) * 100}%`,
-          backgroundColor: `rgb(${parsed.r}, ${parsed.g}, ${parsed.b})`,
-        }),
+        h.div
+          .attr('data-slot', 'color-picker-plane')
+          .class(cpStyle.plane)
+          .style({
+            background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${model.h}, 100%, 50%))`,
+          }),
+        h.div
+          .attr('data-slot', 'color-picker-thumb')
+          .class(cpStyle.thumb)
+          .style({
+            left: `${model.s * 100}%`,
+            top: `${(1 - model.v) * 100}%`,
+            backgroundColor: `rgb(${parsed.r}, ${parsed.g}, ${parsed.b})`,
+          }),
         // The stand-in cursor while hovering, placed by the runtime.
-        h.div.class('ff-cp-ghost').attr('aria-hidden', 'true'),
+        h.div
+          .attr('data-slot', 'color-picker-ghost')
+          .class(cpStyle.ghost)
+          .attr('aria-hidden', 'true'),
       );
 
     const rails = h.div
       .key('rails')
-      .class('ff-cp-rails')
+      .attr('data-slot', 'color-picker-rails')
+      .class(cpStyle.rails)
       .children(
         Slider(h, {
           key: 'hue',
           props: {
             id: `${props.id}-hue`,
-            value: Math.round(model.h),
+            value: model.h,
             label: 'Hue',
             min: 0,
             max: 360,
@@ -421,21 +432,25 @@ export const ColorPicker = Html.component({
         portal: props.portalMenu ?? true,
         pinned: props.formatOpen,
       },
+      popupClassName: cpStyle.formatMenu,
       popupAttributes: { 'data-cp-format': '' },
       onPick: (value) => M.PickedFormat({ value }),
       onOpened: () => M.OpenedFormatMenu(),
       onClosed: () => M.ClosedFormatMenu(),
       trigger: (element) =>
         element
-          .class('ff-cp-control ff-cp-format')
+          .attr('data-slot', 'color-picker-format')
+          .class(cpStyle.format)
           .attr('data-cp-format-open', String(props.formatOpen ?? model.formatOpen))
           .children(
             h.span
-              .class('ff-dropdown-trigger-content')
+              .attr('data-dropdown-trigger-content', '')
+              .class(dStyle.triggerContent)
               .children(
                 h.span.children(formatLabels[model.format]),
                 h.span
-                  .class('ff-cp-chevron')
+                  .attr('data-slot', 'color-picker-chevron')
+                  .class(cpStyle.chevron)
                   .attr('aria-hidden', 'true')
                   .children(Icon<Msg>('chevron-down', props.icons)),
               ),
@@ -446,12 +461,14 @@ export const ColorPicker = Html.component({
       model.eyedropper && !props.hideEyedropper
         ? h.button
             .key('eyedropper')
-            .class('ff-cp-control ff-cp-eyedropper')
+            .attr('data-slot', 'color-picker-eyedropper')
+            .class(cpStyle.eyedropper)
             .attrs({ type: 'button', 'aria-label': 'Pick color from screen' })
             .on('click', M.ClickedEyedropper())
             .children(
               h.span
-                .class('ff-cp-glyph')
+                .attr('data-slot', 'color-picker-glyph')
+                .class(cpStyle.glyph)
                 .attr('aria-hidden', 'true')
                 .children(Icon<Msg>('pipette', props.icons)),
             )
@@ -466,34 +483,42 @@ export const ColorPicker = Html.component({
     ) => {
       const spec = channel === 'hex' ? undefined : channelSpecs[channel];
       const tipKey = model.format === 'hex' ? channel : tipSlot(channel);
-      const input = h.input.class('ff-cp-input').attrs({
-        'aria-label': label,
-        inputmode: options.inputMode ?? (spec ? 'numeric' : 'text'),
-        autocomplete: 'off',
-        spellcheck: 'false',
-        // The runtime owns the uncommitted draft: the value is an attribute,
-        // so a redraw for something else never overwrites typing.
-        value,
-        'data-value': value,
-        'data-channel': channel,
-        ...(spec
-          ? {
-              role: 'spinbutton',
-              'aria-valuemin': String(spec.min),
-              'aria-valuemax': String(spec.max),
-              'aria-valuenow': String(parseFloat(value.replace('%', ''))),
-              'aria-valuetext': value,
-              'data-min': String(spec.min),
-              'data-max': String(spec.max),
-              'data-step': String(spec.step),
-              'data-shift-step': String(spec.shiftStep),
-              'data-decimals': spec.decimals === undefined ? undefined : String(spec.decimals),
-              'data-percent': spec.percent ? '' : undefined,
-              'data-wrap': spec.wrap ? '' : undefined,
-            }
-          : {}),
-      });
-      const prefix = options.prefix ? h.span.class('ff-cp-prefix').children(options.prefix) : null;
+      const input = h.input
+        .attr('data-slot', 'color-picker-input')
+        .class(cpStyle.input)
+        .attrs({
+          'aria-label': label,
+          inputmode: options.inputMode ?? (spec ? 'numeric' : 'text'),
+          autocomplete: 'off',
+          spellcheck: 'false',
+          // The runtime owns the uncommitted draft: the value is an attribute,
+          // so a redraw for something else never overwrites typing.
+          value,
+          'data-value': value,
+          'data-channel': channel,
+          ...(spec
+            ? {
+                role: 'spinbutton',
+                'aria-valuemin': String(spec.min),
+                'aria-valuemax': String(spec.max),
+                'aria-valuenow': String(parseFloat(value.replace('%', ''))),
+                'aria-valuetext': value,
+                'data-min': String(spec.min),
+                'data-max': String(spec.max),
+                'data-step': String(spec.step),
+                'data-shift-step': String(spec.shiftStep),
+                'data-decimals': spec.decimals === undefined ? undefined : String(spec.decimals),
+                'data-percent': spec.percent ? '' : undefined,
+                'data-wrap': spec.wrap ? '' : undefined,
+              }
+            : {}),
+        });
+      const prefix = options.prefix
+        ? h.span
+            .attr('data-slot', 'color-picker-prefix')
+            .class(cpStyle.prefix)
+            .children(options.prefix)
+        : null;
       const id = `${props.id}-tip-${channel}-trigger`;
       return Tooltip(h, {
         key: `tip-${tipKey}`,
@@ -505,17 +530,23 @@ export const ColorPicker = Html.component({
         },
         anchored: h.div
           .id(id)
-          .class('ff-cp-cell')
+          .attr('data-slot', 'color-picker-cell')
+          .class(cpStyle.cell)
           .on('mouseenter', M.EnteredField({ key: tipKey }))
           .on('mouseleave', M.LeftField())
           .on('mousedown', M.LeftField())
           .children(
             h.div
-              .class('ff-cp-field')
+              .attr('data-slot', 'color-picker-field')
+              .class(cpStyle.field)
               .attr('data-scrub', spec ? '' : undefined)
               .children(
                 spec
-                  ? h.span.class('ff-cp-scrub').attr('role', 'presentation').children(prefix, input)
+                  ? h.span
+                      .attr('data-slot', 'color-picker-scrub')
+                      .class(cpStyle.scrub)
+                      .attr('role', 'presentation')
+                      .children(prefix, input)
                   : [prefix, input],
               ),
           ),
@@ -525,7 +556,8 @@ export const ColorPicker = Html.component({
     const inputRow = <C extends View.Children<Msg>>(fields: C) =>
       h.div
         .key(`inputs-${model.format}`)
-        .class('ff-cp-inputs')
+        .attr('data-slot', 'color-picker-inputs')
+        .class(cpStyle.inputs)
         .attr('data-columns', model.format === 'hex' ? '2' : '4')
         .children(
           model.format === 'hex' ? fields : TooltipGroup(h, { key: 'channels', children: fields }),
@@ -582,7 +614,8 @@ export const ColorPicker = Html.component({
       index: number,
     ) =>
       element
-        .class('ff-cp-swatch')
+        .attr('data-slot', 'color-picker-swatch')
+        .class(cpStyle.swatch)
         .attrs({
           type: 'button',
           'aria-label': label ?? `Select color ${color}`,
@@ -590,24 +623,36 @@ export const ColorPicker = Html.component({
         })
         .on('click', M.ClickedSwatch({ color }))
         .children(
-          h.span.class('ff-cp-band').attr('aria-hidden', 'true'),
           h.span
-            .class('ff-cp-chip')
+            .attr('data-slot', 'color-picker-band')
+            .class(cpStyle.band)
+            .attr('aria-hidden', 'true'),
+          h.span
+            .attr('data-slot', 'color-picker-chip')
+            .class(cpStyle.chip)
             .style({ backgroundImage: checker, backgroundSize: '8px 8px' })
-            .children(h.span.class('ff-cp-chip-color').style({ backgroundColor: color })),
+            .children(
+              h.span
+                .attr('data-slot', 'color-picker-chip-color')
+                .class(cpStyle.chipColor)
+                .style({ backgroundColor: color }),
+            ),
         );
-    const swatchRow = h.div.class('ff-cp-swatches').children(
-      swatchItems.map(({ color, label }, index) =>
-        label
-          ? Tooltip(h, {
-              key: `swatch-${index}`,
-              props: { content: label, sideOffset: 2, radius: props.radius },
-              trigger: (element) =>
-                swatchButton(element as never, color, label, index).key(`${color}-${index}`),
-            })
-          : swatchButton(h.button.key(`${color}-${index}`), color, label, index),
-      ),
-    );
+    const swatchRow = h.div
+      .attr('data-slot', 'color-picker-swatches')
+      .class(cpStyle.swatches)
+      .children(
+        swatchItems.map(({ color, label }, index) =>
+          label
+            ? Tooltip(h, {
+                key: `swatch-${index}`,
+                props: { content: label, sideOffset: 2, radius: props.radius },
+                trigger: (element) =>
+                  swatchButton(element as never, color, label, index).key(`${color}-${index}`),
+              })
+            : swatchButton(h.button.key(`${color}-${index}`), color, label, index),
+        ),
+      );
     const swatchStrip =
       swatchItems.length === 0
         ? null
@@ -616,9 +661,8 @@ export const ColorPicker = Html.component({
           : swatchRow;
 
     return h.div
-      .class(
-        `ff-color-picker flex flex-col gap-2 p-3 ${props.surface ?? 'bg-surface-3 shadow-surface-1'} ${shapeClass(props.radius, 'rounded-xl', 'rounded-3xl')} ${props.className ?? ''}`.trim(),
-      )
+      .attr('data-slot', 'color-picker')
+      .class(cpStyle.panel(props))
       .attrs({
         'data-size': size,
         'data-radius': props.radius ?? 'rounded',
@@ -631,7 +675,8 @@ export const ColorPicker = Html.component({
         rails,
         h.div
           .key('controls')
-          .class('ff-cp-inputs')
+          .attr('data-slot', 'color-picker-inputs')
+          .class(cpStyle.inputs)
           .attr('data-columns', '2')
           .children(formatMenu, eyedropper),
         inputs,

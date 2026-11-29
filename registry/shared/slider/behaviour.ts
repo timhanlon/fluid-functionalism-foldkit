@@ -32,16 +32,16 @@ const pressed = new WeakMap<Element, number>();
  * drag is under way on this slider root; undefined otherwise, as for keys. */
 export const pressedFraction = (root: Element): number | undefined => pressed.get(root);
 
-/** Fluid's slider visuals on a `.ff-slider` root: springs the handles and the
+/** Fluid's slider visuals on a `[data-slot=slider]` root: springs the handles and the
  * fill to the root's `data-value` (and `data-high-value`), and tracks the
  * hover preview. Returns the cleanup. */
 export function mountSliderVisuals(
   root: HTMLElement,
   callbacks: SliderVisualCallbacks,
 ): () => void {
-  const track = root.querySelector<HTMLElement>('.ff-slider-track'),
-    handle = root.querySelector<HTMLElement>('.ff-slider-handle'),
-    highHandle = root.querySelector<HTMLElement>('.ff-slider-handle[data-thumb="1"]');
+  const track = root.querySelector<HTMLElement>('[data-slot=slider-track]'),
+    handle = root.querySelector<HTMLElement>('[data-slot=slider-handle]'),
+    highHandle = root.querySelector<HTMLElement>('[data-slot=slider-handle][data-thumb="1"]');
   if (!track || !handle) return () => {};
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let motion: AnimationPlaybackControls | undefined,

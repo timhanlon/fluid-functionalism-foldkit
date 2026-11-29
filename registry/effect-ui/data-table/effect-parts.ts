@@ -1,8 +1,10 @@
+import * as dt from '../../shared/data-table/classes';
+import * as dStyle from '../../shared/dropdown/classes';
 // The Effect UI DataTable's toolbar, pagination and selection bar, drawn as
 // the Foldkit parts.ts draws them.
 import type { Html } from '@effect/ui/html';
 import type { Table as Engine } from '@tanstack/table-core';
-import { Button, ButtonContent, buttonAttributes } from '../button';
+import { Button, ButtonContent, buttonClass, buttonAttributes } from '../button';
 import { Dropdown, type DropdownItem } from '../dropdown';
 import { Icon } from '../icons';
 import type { IconName } from '../../shared/icons/data';
@@ -42,6 +44,7 @@ export function ActionMenu<T>(
     readonly chevron?: boolean;
     readonly placement?: string;
     readonly selection?: NonNullable<Parameters<typeof Dropdown<Msg>>[1]['props']['selection']>;
+    readonly popupClassName?: string;
     readonly popupAttributes?: Readonly<Record<string, string>>;
     readonly itemLeading?: Parameters<typeof Dropdown<Msg>>[1]['itemLeading'];
   },
@@ -67,6 +70,7 @@ export function ActionMenu<T>(
     icon: options.icon ? Icon<Msg>(options.icon, props.icons) : undefined,
     icons: props.icons,
     trigger: options.trigger,
+    popupClassName: options.popupClassName,
     popupAttributes: options.popupAttributes,
     itemLeading: options.itemLeading,
   });
@@ -75,21 +79,30 @@ export function ActionMenu<T>(
 /** A ghost icon button as a menu's trigger, its content wrapped as the
  * Foldkit Dropdown wraps a custom trigger's. */
 export const iconTrigger =
-  <T>(h: H, label: string, glyph: IconName, props: EffectProps<T>) =>
-  (element: Parameters<NonNullable<Parameters<typeof Dropdown<Msg>>[1]['trigger']>>[0]) => {
+  <T>(h: H, label: string, glyph: IconName, props: EffectProps<T>, size = iconSize(props)) =>
+  (
+    element: Parameters<NonNullable<Parameters<typeof Dropdown<Msg>>[1]['trigger']>>[0],
+    open: boolean,
+  ) => {
     const button = {
+      active: open,
       label,
       children: Icon<Msg>(glyph, props.icons),
       variant: 'ghost' as const,
-      size: iconSize(props),
+      size,
       radius: props.radius,
     };
     // The Foldkit decoration has no tabindex; the trigger is a native button.
     const { tabindex: _tabindex, ...attrs } = buttonAttributes(button);
     return element
-      .class('ff-button')
+      .class(buttonClass(button))
       .attrs(attrs)
-      .children(h.span.class('ff-dropdown-trigger-content').children(...ButtonContent(h, button)));
+      .children(
+        h.span
+          .attr('data-dropdown-trigger-content', '')
+          .class(dStyle.triggerContent)
+          .children(...ButtonContent(h, button)),
+      );
   };
 
 export function SearchPart<T>(h: H, model: DataTableModel, props: EffectProps<T>) {
@@ -105,20 +118,23 @@ export function SearchPart<T>(h: H, model: DataTableModel, props: EffectProps<T>
       size: iconSize(props),
       radius: props.radius,
     });
-  return h.div.class('ff-data-table-search').children(
-    Icon<Msg>('search', props.icons, { className: 'ff-data-table-search-icon' }),
-    Input(h, {
-      id: `${model.id}-g${model.generation}-search`,
-      value: query,
-      onInput: (query) => M.UpdatedSearch({ query }),
-      ariaLabel: label,
-      placeholder: props.searchPlaceholder ?? 'Search…',
-      size: props.size,
-      radius: props.radius,
-      type: 'search',
-      element: h.input.on('blur', M.BlurredSearch()),
-    }),
-  );
+  return h.div
+    .attr('data-slot', 'data-table-search')
+    .class(dt.search)
+    .children(
+      Icon<Msg>('search', props.icons, { className: dt.searchIcon }),
+      Input(h, {
+        id: `${model.id}-g${model.generation}-search`,
+        value: query,
+        onInput: (query) => M.UpdatedSearch({ query }),
+        ariaLabel: label,
+        placeholder: props.searchPlaceholder ?? 'Search…',
+        size: props.size,
+        radius: props.radius,
+        type: 'search',
+        element: h.input.on('blur', M.BlurredSearch()),
+      }),
+    );
 }
 
 export function TitlePart<T>(h: H, props: EffectProps<T>, table: Engine<T>) {
@@ -134,10 +150,22 @@ export function TitlePart<T>(h: H, props: EffectProps<T>, table: Engine<T>) {
   // Each level chained on its own: methods on a union of builders type the
   // element's requirements loosely.
   if (props.titleAs === 'h1')
-    return h.h1.class('ff-data-table-title').attr('data-leading', gutter).children(text);
+    return h.h1
+      .attr('data-slot', 'data-table-title')
+      .class(dt.title)
+      .attr('data-leading', gutter)
+      .children(text);
   if (props.titleAs === 'h3')
-    return h.h3.class('ff-data-table-title').attr('data-leading', gutter).children(text);
-  return h.h2.class('ff-data-table-title').attr('data-leading', gutter).children(text);
+    return h.h3
+      .attr('data-slot', 'data-table-title')
+      .class(dt.title)
+      .attr('data-leading', gutter)
+      .children(text);
+  return h.h2
+    .attr('data-slot', 'data-table-title')
+    .class(dt.title)
+    .attr('data-leading', gutter)
+    .children(text);
 }
 
 const columnLabel = <T>(column: ReturnType<Engine<T>['getAllLeafColumns']>[number]) =>
@@ -234,51 +262,60 @@ export function PaginationPart<T>(
     : pageCount > 1
       ? `${Math.max(0, Math.min(pageSize, total - (page - 1) * pageSize))} / ${total} rows`
       : `${total} ${total === 1 ? 'row' : 'rows'}`;
-  return h.div.class('ff-data-table-pagination').children(
-    h.span.attr('aria-live', 'polite').children(count),
-    h.div.children(
-      sizes.length
-        ? h.span.class('ff-data-table-page-size').children(
-            'Rows per page',
-            Select(h, {
-              key: 'select-page-size',
-              props: {
-                label: 'Rows per page',
-                value: String(pageSize),
-                items: [...new Set([...sizes, pageSize])]
-                  .sort((a, b) => a - b)
-                  .map((n) => ({ value: String(n), label: String(n) })),
-                variant: 'borderless',
-                size: props.size,
-                radius: props.radius,
-              },
-              onPick: (size) => M.PickedPageSize({ size }),
+  return h.div
+    .attr('data-slot', 'data-table-pagination')
+    .class(dt.pagination)
+    .children(
+      h.span.attr('aria-live', 'polite').children(count),
+      h.div.children(
+        sizes.length
+          ? h.span
+              .attr('data-slot', 'data-table-page-size')
+              .class(dt.pageSize)
+              .children(
+                'Rows per page',
+                Select(h, {
+                  key: 'select-page-size',
+                  props: {
+                    label: 'Rows per page',
+                    value: String(pageSize),
+                    items: [...new Set([...sizes, pageSize])]
+                      .sort((a, b) => a - b)
+                      .map((n) => ({ value: String(n), label: String(n) })),
+                    variant: 'borderless',
+                    size: props.size,
+                    radius: props.radius,
+                  },
+                  onPick: (size) => M.PickedPageSize({ size }),
+                }),
+              )
+          : null,
+        h.span
+          .attr('data-slot', 'data-table-page-navigation')
+          .class(dt.pageNavigation)
+          .children(
+            h.span.children(`Page ${page} of ${pageCount}`),
+            Button(h, {
+              label: 'Previous page',
+              children: Icon<Msg>('arrow-left', props.icons),
+              disabled: !table.getCanPreviousPage(),
+              onPress: M.ClickedPage({ page: page - 2 }),
+              variant: 'ghost',
+              size: iconSize(props),
+              radius: props.radius,
             }),
-          )
-        : null,
-      h.span.class('ff-data-table-page-navigation').children(
-        h.span.children(`Page ${page} of ${pageCount}`),
-        Button(h, {
-          label: 'Previous page',
-          children: Icon<Msg>('arrow-left', props.icons),
-          disabled: !table.getCanPreviousPage(),
-          onPress: M.ClickedPage({ page: page - 2 }),
-          variant: 'ghost',
-          size: iconSize(props),
-          radius: props.radius,
-        }),
-        Button(h, {
-          label: 'Next page',
-          children: Icon<Msg>('arrow-right', props.icons),
-          disabled: !table.getCanNextPage(),
-          onPress: M.ClickedPage({ page }),
-          variant: 'ghost',
-          size: iconSize(props),
-          radius: props.radius,
-        }),
+            Button(h, {
+              label: 'Next page',
+              children: Icon<Msg>('arrow-right', props.icons),
+              disabled: !table.getCanNextPage(),
+              onPress: M.ClickedPage({ page }),
+              variant: 'ghost',
+              size: iconSize(props),
+              radius: props.radius,
+            }),
+          ),
       ),
-    ),
-  );
+    );
 }
 
 /** Moves the bar under the table's frame, as the Foldkit SelectionPortal. */
@@ -297,7 +334,8 @@ export function SelectionBarPart<T>(
   if (!selected) return null;
   return h.div
     .key('selection-bar')
-    .class('ff-data-table-selection')
+    .attr('data-slot', 'data-table-selection')
+    .class(dt.selection)
     .attrs({
       'data-size': props.size ?? 'default',
       'data-radius': props.radius ?? 'rounded',
@@ -316,32 +354,34 @@ export function SelectionBarPart<T>(
     )
     .onMount(PortalSelectionBar({}))
     .children(
-      h.span.attr('aria-live', 'polite').children(
-        h.span.class('sr-only').children(`${selected} selected`),
-        h.span.attr('aria-hidden', 'true').children(
-          h.span
-            .class('ff-data-table-selection-count')
-            .attr('data-count', digits)
-            .children(
-              h.span
-                .class('ff-data-table-selection-digits')
-                .children(
-                  ...[...digits].map((digit, index) =>
-                    h.span.key(String(digits.length - index)).children(digit),
+      h.span
+        .class('tabular-nums text-foreground')
+        .attr('aria-live', 'polite')
+        .children(
+          h.span.class('sr-only').children(`${selected} selected`),
+          h.span.attr('aria-hidden', 'true').children(
+            h.span
+              .attr('data-slot', 'data-table-selection-count')
+              .class(dt.selectionCount)
+              .attr('data-count', digits)
+              .children(
+                h.span
+                  .attr('data-slot', 'data-table-selection-digits')
+                  .class(dt.selectionDigits)
+                  .children(
+                    ...[...digits].map((digit, index) =>
+                      h.span.key(String(digits.length - index)).children(digit),
+                    ),
                   ),
-                ),
-            ),
-          ' selected',
+              ),
+            ' selected',
+          ),
         ),
-      ),
       props.selectionActions?.length
         ? Button(h, {
             element: h.button.attr('aria-keyshortcuts', 'Meta+k Control+k'),
-            children: [
-              'Actions',
-              KeyCaps(h, { keys: ['⌘', 'K'], className: 'ff-data-table-action-shortcut' }),
-            ],
-            className: 'ff-data-table-selection-actions',
+            children: ['Actions', KeyCaps(h, { keys: ['⌘', 'K'], className: dt.actionShortcut })],
+            className: props.size === 'compact' ? 'ml-1 pr-2' : 'ml-1 pr-3',
             onPress: M.ClickedSelectionActions(),
             variant: 'ghost',
             size: props.size,

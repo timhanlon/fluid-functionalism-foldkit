@@ -14,7 +14,7 @@ export function mountQueuedStack(
   reordered: (ids: readonly string[]) => void,
 ): () => void {
   const root = element;
-  const inner = root.querySelector<HTMLElement>('.ff-qs-inner');
+  const inner = root.querySelector<HTMLElement>('[data-slot=queued-inner]');
   if (!inner) return () => {};
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const touch = matchMedia('(hover: none)');
@@ -98,7 +98,9 @@ export function mountQueuedStack(
     lastCount = count;
   };
   // Without an explicit bottom, sit 8px above the sibling composer.
-  const composer = root.parentElement?.querySelector<HTMLElement>(':scope > .ff-input-message');
+  const composer = root.parentElement?.querySelector<HTMLElement>(
+    ':scope > [data-slot=input-message]',
+  );
   const place = () => {
     root.style.bottom = `${root.dataset.bottom ?? (composer ? composer.offsetHeight + 8 : 0)}px`;
   };

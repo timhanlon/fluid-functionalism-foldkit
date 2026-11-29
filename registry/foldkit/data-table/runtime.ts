@@ -11,6 +11,7 @@ type RuntimeMessage = Extract<
     _tag:
       | 'ColumnResized'
       | 'ColumnsMeasured'
+      | 'RowsAdmitted'
       | 'RowActivated'
       | 'RowSelected'
       | 'RowExpanded'
@@ -33,6 +34,7 @@ export const Mounted = Mount.defineStream('DataTable.Native', {
   messages: [
     Message.ColumnResized,
     Message.ColumnsMeasured,
+    Message.RowsAdmitted,
     Message.RowActivated,
     Message.RowSelected,
     Message.RowExpanded,

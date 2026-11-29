@@ -9,7 +9,7 @@ import {
   type Item,
   type Options,
 } from '../../shared/accordion/expanded';
-import '../../shared/accordion/styles.css';
+import * as classes from '../../shared/accordion/classes';
 export { initialExpanded, toggleExpanded, type Item, type Options };
 
 export interface AccordionProps<Msg> extends Options {
@@ -35,7 +35,8 @@ export function Accordion<Msg>(h: Html.H<Msg>, props: AccordionProps<Msg>) {
   const highlight = props.highlight ?? 'item';
   return h.div
     .id(props.id)
-    .class('ff-accordion', props.className)
+    .class(classes.root(props))
+    .attr('data-slot', 'accordion')
     .attrs({
       'data-size': props.size ?? 'default',
       'data-radius': props.radius ?? 'rounded',
@@ -52,64 +53,83 @@ export function Accordion<Msg>(h: Html.H<Msg>, props: AccordionProps<Msg>) {
         const body = props.renderContent ? props.renderContent(item.value) : (item.content ?? '');
         return h.div
           .key(item.value)
-          .class('ff-accordion-item')
+          .class(classes.item(props))
+          .attr('data-slot', 'accordion-item')
           .attrs({
             'data-accordion-item': '',
             'data-accordion-highlight': highlight,
             'data-state': state,
           })
           .children(
-            h.div.class('ff-accordion-heading').children(
-              h.button
-                .id(triggerId)
-                .class('ff-accordion-trigger')
-                .attrs({
-                  type: 'button',
-                  'aria-expanded': String(open),
-                  'aria-controls': panelId,
-                  'aria-disabled': String(
-                    !!item.disabled ||
-                      (open && props.type !== 'multiple' && props.collapsible === false),
-                  ),
-                  'data-accordion-trigger': item.value,
-                  'data-state': state,
-                  'data-accordion-hover': '',
-                })
-                .disabled(!!item.disabled)
-                .on('click', props.onPress(item.value))
-                .children(
-                  h.span
-                    .class('ff-accordion-label-grid')
-                    .children(
-                      h.span
-                        .class('ff-accordion-label-ghost')
-                        .attr('aria-hidden', 'true')
-                        .children(item.label),
-                      h.span
-                        .class('ff-accordion-label')
-                        .attr('data-accordion-label', '')
-                        .children(item.label),
+            !props.grouped && highlight === 'item'
+              ? h.div.class(classes.overlay(props, open)).attr('aria-hidden', 'true').children()
+              : null,
+            h.div
+              .class(classes.heading)
+              .attr('data-slot', 'accordion-heading')
+              .children(
+                h.button
+                  .id(triggerId)
+                  .class(classes.trigger(props))
+                  .attr('data-slot', 'accordion-trigger')
+                  .attrs({
+                    type: 'button',
+                    'aria-expanded': String(open),
+                    'aria-controls': panelId,
+                    'aria-disabled': String(
+                      !!item.disabled ||
+                        (open && props.type !== 'multiple' && props.collapsible === false),
                     ),
-                  h.span
-                    .class('ff-accordion-chevron')
-                    .children(
-                      Icon<Msg>('chevron-right', props.icons).attr(
-                        'stroke-width',
-                        open ? '2' : '1.5',
+                    'data-accordion-trigger': item.value,
+                    'data-state': state,
+                    'data-accordion-hover': '',
+                  })
+                  .disabled(!!item.disabled)
+                  .on('click', props.onPress(item.value))
+                  .children(
+                    h.span
+                      .class(classes.labelGrid(props))
+                      .attr('data-slot', 'accordion-label-grid')
+                      .children(
+                        h.span
+                          .class(classes.ghost)
+                          .attr('data-slot', 'accordion-label-ghost')
+                          .style({ fontVariationSettings: classes.semibold })
+                          .attr('aria-hidden', 'true')
+                          .children(item.label),
+                        h.span
+                          .class(classes.label(open))
+                          .attr('data-slot', 'accordion-label')
+                          .style({
+                            fontVariationSettings: open ? classes.semibold : classes.normal,
+                          })
+                          .attr('data-accordion-label', '')
+                          .children(item.label),
                       ),
-                    ),
-                ),
-            ),
+                    h.span
+                      .class(classes.chevron(props, open))
+                      .attr('data-slot', 'accordion-chevron')
+                      .children(
+                        Icon<Msg>('chevron-right', props.icons).attr(
+                          'stroke-width',
+                          open ? '2' : '1.5',
+                        ),
+                      ),
+                  ),
+              ),
             h.div
               .id(panelId)
-              .class('ff-accordion-panel')
+              .class(classes.panel)
+              .attr('data-slot', 'accordion-panel')
               .attrs({
                 role: 'region',
                 'aria-labelledby': triggerId,
                 'data-accordion-panel': '',
                 'data-state': state,
               })
-              .children(h.div.class('ff-accordion-body').children(body)),
+              .children(
+                h.div.class(classes.body(props)).attr('data-slot', 'accordion-body').children(body),
+              ),
           );
       }),
     );

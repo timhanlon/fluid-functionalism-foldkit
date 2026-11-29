@@ -1,3 +1,5 @@
+import * as dt from '../../shared/data-table/classes';
+import * as chipStyle from '../../shared/filter-chips/classes';
 import type { Table as Engine } from '@tanstack/table-core';
 import { childAttributes, type Html, type HtmlBuilder } from 'foldkit/html';
 import * as Button from '../button';
@@ -52,22 +54,26 @@ export function iconTrigger<T>(
   glyph: Html,
   props: Props<T>,
   h: HtmlBuilder<Message>,
+  size = props.size === 'compact' ? ('icon-compact' as const) : ('icon' as const),
 ): NonNullable<Dropdown.Props['trigger']> {
-  const visual = Button.decoration(
-    {
-      label,
-      children: [glyph],
-      variant: 'ghost',
-      size: props.size === 'compact' ? 'icon-compact' : 'icon',
-      radius: props.radius,
-    },
-    h,
-  );
-  return {
-    attributes: visual.attributes.flatMap((attribute) =>
-      'attribute' in attribute ? [attribute] : childAttributes([attribute]),
-    ),
-    children: visual.children,
+  return (open) => {
+    const visual = Button.decoration(
+      {
+        active: open,
+        label,
+        children: [glyph],
+        variant: 'ghost',
+        size,
+        radius: props.radius,
+      },
+      h,
+    );
+    return {
+      attributes: visual.attributes.flatMap((attribute) =>
+        'attribute' in attribute ? [attribute] : childAttributes([attribute]),
+      ),
+      children: visual.children,
+    };
   };
 }
 export function select(
@@ -103,9 +109,9 @@ export function search<T>(model: Model, props: Props<T>, h: HtmlBuilder<Message>
       h,
     );
   return h.div(
-    [h.Class('ff-data-table-search')],
+    [h.DataAttribute('slot', 'data-table-search'), h.Class(dt.search)],
     [
-      icon('search', props.icons, h, { className: 'ff-data-table-search-icon' }),
+      icon('search', props.icons, h, { className: dt.searchIcon }),
       Input.view(
         {
           id: `${model.id}-g${model.generation}-search`,
@@ -137,7 +143,11 @@ export function title<T>(props: Props<T>, table: Engine<T>, h: HtmlBuilder<Messa
       ? 'select'
       : 'none';
   return h[props.titleAs ?? 'h2'](
-    [h.Class('ff-data-table-title'), h.DataAttribute('leading', gutter)],
+    [
+      h.DataAttribute('slot', 'data-table-title'),
+      h.Class(dt.title),
+      h.DataAttribute('leading', gutter),
+    ],
     [props.title ?? props.label],
   );
 }
@@ -261,7 +271,8 @@ export function filterChips<T>(
                 label: `${label}: ${word}`,
                 trigger: {
                   attributes: childAttributes([
-                    h.Class('ff-data-table-filter-segment'),
+                    h.DataAttribute('slot', 'data-table-filter-segment'),
+                    h.Class(chipStyle.segment),
                     h.AriaLabel(`${label}: ${word}`),
                   ]),
                   children: [h.span([], [word])],
@@ -271,6 +282,7 @@ export function filterChips<T>(
                   value: action(change(op)),
                 })),
                 selection: { mode: 'single', value: action(change(current)) },
+                popupClassName: 'w-36',
                 popupAttributes: childAttributes([
                   h.DataAttribute('table-filter-menu', 'operator'),
                 ]),
@@ -309,7 +321,8 @@ export function filterChips<T>(
               ),
               h.label(
                 [
-                  h.Class('ff-data-table-filter-segment'),
+                  h.DataAttribute('slot', 'data-table-filter-segment'),
+                  h.Class(chipStyle.segment),
                   h.Hidden(current.op === 'is empty' || current.op === 'is not empty'),
                 ],
                 [
@@ -325,9 +338,9 @@ export function filterChips<T>(
             ];
           } else if (filter.kind === 'number') {
             controls = [
-              h.span([h.Class('ff-data-table-filter-word')], ['from']),
+              h.span([h.Class(chipStyle.word)], ['from']),
               h.label(
-                [h.Class('ff-data-table-filter-segment')],
+                [h.DataAttribute('slot', 'data-table-filter-segment'), h.Class(chipStyle.segment)],
                 [
                   field(
                     'Min',
@@ -336,7 +349,7 @@ export function filterChips<T>(
                       changed({ ...filter, min: value === '' ? undefined : Number(value) }),
                     'number',
                   ),
-                  h.span([h.Class('ff-data-table-filter-range-connector')], ['to']),
+                  h.span([h.Class(chipStyle.connector)], ['to']),
                   field(
                     'Max',
                     filter.max === undefined ? '' : String(filter.max),
@@ -432,7 +445,7 @@ export function filterChips<T>(
             const dot = (color: Color) =>
               h.span(
                 [
-                  h.Class('ff-data-table-filter-dot'),
+                  h.Class(chipStyle.dot),
                   h.AriaHidden(true),
                   h.Style({
                     background: color === 'gray' ? 'var(--muted-foreground)' : colors[color],
@@ -463,7 +476,8 @@ export function filterChips<T>(
                   label: valueLabel,
                   trigger: {
                     attributes: childAttributes([
-                      h.Class('ff-data-table-filter-segment ff-data-table-filter-values'),
+                      h.DataAttribute('slot', 'data-table-filter-segment'),
+                      h.Class(chipStyle.values),
                       h.AriaLabel(valueLabel),
                       h.DataAttribute('empty', String(!picked.length)),
                     ]),
@@ -473,14 +487,11 @@ export function filterChips<T>(
                         : picked.length === 1
                           ? [
                               picked[0]!.color ? dot(picked[0]!.color) : null,
-                              h.span(
-                                [h.Class('ff-data-table-filter-value-text')],
-                                [picked[0]!.label],
-                              ),
+                              h.span([h.Class(chipStyle.valueText)], [picked[0]!.label]),
                             ]
                           : [
                               h.span(
-                                [h.Class('ff-data-table-filter-dots')],
+                                [h.Class(chipStyle.dots)],
                                 picked
                                   .slice(0, 4)
                                   .flatMap((option) => (option.color ? [dot(option.color)] : [])),
@@ -494,6 +505,7 @@ export function filterChips<T>(
                       .filter((_, index) => filter.values.includes(options[index]!.value))
                       .map((item) => item.value),
                   },
+                  popupClassName: 'w-48',
                   popupAttributes: childAttributes([
                     h.DataAttribute('table-filter-menu', 'options'),
                   ]),
@@ -594,7 +606,7 @@ export function pagination<T>(
       ? `${Math.max(0, Math.min(pageSize, total - (page - 1) * pageSize))} / ${total} rows`
       : `${total} ${total === 1 ? 'row' : 'rows'}`;
   return h.div(
-    [h.Class('ff-data-table-pagination')],
+    [h.DataAttribute('slot', 'data-table-pagination'), h.Class(dt.pagination)],
     [
       h.span([h.Attribute('aria-live', 'polite')], [count]),
       h.div(
@@ -602,7 +614,7 @@ export function pagination<T>(
         [
           sizes.length
             ? h.span(
-                [h.Class('ff-data-table-page-size')],
+                [h.DataAttribute('slot', 'data-table-page-size'), h.Class(dt.pageSize)],
                 [
                   'Rows per page',
                   select(
@@ -624,7 +636,7 @@ export function pagination<T>(
               )
             : null,
           h.span(
-            [h.Class('ff-data-table-page-navigation')],
+            [h.DataAttribute('slot', 'data-table-page-navigation'), h.Class(dt.pageNavigation)],
             [
               h.span([], [`Page ${page} of ${pageCount}`]),
               Button.view<Message>(
@@ -670,7 +682,8 @@ export function selectionBar<T>(
     ? null
     : h.div(
         [
-          h.Class('ff-data-table-selection'),
+          h.DataAttribute('slot', 'data-table-selection'),
+          h.Class(dt.selection),
           h.DataAttribute('size', props.size ?? 'default'),
           h.DataAttribute('radius', props.radius ?? 'rounded'),
           h.OnMount(SelectionPortal({ rootId: model.id })),
@@ -686,17 +699,24 @@ export function selectionBar<T>(
         ],
         [
           h.span(
-            [h.Attribute('aria-live', 'polite')],
+            [h.Class('tabular-nums text-foreground'), h.Attribute('aria-live', 'polite')],
             [
               h.span([h.Class('sr-only')], [`${selected} selected`]),
               h.span(
                 [h.Attribute('aria-hidden', 'true')],
                 [
                   h.span(
-                    [h.Class('ff-data-table-selection-count'), h.DataAttribute('count', digits)],
+                    [
+                      h.DataAttribute('slot', 'data-table-selection-count'),
+                      h.Class(dt.selectionCount),
+                      h.DataAttribute('count', digits),
+                    ],
                     [
                       h.span(
-                        [h.Class('ff-data-table-selection-digits')],
+                        [
+                          h.DataAttribute('slot', 'data-table-selection-digits'),
+                          h.Class(dt.selectionDigits),
+                        ],
                         [...digits].map((digit, index) =>
                           h.span([h.Key(String(digits.length - index))], [digit]),
                         ),
@@ -713,12 +733,9 @@ export function selectionBar<T>(
                 {
                   children: [
                     'Actions',
-                    KeyCap.keys(
-                      { keys: ['⌘', 'K'], className: 'ff-data-table-action-shortcut' },
-                      h,
-                    ),
+                    KeyCap.keys({ keys: ['⌘', 'K'], className: dt.actionShortcut }, h),
                   ],
-                  className: 'ff-data-table-selection-actions',
+                  className: props.size === 'compact' ? 'ml-1 pr-2' : 'ml-1 pr-3',
                   attributes: [
                     h.Attribute('aria-keyshortcuts', 'Meta+k Control+k'),
                     h.DataAttribute('trailing', ''),

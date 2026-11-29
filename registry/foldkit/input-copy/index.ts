@@ -6,7 +6,7 @@ import type { ChildAttribute } from 'foldkit/html';
 import * as Tooltip from '../tooltip';
 import { writeClipboard } from '../../shared/copy-button/clipboard';
 import { icon } from '../icons';
-import '../../shared/input-copy/styles.css';
+import * as classes from '../../shared/input-copy/classes';
 
 export const Model = Schema.Struct({
   tooltip: Tooltip.Model,
@@ -219,10 +219,19 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         type: 'button',
         toView: ({ button }) => {
           const action = h.span(
-            [h.Class('ff-input-copy-action'), h.AriaHidden(true)],
+            [
+              h.Class(classes.action(props, model)),
+              h.DataAttribute('slot', 'input-copy-action'),
+              h.Style({ 'font-variation-settings': classes.normal }),
+              h.AriaHidden(true),
+            ],
             [
               h.span(
-                [h.Class('ff-input-copy-glyph'), h.Key(`result-${model.visualRevision}`)],
+                [
+                  h.Class(classes.glyph(props, model)),
+                  h.DataAttribute('slot', 'input-copy-glyph'),
+                  h.Key(`result-${model.visualRevision}`),
+                ],
                 [
                   model.visualStatus === 'idle'
                     ? icon('copy', props.icons, h)
@@ -255,9 +264,16 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               ),
               props.variant === 'button'
                 ? h.span(
-                    [h.Class('ff-input-copy-action-label'), h.Key(`label-${model.visualRevision}`)],
                     [
-                      h.span([h.Class('ff-input-copy-reserved')], ['Copied']),
+                      h.Class(classes.actionLabel(model)),
+                      h.DataAttribute('slot', 'input-copy-action-label'),
+                      h.Key(`label-${model.visualRevision}`),
+                    ],
+                    [
+                      h.span(
+                        [h.Class(classes.reserved), h.DataAttribute('slot', 'input-copy-reserved')],
+                        ['Copied'],
+                      ),
                       h.span(
                         [],
                         [
@@ -273,13 +289,21 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                 : null,
             ],
           );
-          const value = h.span([h.Class('ff-input-copy-value')], [h.mark([], [props.value])]);
+          const value = h.span(
+            [
+              h.Class(classes.value(props)),
+              h.DataAttribute('slot', 'input-copy-value'),
+              h.Style({ 'font-variation-settings': classes.normal }),
+            ],
+            [h.mark([h.Class(classes.mark)], [props.value])],
+          );
           return h.button(
             [
               ...button,
               ...attributes,
               h.Id(id),
-              h.Class('ff-input-copy-button'),
+              h.Class(classes.button(props)),
+              h.DataAttribute('slot', 'input-copy-button'),
               h.AriaLabel(props.label ? `${statusLabel} ${props.label}` : statusLabel),
             ],
             props.align === 'left' ? [action, value] : [value, action],
@@ -290,7 +314,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     );
   return h.div(
     [
-      h.Class(`ff-input-copy ${props.className ?? ''}`),
+      h.Class(classes.root(props)),
+      h.DataAttribute('slot', 'input-copy'),
       h.OnUnmount(Message.Unmounted()),
       h.OnMouseEnter(Message.RowEntered()),
       h.OnMouseLeave(Message.RowLeft()),
@@ -305,7 +330,17 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       ...(props.disabled ? [h.DataAttribute('disabled', '')] : []),
     ],
     [
-      props.label ? h.span([h.Id(labelId), h.Class('ff-input-copy-label')], [props.label]) : null,
+      props.label
+        ? h.span(
+            [
+              h.Id(labelId),
+              h.Class(classes.label(props)),
+              h.DataAttribute('slot', 'input-copy-label'),
+              h.Style({ 'font-variation-settings': classes.normal }),
+            ],
+            [props.label],
+          )
+        : null,
       props.variant === 'button'
         ? renderButton()
         : h.submodel({

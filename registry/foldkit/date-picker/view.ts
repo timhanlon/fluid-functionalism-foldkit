@@ -1,3 +1,4 @@
+import * as popupStyle from '../../shared/popup/classes';
 import { Option } from 'effect';
 import { Popover } from '@foldkit/ui';
 import { Submodel } from 'foldkit';
@@ -21,8 +22,7 @@ import { formatDuration, timeToMinutes } from '../../shared/date-picker/time';
 import { timeMode, timeValue, timeRangeValue, timeOptions, type TimeFieldName } from './state';
 import { ClearMounted } from './clear-runtime';
 import { Mounted, PanelMounted } from './runtime';
-import '../../shared/popup/styles.css';
-import '../../shared/date-picker/styles.css';
+import * as dateStyle from '../../shared/date-picker/classes';
 export interface Props extends Options {
   readonly variant?: 'outline' | 'ghost';
   readonly radius?: 'rounded' | 'pill' | 'sharp';
@@ -75,7 +75,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   const presetList = () =>
     h.div(
       [
-        h.Class('ff-date-picker-presets'),
+        h.Class(dateStyle.presets),
         h.DataAttribute('slot', 'date-picker-presets'),
         h.Role('group'),
         h.AriaLabel('Presets'),
@@ -92,16 +92,21 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         return h.button(
           [
             h.Type('button'),
-            h.Class('ff-date-picker-preset'),
+            h.DataAttribute('slot', 'date-picker-preset'),
+            h.Class(dateStyle.preset),
             h.AriaPressed(String(active)),
             h.OnClick(Message.Preset({ index })),
           ],
           [
             h.span(
-              [h.Class('ff-date-picker-preset-label')],
+              [h.DataAttribute('slot', 'date-picker-preset-label'), h.Class(dateStyle.presetLabel)],
               [
                 h.span(
-                  [h.AriaHidden(true), h.Class('ff-date-picker-preset-sizer')],
+                  [
+                    h.AriaHidden(true),
+                    h.DataAttribute('slot', 'date-picker-preset-sizer'),
+                    h.Class(dateStyle.presetSizer),
+                  ],
                   [preset.label],
                 ),
                 h.span([], [preset.label]),
@@ -138,16 +143,17 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         placeholder: field === 'time' ? 'Time' : field === 'start' ? 'Start' : 'End',
         size: props.size,
         prefix: h.span(
-          [h.Class('ff-date-picker-icon'), h.AriaHidden(true)],
+          [
+            h.DataAttribute('slot', 'date-picker-icon'),
+            h.Class(dateStyle.icon),
+            h.AriaHidden(true),
+          ],
           [icon(field === 'end' ? 'arrow-right' : 'clock', props.icons, h)],
         ),
         suffix:
           field === 'end' && duration
             ? h.span(
-                [
-                  h.Class('ff-date-picker-duration'),
-                  h.DataAttribute('slot', 'date-picker-duration'),
-                ],
+                [h.Class(dateStyle.duration), h.DataAttribute('slot', 'date-picker-duration')],
                 [duration],
               )
             : undefined,
@@ -156,7 +162,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   return h.div(
     [
       h.Id(model.id),
-      h.Class('ff-date-picker'),
+      h.Class(dateStyle.root),
       h.Role('group'),
       ...(props.label ? [h.AriaLabel(props.label)] : []),
       h.DataAttribute('slot', 'date-picker'),
@@ -193,17 +199,17 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
           isDisabled: props.disabled,
           focusSelector: props.typeable
             ? `#${CSS.escape(triggerId)}`
-            : '.ff-calendar-day[tabindex="0"]',
+            : '[data-slot=calendar-day][tabindex="0"]',
           toView: (info) =>
             h.div(
-              [h.Class('ff-date-picker-date')],
+              [h.DataAttribute('slot', 'date-picker-date'), h.Class(dateStyle.date)],
               [
                 // Keep the focused trigger in place when the backdrop enters or leaves.
                 props.typeable
                   ? h.label(
                       [
                         h.For(triggerId),
-                        h.Class('ff-date-picker-trigger ff-date-picker-typed-trigger'),
+                        h.Class(dateStyle.typedTrigger),
                         h.DataAttribute('slot', 'date-picker-trigger'),
                         h.DataAttribute('datepicker-segment', ''),
                         h.DataAttribute('open', String(model.popover.isOpen)),
@@ -212,21 +218,33 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                       [
                         props.variant !== 'ghost'
                           ? h.span(
-                              [h.Class('ff-date-picker-icon'), h.AriaHidden(true)],
+                              [
+                                h.DataAttribute('slot', 'date-picker-icon'),
+                                h.Class(dateStyle.icon),
+                                h.AriaHidden(true),
+                              ],
                               [icon('calendar', props.icons, h)],
                             )
                           : null,
                         h.span(
-                          [h.Class('ff-date-picker-label')],
+                          [h.DataAttribute('slot', 'date-picker-label'), h.Class(dateStyle.label)],
                           [
                             h.span(
-                              [h.AriaHidden(true), h.Class('ff-date-picker-placeholder-sizer')],
+                              [
+                                h.AriaHidden(true),
+                                h.DataAttribute('slot', 'date-picker-placeholder-sizer'),
+                                h.Class(dateStyle.placeholderSizer),
+                              ],
                               [(model.typedDate ?? (hasValue ? label : '')) || placeholder],
                             ),
                             ...(!props.fitLabel
                               ? [
                                   h.span(
-                                    [h.Class('ff-date-picker-label-sizer'), h.AriaHidden(true)],
+                                    [
+                                      h.DataAttribute('slot', 'date-picker-label-sizer'),
+                                      h.Class(dateStyle.labelSizer),
+                                      h.AriaHidden(true),
+                                    ],
                                     sizer.map((parts) =>
                                       h.span(
                                         [],
@@ -238,7 +256,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                               : []),
                             h.input([
                               h.Id(triggerId),
-                              h.Class('ff-date-picker-text'),
+                              h.DataAttribute('slot', 'date-picker-text'),
+                              h.Class(dateStyle.text),
                               h.Type('text'),
                               h.Attribute('size', '1'),
                               h.Autocomplete('off'),
@@ -278,7 +297,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   : h.button(
                       [
                         ...info.button,
-                        h.Class('ff-date-picker-trigger'),
+                        h.Class(dateStyle.trigger),
                         h.Disabled(!!props.disabled),
                         h.AriaHasPopup('dialog'),
                         h.DataAttribute('open', String(model.popover.isOpen)),
@@ -290,19 +309,27 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                       [
                         props.variant !== 'ghost'
                           ? h.span(
-                              [h.Class('ff-date-picker-icon'), h.AriaHidden(true)],
+                              [
+                                h.DataAttribute('slot', 'date-picker-icon'),
+                                h.Class(dateStyle.icon),
+                                h.AriaHidden(true),
+                              ],
                               [icon('calendar', props.icons, h)],
                             )
                           : null,
                         h.span(
-                          [h.Class('ff-date-picker-label')],
+                          [h.DataAttribute('slot', 'date-picker-label'), h.Class(dateStyle.label)],
                           [
                             h.span([], [label]),
                             ...(props.fitLabel
                               ? []
                               : [
                                   h.span(
-                                    [h.Class('ff-date-picker-label-sizer'), h.AriaHidden(true)],
+                                    [
+                                      h.DataAttribute('slot', 'date-picker-label-sizer'),
+                                      h.Class(dateStyle.labelSizer),
+                                      h.AriaHidden(true),
+                                    ],
                                     sizer.map((parts) =>
                                       h.span(
                                         [],
@@ -312,7 +339,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                                   ),
                                   h.span(
                                     [
-                                      h.Class('ff-date-picker-placeholder-sizer'),
+                                      h.DataAttribute('slot', 'date-picker-placeholder-sizer'),
+                                      h.Class(dateStyle.placeholderSizer),
                                       h.AriaHidden(true),
                                     ],
                                     [placeholder],
@@ -326,7 +354,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   ? h.div(
                       [
                         ...info.backdrop,
-                        h.Class('ff-popup-backdrop'),
+                        h.Class(popupStyle.shield),
+                        h.DataAttribute('popup-backdrop', ''),
                         h.AriaHidden(true),
                         h.DataAttribute('slot', 'popup-shield'),
                         h.DataAttribute('shield-for', `${model.popover.id}-panel`),
@@ -339,7 +368,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   ? h.div(
                       [
                         ...info.panel,
-                        h.Class('ff-popup ff-date-picker-popup'),
+                        h.Class(`${popupStyle.panel} ${dateStyle.popup}`),
+                        h.DataAttribute('popup', ''),
                         h.Role('dialog'),
                         h.AriaLabel(props.label ?? (rangeMode ? 'Choose dates' : 'Choose a date')),
                         h.DataAttribute('slot', 'date-picker-popup'),
@@ -353,11 +383,18 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                       ],
                       [
                         h.div(
-                          [h.Class('ff-date-picker-content'), h.OnMount(PanelMounted())],
+                          [
+                            h.DataAttribute('slot', 'date-picker-content'),
+                            h.Class(dateStyle.content),
+                            h.OnMount(PanelMounted()),
+                          ],
                           [
                             showPresets && !stacked ? presetList() : null,
                             h.div(
-                              [h.Class('ff-date-picker-calendar')],
+                              [
+                                h.DataAttribute('slot', 'date-picker-calendar'),
+                                h.Class(dateStyle.calendar),
+                              ],
                               [
                                 h.submodel({
                                   slotId: 'calendar',
@@ -384,12 +421,28 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         },
       }),
       timed && !twoRows
-        ? h.span([h.Class('ff-date-picker-time-divider'), h.AriaHidden(true)], [])
+        ? h.span(
+            [
+              h.DataAttribute('slot', 'date-picker-time-divider'),
+              h.Class(dateStyle.timeDivider),
+              h.AriaHidden(true),
+            ],
+            [],
+          )
         : null,
-      twoRows ? h.span([h.Class('ff-date-picker-row-divider'), h.AriaHidden(true)], []) : null,
+      twoRows
+        ? h.span(
+            [
+              h.DataAttribute('slot', 'date-picker-row-divider'),
+              h.Class(dateStyle.rowDivider),
+              h.AriaHidden(true),
+            ],
+            [],
+          )
+        : null,
       timed
         ? h.span(
-            [h.Class('ff-date-picker-times')],
+            [h.DataAttribute('slot', 'date-picker-times'), h.Class(dateStyle.times)],
             kind === 'time' ? [timeField('time')] : [timeField('start'), timeField('end')],
           )
         : null,
@@ -398,7 +451,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             [
               h.Type('button'),
               h.Key('clear'),
-              h.Class('ff-date-picker-clear'),
+              h.Class(dateStyle.clear),
               h.DataAttribute('clear-state', model.clearState),
               h.DataAttribute('clear-generation', String(model.clearGeneration)),
               h.OnMount(ClearMounted()),

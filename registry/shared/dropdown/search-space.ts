@@ -2,8 +2,8 @@
  * Only an input event samples layout. Commits count rows and update the empty
  * footer; they never measure geometry or retain references to row elements. */
 export function mountSearchSpace(input: HTMLInputElement): () => void {
-  const viewport = input.closest<HTMLElement>('.ff-popup-viewport');
-  const header = input.closest<HTMLElement>('.ff-dropdown-search');
+  const viewport = input.closest<HTMLElement>('[data-popup-viewport]');
+  const header = input.closest<HTMLElement>('[data-dropdown-search]');
   if (!viewport || !header) return () => {};
   const property = '--dropdown-empty-height';
   const previous = viewport.style.getPropertyValue(property);

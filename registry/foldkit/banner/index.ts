@@ -4,7 +4,7 @@ import * as Button from '../button';
 import { icon } from '../icons';
 import { Model, Message } from './state';
 import { Mounted, defaultMotion, type MotionConfig } from './runtime';
-import '../../shared/banner/styles.css';
+import * as classes from '../../shared/banner/classes';
 export { Model, Message, OutMessage, init, update } from './state';
 export { defaultMotion, type MotionConfig } from './runtime';
 export type Status = 'default' | 'info' | 'success' | 'warning' | 'error';
@@ -37,7 +37,7 @@ export function action<Message>(
       ...props,
       variant: props.variant ?? 'secondary',
       size: 'compact',
-      className: `ff-banner-action ${props.className ?? ''}`,
+      className: classes.action(props.variant ?? 'secondary', props.className),
       attributes: [
         ...(props.attributes ?? []),
         h.DataAttribute('banner-action', props.variant ?? 'secondary'),
@@ -46,13 +46,7 @@ export function action<Message>(
     h,
   );
 }
-const tones: Record<Status, string> = {
-  default: 'var(--foreground)',
-  info: 'var(--info)',
-  success: 'var(--success)',
-  warning: 'var(--warning)',
-  error: 'var(--destructive)',
-};
+
 function glyph(status: Status, icons: string | undefined, h: HtmlBuilder<Message>): Html {
   if (status === 'default') return icon('info', icons, h);
   return h.svg(
@@ -100,7 +94,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   return h.div(
     [
       h.Id(model.id),
-      h.Class('ff-banner-row'),
+      h.Class(classes.row(props.variant === 'fixed')),
       h.DataAttribute('variant', props.variant ?? 'inline'),
       h.DataAttribute('banner-phase', model.transitionState),
       h.DataAttribute('banner-generation', String(model.transitionGeneration)),
@@ -108,14 +102,14 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     ],
     [
       h.div(
-        [h.Class('ff-banner-clip')],
+        [h.Class('min-h-0')],
         [
           h.div(
-            [h.Class('ff-banner-motion')],
+            [h.Style({ transformOrigin: 'top' }), h.DataAttribute('slot', 'banner-motion')],
             [
               h.div(
                 [
-                  h.Class(`ff-banner ${props.className ?? ''}`),
+                  h.Class(classes.root(props)),
                   h.Role(
                     props.role ?? (status === 'error' || status === 'warning' ? 'alert' : 'status'),
                   ),
@@ -130,16 +124,25 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   h.DataAttribute('variant', props.variant ?? 'inline'),
                   h.DataAttribute('size', props.size ?? 'default'),
                   h.DataAttribute('radius', props.radius ?? 'rounded'),
-                  h.Style({ '--banner-tone': tones[status] }),
+                  h.Style(classes.fill(status, props.contrast, props.variant === 'fixed')),
                 ],
                 [
                   h.span(
-                    [h.Class('ff-banner-icon'), h.AriaHidden(true)],
+                    [
+                      h.DataAttribute('slot', 'banner-icon'),
+                      h.Class(
+                        classes.icon(props.size) +
+                          ' ' +
+                          (props.size === 'compact' ? '[&_svg]:size-4' : '[&_svg]:size-5'),
+                      ),
+                      h.AriaHidden(true),
+                    ],
                     [props.icon ?? glyph(status, props.icons, h)],
                   ),
                   h.p(
                     [
-                      h.Class('ff-banner-title'),
+                      h.Class(classes.title(props.size)),
+                      h.Style({ fontVariationSettings: "'wght' 550,'opsz' 18" }),
                       h.DataAttribute('slot', 'banner-title'),
                       ...(props.titleId ? [h.Id(props.titleId)] : []),
                     ],
@@ -148,7 +151,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                   described
                     ? h.p(
                         [
-                          h.Class('ff-banner-description'),
+                          h.Class(classes.description(props.size)),
                           h.DataAttribute('slot', 'banner-description'),
                           ...(props.descriptionId ? [h.Id(props.descriptionId)] : []),
                         ],
@@ -156,20 +159,24 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                       )
                     : null,
                   props.renderActions
-                    ? h.div([h.Class('ff-banner-actions')], props.renderActions(h))
+                    ? h.div([h.Class(classes.actions(props.size))], props.renderActions(h))
                     : null,
                   props.dismissible
-                    ? Button.view(
-                        {
-                          children: [icon('x', props.icons, h)],
-                          label: props.dismissLabel ?? 'Dismiss',
-                          variant: 'ghost',
-                          size: 'icon-compact',
-                          radius: props.radius,
-                          className: 'ff-banner-dismiss',
-                          onClick: Message.Dismissed(),
-                        },
-                        h,
+                    ? h.button(
+                        [
+                          h.Type('button'),
+                          h.Attribute('aria-label', props.dismissLabel ?? 'Dismiss'),
+                          h.DataAttribute('slot', 'banner-dismiss'),
+                          h.Class(
+                            classes.dismiss(props) +
+                              ' ' +
+                              (props.size === 'compact'
+                                ? '[&_svg]:size-[13px]'
+                                : '[&_svg]:size-[15px]'),
+                          ),
+                          h.OnClick(Message.Dismissed()),
+                        ],
+                        [icon('x', props.icons, h)],
                       )
                     : null,
                 ],

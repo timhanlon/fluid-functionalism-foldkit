@@ -12,8 +12,8 @@ export const Mounted = Mount.defineStream('Combobox.Chips', {
         Effect.sync(() => {
           if (!(element instanceof HTMLElement)) return () => {};
           const root = element,
-            field = root.closest<HTMLElement>('.ff-combobox-input-wrapper'),
-            combo = root.closest<HTMLElement>('.ff-combobox'),
+            field = root.closest<HTMLElement>('[data-slot=combobox-input-wrapper]'),
+            combo = root.closest<HTMLElement>('[data-slot=combobox]'),
             input = root.querySelector<HTMLInputElement>('input');
           if (!field || !input || !combo) return () => {};
           const chips = () => [

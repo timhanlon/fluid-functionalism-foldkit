@@ -11,7 +11,7 @@ export function mountPopupKeys(
   options: { readonly trigger: string; readonly rows: string },
 ): () => void {
   const owner = field.ownerDocument;
-  const popup = () => field.querySelector<HTMLElement>('.ff-popup');
+  const popup = () => field.querySelector<HTMLElement>('[data-popup]');
   const onward: Record<string, string> = {
     ArrowDown: 'ArrowDown',
     ArrowUp: 'ArrowUp',

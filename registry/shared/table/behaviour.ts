@@ -21,8 +21,8 @@ export function mountTable(root: HTMLElement, markers: 'move' | 'copy' = 'move')
     root.style.setProperty('--table-view-w', `${root.clientWidth}px`);
   });
   viewport.observe(root);
-  const owns = (row: HTMLElement) => row.closest('.ff-table') === root;
-  const rows = () => [...root.querySelectorAll<HTMLElement>('.ff-table-row')].filter(owns);
+  const owns = (row: HTMLElement) => row.closest('[data-table-root]') === root;
+  const rows = () => [...root.querySelectorAll<HTMLElement>('[data-slot=table-row]')].filter(owns);
   const rules = mountCoveredRules(root, rows);
   const marker = mountHoverMarker(root, markers);
   let active: HTMLElement | undefined;
@@ -60,7 +60,7 @@ export function mountTable(root: HTMLElement, markers: 'move' | 'copy' = 'move')
     snapFrame = 0;
   let heldSlot: number | null = null;
   const hover = mountHover(root, {
-    itemSelector: '.ff-table-row[data-fluid-hover-index]',
+    itemSelector: '[data-slot=table-row][data-fluid-hover-index]',
     ownsItem: owns,
     nearest: false,
     axis: 'y',
@@ -71,7 +71,7 @@ export function mountTable(root: HTMLElement, markers: 'move' | 'copy' = 'move')
     followLayout: true,
     ignoreLayoutMutation: (record) => {
       const visual =
-        '.ff-table-markers,.ff-table-marker-carrier,.ff-selection-background,.ff-table-head-highlight';
+        '[data-slot=table-markers],[data-slot=table-marker-carrier],[data-slot=selection-fill],[data-slot=table-head-highlight]';
       if (record.target instanceof Element && record.target.closest(visual)) return true;
       const changed = [...record.addedNodes, ...record.removedNodes];
       return (

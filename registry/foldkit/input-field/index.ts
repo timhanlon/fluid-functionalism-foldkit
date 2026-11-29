@@ -1,7 +1,7 @@
 import { Input as Primitive } from '@foldkit/ui';
 import type { Attribute, Html, HtmlBuilder } from 'foldkit/html';
 import { icon } from '../icons';
-import '../../shared/input-field/styles.css';
+import * as classes from '../../shared/input-field/classes';
 
 export interface Props<Message> {
   readonly id: string;
@@ -40,7 +40,7 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
       toView: ({ input, label, description }) =>
         h.div(
           [
-            h.Class(`ff-input-field ${props.className ?? ''}`),
+            h.Class(classes.root(props)),
             h.DataAttribute('input-field', ''),
             ...(props.size ? [h.DataAttribute('size', props.size)] : []),
             ...(props.radius ? [h.DataAttribute('radius', props.radius)] : []),
@@ -49,25 +49,57 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
           ],
           [
             h.label(
+              [...label, h.Class(classes.label(props))],
               [
-                ...label,
-                h.Class(`ff-input-label ${props.labelHidden ? 'ff-input-label-hidden' : ''}`),
+                h.span(
+                  [
+                    h.Class(classes.reserve),
+                    h.AriaHidden(true),
+                    h.Style({ 'font-variation-settings': classes.semibold }),
+                  ],
+                  [props.label],
+                ),
+                h.span(
+                  [
+                    h.Class(classes.caption(props)),
+                    h.Style({ 'font-variation-settings': classes.normal }),
+                  ],
+                  [props.label],
+                ),
               ],
-              [props.label],
             ),
             // A second label makes the icon and empty padding focus the control natively.
             h.label(
-              [...label, h.Class('ff-input-surface')],
+              [...label, h.Class(classes.surface(props)), h.DataAttribute('slot', 'input-surface')],
               [
                 props.icon
-                  ? h.span([h.Class('ff-input-icon'), h.AriaHidden(true)], [props.icon])
+                  ? h.span(
+                      [
+                        h.Class(classes.icon(props)),
+                        h.DataAttribute('slot', 'input-icon'),
+                        h.AriaHidden(true),
+                      ],
+                      [props.icon],
+                    )
                   : null,
-                h.input([...input, h.Class('ff-input-control'), ...(props.attributes ?? [])]),
+                h.input([
+                  ...input,
+                  h.AriaLabel(props.label),
+                  h.Class(classes.control(props)),
+                  h.DataAttribute('slot', 'input-control'),
+                  h.Style({ 'font-variation-settings': classes.normal }),
+                  ...(props.attributes ?? []),
+                ]),
               ],
             ),
             props.error
               ? h.div(
-                  [...description, h.Class('ff-input-error')],
+                  [
+                    ...description,
+                    h.Class(classes.error(props)),
+                    h.DataAttribute('slot', 'input-error'),
+                    h.Style({ 'font-variation-settings': classes.normal }),
+                  ],
                   [
                     h.span(
                       [h.AriaHidden(true), h.Class('contents')],

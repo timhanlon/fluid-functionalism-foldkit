@@ -2,7 +2,6 @@ import { defineSilentMountWithArgs } from '../silent-mount';
 // Fluid Functionalism f801409, registry/default/data-table.tsx rowGhost.
 import { Effect, Schema } from 'effect';
 import { CustomElement } from 'foldkit';
-import '../../shared/data-table/ghost.css';
 import { mountRowGhost } from '../../shared/data-table/row-ghost-runtime';
 
 import { Point, pointProperty } from '../../shared/data-table/ghost-surface';

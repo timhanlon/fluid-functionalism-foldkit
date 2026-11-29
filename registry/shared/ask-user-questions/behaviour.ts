@@ -49,10 +49,10 @@ export function mountAskUserQuestions(
     if (previousStep !== element.dataset.auqStep) {
       previousStep = element.dataset.auqStep ?? '';
       hover?.dispose();
-      const options = element.querySelector<HTMLElement>('.auq-options');
+      const options = element.querySelector<HTMLElement>('[data-slot=question-options]');
       hover = options
         ? mountHover(options, {
-            itemSelector: '[data-auq-option],.auq-other',
+            itemSelector: '[data-auq-option],[data-slot=question-other]',
             nearest: true,
             axis: 'y',
             followLayout: true,
@@ -72,7 +72,7 @@ export function mountAskUserQuestions(
     send,
     activeIndex: () => hover?.active ?? null,
     markFocusRestore: () => {
-      if (element.querySelector('.auq-options')?.contains(document.activeElement))
+      if (element.querySelector('[data-slot=question-options]')?.contains(document.activeElement))
         restoreKeyboardFocus = true;
     },
   });

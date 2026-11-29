@@ -2,7 +2,7 @@ import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { mountHover } from '../../../src/fluid-hover/engine';
 import { domMount } from '../dom-mount';
-import '../../shared/input-field/styles.css';
+import { group } from '../../shared/input-field/classes';
 
 /** Fluid's hover over the group's own fields; it draws no highlight. */
 export const GroupHover = domMount(
@@ -13,7 +13,7 @@ export const GroupHover = domMount(
       axis: 'y',
       nearest: false,
       renderHighlight: false,
-      ownsItem: (item) => item.closest('.ff-input-group') === element,
+      ownsItem: (item) => item.closest('[data-slot=input-group]') === element,
     }).dispose,
 );
 
@@ -30,7 +30,8 @@ export function InputGroup<Msg, C extends View.Children<Msg>>(
   props: InputGroupProps<Msg, C>,
 ) {
   return h.div
-    .class('ff-input-group', props.className)
+    .class(group(props.className))
+    .attr('data-slot', 'input-group')
     .attrs({ 'data-size': props.size ?? 'default', 'data-radius': props.radius ?? 'rounded' })
     .onMount(GroupHover({}))
     .children(props.children);

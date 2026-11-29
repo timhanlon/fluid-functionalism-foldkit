@@ -5,6 +5,8 @@ import { animate, type AnimationPlaybackControls } from 'motion';
 import { spring } from '../motion';
 import { mountExpansion } from './expansion-runtime';
 import { mountSortArrows } from './sort-arrows';
+import { mountLoadingSwap } from './loading-swap';
+import { mountAdmission } from './row-admission';
 import { mountColumnSizing } from './sizing-runtime';
 
 /** A drag cancelled by the browser (the handle's pointercancel). */
@@ -13,6 +15,7 @@ export interface CancelledDragEvent {
   readonly message: { readonly _tag: 'CancelledDrag' };
 }
 export type TableEvent =
+  | { readonly _tag: 'RowsAdmitted'; readonly ids: string[] }
   | { readonly _tag: 'ColumnResized'; readonly columnId: string; readonly width: number }
   | {
       readonly _tag: 'ColumnsMeasured';
@@ -74,6 +77,8 @@ const Message = {
 
 export function mountTable(root: HTMLElement, send: (message: TableEvent) => void): () => void {
   const expansion = mountExpansion(root);
+  const disposeLoadingSwap = mountLoadingSwap(root);
+  const disposeAdmission = mountAdmission(root, (ids) => send({ _tag: 'RowsAdmitted', ids }));
   const disposeSizing = mountColumnSizing(root, (config, widths) =>
     send(
       Message.ColumnsMeasured({
@@ -89,7 +94,7 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
   // beside their trigger) is not the table's: its clicks and keys are the
   // control's, as they are when the popup sits in the body.
   const owns = (element: Element) =>
-    element.closest('.ff-data-table') === root && !element.closest('[popover]');
+    element.closest('[data-ff-table]') === root && !element.closest('[popover]');
   const control =
     'button,a,input,textarea,select,[role="combobox"],[role="checkbox"],[role="menuitem"],[contenteditable="true"]';
   let pressedControl = false;
@@ -288,7 +293,7 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
     }
     const current = event.target.closest<HTMLElement>('tr[data-row-id]');
     if (!current || event.target !== current) return;
-    const surface = current.closest<HTMLElement>('.ff-table');
+    const surface = current.closest<HTMLElement>('[data-table-root]');
     if (
       event.altKey &&
       !event.ctrlKey &&
@@ -426,7 +431,7 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
   const capture = (play = false) => {
     const items = [
       ...root.querySelectorAll<HTMLElement>('th[data-column],td[data-column],tr[data-row-id]'),
-    ].filter((node) => !node.closest('.ff-data-table-closing'));
+    ].filter((node) => !node.closest('[data-table-closing]'));
     const live = new Set(items);
     for (const node of positions.keys()) if (!live.has(node)) positions.delete(node);
     for (const node of items) {
@@ -481,6 +486,8 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
     expansion.dispose();
     disposeSortArrows();
     disposeSizing();
+    disposeAdmission();
+    disposeLoadingSwap();
     clearTimeout(headerClick);
     up();
     cancelAnimationFrame(layoutFrame);

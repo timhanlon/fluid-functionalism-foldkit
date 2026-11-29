@@ -1,3 +1,4 @@
+import { previous as previousClass } from '../../shared/tooltip/classes';
 import { Effect, Queue, Schema, Stream } from 'effect';
 import { Mount } from 'foldkit';
 import { animate, type AnimationPlaybackControls } from 'motion';
@@ -70,8 +71,8 @@ export function mountBubble(box: HTMLElement, send: (message: BubbleMessage) => 
       ? tree.getElementById(box.dataset.tooltipGroupId ?? '')
       : null
   ) as Host | null;
-  const shape = box.querySelector<HTMLElement>('.ff-tooltip-shape');
-  const label = box.querySelector<HTMLElement>('.ff-tooltip-label');
+  const shape = box.querySelector<HTMLElement>('[data-slot=tooltip-shape]');
+  const label = box.querySelector<HTMLElement>('[data-slot=tooltip-label]');
   if (
     !panel ||
     !host ||
@@ -114,7 +115,7 @@ export function mountBubble(box: HTMLElement, send: (message: BubbleMessage) => 
     label.style.transform = `translate(${value.rideX}px, ${value.rideY}px)`;
     if (previousLabel) {
       previousLabel.style.opacity = String(value.previous);
-      previousLabel.style.transform = `translate(-50%, -50%) translate(${value.rideX}px, ${value.rideY}px)`;
+      previousLabel.style.transform = `translate(${value.rideX}px, ${value.rideY}px)`;
     }
   };
   const settle = () => {
@@ -191,7 +192,8 @@ export function mountBubble(box: HTMLElement, send: (message: BubbleMessage) => 
     for (const node of [clone, ...clone.querySelectorAll<HTMLElement>('*')])
       node.removeAttribute('id');
     clone.setAttribute('aria-hidden', 'true');
-    clone.classList.add('ff-tooltip-previous');
+    clone.className = previousClass;
+    clone.dataset.slot = 'tooltip-previous';
     from.release();
     const b = box.getBoundingClientRect(),
       scale = b.width / box.offsetWidth || 1;

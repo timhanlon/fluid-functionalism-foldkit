@@ -1,10 +1,10 @@
+import * as classes from '../../shared/card/classes';
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { domMount } from '../dom-mount';
 import { Icon } from '../icons';
 import { mountCardGroup } from '../../shared/card/behaviour';
 import { columns, dividers } from '../../shared/card/layout';
-import '../../shared/card/styles.css';
 
 export type Orientation = 'card' | 'inline';
 export type Border = 'none' | 'outlined';
@@ -58,7 +58,7 @@ interface GroupContext {
 
 export const CardImage = <Msg>(h: Html.H<Msg>, props: ImageProps) =>
   h.img
-    .class('ff-card-image')
+    .class(classes.image)
     .attrs({ src: props.src, alt: props.alt ?? '', 'data-slot': 'card-image' });
 
 function render<Msg>(h: Html.H<Msg>, props: CardProps<Msg>, group?: GroupContext) {
@@ -79,7 +79,8 @@ function render<Msg>(h: Html.H<Msg>, props: CardProps<Msg>, group?: GroupContext
     if (props.href) {
       const link = h.a
         .key('overlay')
-        .class('ff-card-overlay')
+        .attr('data-slot', 'card-overlay')
+        .class(classes.overlay)
         .attrs({
           'aria-label': label,
           href: props.href,
@@ -90,7 +91,8 @@ function render<Msg>(h: Html.H<Msg>, props: CardProps<Msg>, group?: GroupContext
     }
     const button = h.button
       .key('overlay')
-      .class('ff-card-overlay')
+      .attr('data-slot', 'card-overlay')
+      .class(classes.overlay)
       .attrs({
         'aria-label': label,
         type: 'button',
@@ -101,7 +103,7 @@ function render<Msg>(h: Html.H<Msg>, props: CardProps<Msg>, group?: GroupContext
   const rest = [...(props.leading ? [props.leading] : []), ...props.children];
   const root = h.div.key(props.key ?? String(group?.index ?? 'card'));
   return (props.style ? root.style(props.style) : root)
-    .class('ff-card')
+    .class(classes.root(props, group, clickable))
     .attrs({
       'data-slot': 'card',
       'data-card-index': String(group?.index ?? 0),
@@ -124,18 +126,28 @@ function render<Msg>(h: Html.H<Msg>, props: CardProps<Msg>, group?: GroupContext
     })
     .children(
       props.selected
-        ? h.span.key('selected').class('ff-card-selected').attr('aria-hidden', 'true')
+        ? h.span
+            .key('selected')
+            .attr('data-slot', 'card-selected')
+            .class(classes.selected(props.radius))
+            .attr('aria-hidden', 'true')
         : null,
-      h.span.key('divider-bottom').class('ff-card-divider-bottom').attr('aria-hidden', 'true'),
-      h.span.key('divider-right').class('ff-card-divider-right').attr('aria-hidden', 'true'),
+      h.span.key('divider-bottom').class(classes.dividerBottom).attr('aria-hidden', 'true'),
+      h.span.key('divider-right').class(classes.dividerRight).attr('aria-hidden', 'true'),
       overlay,
       props.image ? CardImage(h, props.image).key('image') : null,
-      inlineImage ? h.div.key('body').class('ff-card-inline-image-body').children(rest) : rest,
+      inlineImage
+        ? h.div
+            .key('body')
+            .class(classes.inlineImageBody(props.size === 'compact'))
+            .children(rest)
+        : rest,
       props.dismissible
         ? (() => {
             const dismiss = h.button
               .key('dismiss')
-              .class('ff-card-dismiss')
+              .attr('data-slot', 'card-dismiss')
+              .class(classes.dismiss(props))
               .attrs({ type: 'button', 'aria-label': 'Dismiss' });
             return (
               props.onDismiss !== undefined ? dismiss.on('click', props.onDismiss) : dismiss
@@ -154,7 +166,7 @@ export function CardGroup<Msg>(h: Html.H<Msg>, props: CardGroupProps<Msg>) {
   const width = columns(props.columns);
   const selected = props.cards.findIndex((card) => card.selected);
   return h.div
-    .class('ff-card-group')
+    .class(classes.group(props))
     .attrs({
       'data-slot': 'card-group',
       'data-orientation': props.orientation ?? 'card',
@@ -193,29 +205,26 @@ export function CardGroup<Msg>(h: Html.H<Msg>, props: CardGroupProps<Msg>) {
 
 type Children<Msg> = View.Children<Msg, never>;
 export const CardHeader = <Msg>(h: Html.H<Msg>, children: Children<Msg>) =>
-  h.div.class('ff-card-header').attr('data-slot', 'card-header').children(children);
+  h.div.class(classes.header).attr('data-slot', 'card-header').children(children);
 export const CardDescription = <Msg>(h: Html.H<Msg>, children: Children<Msg>) =>
-  h.p.class('ff-card-description').attr('data-slot', 'card-description').children(children);
+  h.p.class(classes.description).attr('data-slot', 'card-description').children(children);
 export const CardAction = <Msg>(h: Html.H<Msg>, children: Children<Msg>) =>
-  h.div.class('ff-card-action').attr('data-slot', 'card-action').children(children);
+  h.div.class(classes.action).attr('data-slot', 'card-action').children(children);
 export const CardContent = <Msg>(h: Html.H<Msg>, children: Children<Msg>) =>
-  h.div.class('ff-card-content').attr('data-slot', 'card-content').children(children);
+  h.div.class(classes.content).attr('data-slot', 'card-content').children(children);
 export const CardFooter = <Msg>(h: Html.H<Msg>, children: Children<Msg>) =>
-  h.div.class('ff-card-footer').attr('data-slot', 'card-footer').children(children);
+  h.div.class(classes.footer).attr('data-slot', 'card-footer').children(children);
 /** @deprecated The reference keeps this compatibility part but starts cards with a title. */
 export const CardEyebrow = <Msg>(h: Html.H<Msg>, children: Children<Msg>) =>
-  h.span.class('ff-card-eyebrow').attr('data-slot', 'card-eyebrow').children(children);
+  h.span.class(classes.eyebrow).attr('data-slot', 'card-eyebrow').children(children);
 
 export function CardTitle<Msg>(h: Html.H<Msg>, children: Children<Msg>) {
   return h.span
-    .class('ff-card-title')
+    .class(classes.title)
     .attr('data-slot', 'card-title')
     .children(
-      h.span
-        .class('ff-card-title-reserve', 'invisible')
-        .attr('aria-hidden', 'true')
-        .children(children),
-      h.span.class('ff-card-title-text').children(children),
+      h.span.class(classes.titleReserve).attr('aria-hidden', 'true').children(children),
+      h.span.class(classes.titleText).children(children),
     );
 }
 
@@ -230,17 +239,17 @@ export function CardMedia<Msg>(h: Html.H<Msg>, props: MediaProps<Msg>) {
     const logos = typeof props.logo === 'string' ? [props.logo] : props.logo;
     const size = props.size ?? 22;
     return h.span
-      .class('ff-card-media')
+      .class(classes.media)
       .attr('data-slot', 'card-media')
       .children(
         logos.map((src, index) =>
           h.span
             .key(src)
-            .class('ff-card-logo-pair')
+            .class(classes.logoPair)
             .children(
-              index > 0 ? h.span.class('ff-card-logo-connector').attr('aria-hidden', 'true') : null,
+              index > 0 ? h.span.class(classes.logoConnector).attr('aria-hidden', 'true') : null,
               h.img
-                .class('ff-card-logo')
+                .class(classes.logo)
                 .attrs({ src, alt: props.logoAlt ?? '', width: String(size), height: String(size) })
                 .style({ width: `${size}px`, height: `${size}px` }),
             ),
@@ -249,7 +258,7 @@ export function CardMedia<Msg>(h: Html.H<Msg>, props: MediaProps<Msg>) {
   }
   return props.icon
     ? h.span
-        .class('ff-card-media', 'ff-card-media-icon')
+        .class(classes.mediaIcon)
         .attrs({ 'data-slot': 'card-media', 'aria-hidden': 'true' })
         .children(props.icon)
     : null;
@@ -264,18 +273,18 @@ export function CardFeature<Msg>(
   },
 ) {
   return h.div
-    .class('ff-card-feature')
+    .class(classes.feature)
     .attr('data-slot', 'card-feature')
     .children(
       props.icon
-        ? h.span.class('ff-card-feature-icon').attr('aria-hidden', 'true').children(props.icon)
+        ? h.span.class(classes.featureIcon).attr('aria-hidden', 'true').children(props.icon)
         : null,
       h.div
-        .class('ff-card-feature-copy')
+        .class(classes.featureCopy)
         .children(
-          h.span.class('ff-card-feature-title').children(props.title),
+          h.span.class(classes.featureTitle).children(props.title),
           props.description
-            ? h.span.class('ff-card-feature-description').children(props.description)
+            ? h.span.class(classes.featureDescription).children(props.description)
             : null,
         ),
     );
@@ -297,17 +306,18 @@ export function CardButton<Msg>(h: Html.H<Msg>, props: CardButtonProps<Msg>) {
   const position = props.iconPosition ?? (props.external ? 'end' : 'start');
   const children = [
     position === 'start' ? (props.icon ?? null) : null,
-    h.span.class('ff-card-button-label').children(props.children),
+    h.span.class(classes.buttonLabel).children(props.children),
     position === 'end' ? (props.icon ?? null) : null,
     props.external
       ? Icon<Msg>('arrow-right', props.icons)
-          .class('ff-card-external-icon')
+          .attr('data-slot', 'card-external-icon')
+          .class(classes.externalIcon)
           .attr('stroke-width', '1.5')
       : null,
   ];
   const variant = props.variant ?? 'ghost';
   if (props.href) {
-    const link = h.a.class('ff-card-button').attrs({
+    const link = h.a.class(classes.button(props.variant)).attrs({
       'data-variant': variant,
       href: props.href,
       target: props.external ? '_blank' : undefined,
@@ -318,7 +328,7 @@ export function CardButton<Msg>(h: Html.H<Msg>, props: CardButtonProps<Msg>) {
     );
   }
   const button = h.button
-    .class('ff-card-button')
+    .class(classes.button(props.variant))
     .attrs({ type: 'button', 'data-variant': variant })
     .disabled(!!props.disabled);
   return (props.onClick !== undefined ? button.on('click', props.onClick) : button).children(

@@ -11,3 +11,10 @@ export const iconDefinitions: Readonly<Record<string, Definitions>> = {
 };
 export { phosphorRegular, untitled };
 export type { IconName } from './data';
+
+export const iconStroke = (library?: string) =>
+  library === 'Lucide' || library === 'Tabler'
+    ? 'stroke-2'
+    : library === 'HugeIcons' || library === 'Phosphor'
+      ? undefined
+      : 'stroke-1';

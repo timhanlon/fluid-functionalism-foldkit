@@ -4,7 +4,13 @@ import { defineMessageUnion } from 'foldkit/message';
 import * as Button from '../button';
 import { icon } from '../icons';
 import { writeClipboard } from '../../shared/copy-button/clipboard';
-import '../../shared/copy-button/styles.css';
+import {
+  announcementClass,
+  copyButtonClass,
+  copyIconClass,
+  glyphClass,
+  iconStyle,
+} from '../../shared/copy-button/classes';
 
 export const Model = Schema.Struct({
   copied: Schema.Boolean,
@@ -90,23 +96,24 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     {
       children: [
         props.label ?? 'Copy prompt',
-        model.copied ? h.span([h.Class('ff-copy-announcement')], ['Copied']) : null,
+        model.copied ? h.span([h.Class(announcementClass)], ['Copied']) : null,
       ],
       onClick: Message.Clicked(),
       size: props.size,
       radius: props.radius,
       variant: props.variant,
-      className: `ff-copy-button ${props.className ?? ''}`,
+      className: copyButtonClass(props.className),
       attributes: [h.Attribute('aria-live', 'polite'), h.OnUnmount(Message.Unmounted())],
       leadingIcon: h.span(
         [
-          h.Class('ff-copy-icon'),
+          h.Class(copyIconClass),
+          h.Style(iconStyle(props.size)),
           h.DataAttribute('copied', String(model.copied)),
           h.AriaHidden(true),
         ],
         [
-          h.span([h.Class('ff-copy-glyph')], [icon('copy', props.icons, h)]),
-          h.span([h.Class('ff-copy-check')], [icon('check', props.icons, h)]),
+          h.span([h.Class(glyphClass(!model.copied))], [icon('copy', props.icons, h)]),
+          h.span([h.Class(glyphClass(model.copied))], [icon('check', props.icons, h)]),
         ],
       ),
     },

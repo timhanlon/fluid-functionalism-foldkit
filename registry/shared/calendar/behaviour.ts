@@ -1,10 +1,10 @@
+import * as calStyle from './classes';
 import { shapeRadius } from '../shape';
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { mountHover, type HoverEngine } from '../../../src/fluid-hover/engine';
 import { fromKey, type Day } from './dates';
 import { gridKeys } from './focus';
 import { mountMonthMotion } from './month-motion';
-import '../../../src/fluid-hover/styles.css';
 
 /** What the calendar's DOM reports: the hovered and focused days, leaving,
  * pointer input after keys, the two-month layout that fits, and Escape
@@ -24,8 +24,8 @@ export function mountInteractions(
   root: HTMLElement,
   send: (event: CalendarEvent) => void,
 ): () => void {
-  const months = root.querySelector<HTMLElement>('.ff-calendar-months'),
-    layers = root.querySelector<HTMLElement>('.ff-calendar-hover-layers');
+  const months = root.querySelector<HTMLElement>('[data-slot=calendar-months]'),
+    layers = root.querySelector<HTMLElement>('[data-slot=calendar-hover-layers]');
   if (!months || !layers) return () => {};
   const disposeMonths = mountMonthMotion(root);
   const reduce = matchMedia('(prefers-reduced-motion:reduce)');
@@ -44,9 +44,12 @@ export function mountInteractions(
   const fill = document.createElement('div'),
     outline = document.createElement('div'),
     focusRing = document.createElement('div');
-  fill.className = 'ff-calendar-hover-fill';
-  outline.className = 'ff-calendar-hover-outline';
-  focusRing.className = 'ff-calendar-focus-ring';
+  fill.dataset.slot = 'calendar-hover-fill';
+  fill.className = calStyle.hoverFill;
+  outline.dataset.slot = 'calendar-hover-outline';
+  outline.className = calStyle.hoverOutline;
+  focusRing.dataset.slot = 'calendar-focus-ring';
+  focusRing.className = calStyle.focusRing;
   fill.hidden = true;
   outline.hidden = true;
   focusRing.hidden = true;
@@ -118,7 +121,7 @@ export function mountInteractions(
     outline.dataset.pressed = String(pressed);
     if (pendingOrigin && solid && !snap) {
       const origin = root.querySelector<HTMLElement>(
-        `.ff-calendar-day[data-calendar-index][data-date="${root.dataset.rangeStart}"]`,
+        `[data-slot=calendar-day][data-calendar-index][data-date="${root.dataset.rangeStart}"]`,
       );
       if (origin)
         for (const layer of [fill, outline]) {
@@ -146,7 +149,7 @@ export function mountInteractions(
     paintActive();
   };
   hover = mountHover(months, {
-    itemSelector: '.ff-calendar-day[data-calendar-index]',
+    itemSelector: '[data-slot=calendar-day][data-calendar-index]',
     ownsItem: (item) => !item.closest('[data-calendar-outgoing]'),
     renderHighlight: false,
     axis: 'xy',
@@ -162,7 +165,7 @@ export function mountInteractions(
         engine.dispose();
         navs.delete(node);
       }
-    root.querySelectorAll<HTMLElement>('.ff-calendar-nav').forEach((node) => {
+    root.querySelectorAll<HTMLElement>('[data-slot=calendar-nav]').forEach((node) => {
       if (!navs.has(node))
         navs.set(
           node,
@@ -177,7 +180,7 @@ export function mountInteractions(
     });
   };
   const paintFocus = () => {
-    const focused = root.querySelector<HTMLElement>('.ff-calendar-day:focus');
+    const focused = root.querySelector<HTMLElement>('[data-slot=calendar-day]:focus');
     if (!focused || root.dataset.keyboard !== 'true') {
       fade(focusRing, 0);
       return;
@@ -205,7 +208,7 @@ export function mountInteractions(
   const sync = () => {
     layout();
     syncNav();
-    const col = root.querySelector<HTMLElement>('.ff-calendar-cell')?.offsetWidth;
+    const col = root.querySelector<HTMLElement>('[data-slot=calendar-cell]')?.offsetWidth;
     if (col && root.style.getPropertyValue('--calendar-col') !== `${col}px`)
       root.style.setProperty('--calendar-col', `${col}px`);
     const changed = root.dataset.viewMonth !== lastMonth;
@@ -218,7 +221,7 @@ export function mountInteractions(
     // that live focus after clearing the departing panel's pointer session.
     if (changed) {
       const focused = root.querySelector<HTMLElement>(
-        '.ff-calendar-day[data-calendar-index]:focus',
+        '[data-slot=calendar-day][data-calendar-index]:focus',
       );
       if (focused) {
         active = focused;
@@ -234,7 +237,7 @@ export function mountInteractions(
   const focus = (event: FocusEvent) => {
     if (
       !(event.target instanceof HTMLElement) ||
-      !event.target.matches('.ff-calendar-day[data-calendar-index]')
+      !event.target.matches('[data-slot=calendar-day][data-calendar-index]')
     )
       return;
     const date = dateFor(event.target);
@@ -291,7 +294,7 @@ export function mountInteractions(
     if (
       gridKeys.some((key) => key === event.key) &&
       event.target instanceof HTMLElement &&
-      event.target.matches('.ff-calendar-day')
+      event.target.matches('[data-slot=calendar-day]')
     )
       event.stopPropagation();
   };
@@ -338,7 +341,7 @@ export function mountInteractions(
   // starting place.
   if (autoFocusPending)
     root
-      .querySelector<HTMLElement>('.ff-calendar-day[tabindex="0"]')
+      .querySelector<HTMLElement>('[data-slot=calendar-day][tabindex="0"]')
       ?.focus({ preventScroll: true });
   return () => {
     disposeMonths();

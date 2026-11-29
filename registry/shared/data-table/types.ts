@@ -85,6 +85,21 @@ export type ColumnDef<T> = DistributiveOmit<
   readonly meta?: ColumnMeta;
 };
 export interface Options<T> {
+  /** Additional TanStack configuration. Fluid owns data, columns and model state. */
+  readonly tableOptions?: Partial<
+    Omit<
+      TableOptions<T>,
+      | 'data'
+      | 'columns'
+      | 'state'
+      | 'onStateChange'
+      | 'initialState'
+      | 'getRowId'
+      | 'getSubRows'
+      | 'enableRowSelection'
+      | 'enableColumnPinning'
+    >
+  >;
   /** Parent-owned query. Supply the rows returned for this page in data. */
   readonly manual?: {
     readonly rowCount: number;

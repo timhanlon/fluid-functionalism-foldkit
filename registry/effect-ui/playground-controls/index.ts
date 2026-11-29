@@ -1,3 +1,4 @@
+import * as playStyle from '../../shared/playground-controls/classes';
 import { Command, Component, Mount, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Effect, Queue, Schema, Stream } from 'effect';
@@ -10,7 +11,6 @@ import {
   mountPlaygroundControls,
   mountPlaygroundSearch,
 } from '../../shared/playground-controls/behaviour';
-import '../../shared/playground-controls/styles.css';
 
 /** Whether the playground sits in the side rail (wide screens) or inline. */
 export const ObservePlacement = Mount.makeStream('ObservePlacement', { args: {} }, () =>
@@ -125,7 +125,7 @@ export const PlaygroundControls = Html.component({
     const searchView = () =>
       h.div
         .key('search')
-        .class('ff-playground-search')
+        .class(playStyle.search)
         .attr('hidden', model.total < 8 ? '' : undefined)
         .children(
           Icon<Msg>('search', icons, { className: 'size-4 shrink-0 [stroke-width:1.5]' }),
@@ -155,7 +155,7 @@ export const PlaygroundControls = Html.component({
           model.query
             ? h.button
                 .key('clear')
-                .class('ff-playground-search-clear')
+                .class(playStyle.searchClear)
                 .attrs({ type: 'button', 'aria-label': 'Clear the search' })
                 .on('click', M.ClearedSearch())
                 .children(Icon<Msg>('x', icons, { className: 'size-4 [stroke-width:1.5]' }))
@@ -164,7 +164,8 @@ export const PlaygroundControls = Html.component({
                 .attr('aria-hidden', 'true'),
         );
     return h.div
-      .class('ff-playground-controls')
+      .attr('data-slot', 'playground-controls')
+      .class(playStyle.panel)
       .attrs({
         'data-radius': props.radius ?? 'rounded',
         'data-shown': 'true',
@@ -182,12 +183,12 @@ export const PlaygroundControls = Html.component({
         }).pipe(Mount.map((counts) => M.CountedRows(counts))),
       )
       .children(
-        h.div.class('ff-playground-heading').children(
+        h.div.class(playStyle.heading).children(
           h.h2(props.title ?? 'Playground variant'),
           Button(h, {
-            children: [h.kbd.attr('aria-hidden', 'true').children('X')],
+            children: [KeyCap(h, 'X').attr('aria-hidden', 'true')],
             variant: 'ghost',
-            className: 'ff-playground-shuffle',
+            className: playStyle.shuffle,
             radius: props.radius,
             label: 'Shuffle the playground',
             onPress: M.ClickedShuffle(),
@@ -209,13 +210,18 @@ export const PlaygroundControls = Html.component({
               ),
           }).attr('aria-keyshortcuts', 'X'),
         ),
-        h.div.class('ff-playground-hairline').attr('aria-hidden', 'true'),
+        h.div.class(playStyle.hairline).attr('aria-hidden', 'true'),
         search ? searchView() : null,
-        h.div.key('rows').class('ff-playground-rows').children(h.slots.rows),
+        h.div
+          .key('rows')
+          .attr('data-slot', 'playground-rows')
+          .class(playStyle.rows)
+          .children(h.slots.rows),
         search
           ? h.p
               .key('no-matches')
-              .class('ff-playground-no-matches')
+              .attr('data-slot', 'playground-no-matches')
+              .class(playStyle.noMatches)
               .attrs({
                 role: 'status',
                 hidden: model.total < 8 || model.shown !== 0 ? '' : undefined,

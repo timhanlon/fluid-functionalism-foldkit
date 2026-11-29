@@ -9,7 +9,12 @@ import {
   attachmentType,
   type Attachment,
 } from '../../shared/file-thumbnail/types';
-import '../../shared/file-thumbnail/styles.css';
+import {
+  thumbnailClass,
+  loadingClass,
+  spinnerClass,
+  fallbackClass,
+} from '../../shared/file-thumbnail/classes';
 
 export { loadPdfjs, renderPdfFirstPage, setPdfWorkerSrc } from '../../shared/file-thumbnail/pdf';
 export type { Attachment, RemoteFile } from '../../shared/file-thumbnail/types';
@@ -37,6 +42,7 @@ export const ThumbnailPreview = Mount.make(
 );
 
 export interface FileThumbnailProps {
+  readonly className?: string;
   readonly file: Attachment;
   readonly size: number;
   readonly radius?: number;
@@ -53,7 +59,7 @@ export function FileThumbnail<Msg>(h: Html.H<Msg>, props: FileThumbnailProps) {
         : 'file';
   const glyph = String(Math.max(16, props.size * 0.35));
   return h.div
-    .class('ff-file-thumbnail')
+    .class(thumbnailClass(props.shape, props.className))
     .attrs({
       'data-file': attachmentIdentity(props.file),
       'data-kind': kind,
@@ -67,16 +73,18 @@ export function FileThumbnail<Msg>(h: Html.H<Msg>, props: FileThumbnailProps) {
     })
     .onMount(ThumbnailPreview({ file: props.file }))
     .children(
-      h.div.class('ff-thumbnail-preview'),
+      h.div.attr('data-thumbnail-preview', ''),
       h.div
-        .class('ff-thumbnail-loading')
+        .class(loadingClass)
+        .attr('data-thumbnail-loading', '')
+        .attr('hidden', kind === 'file' ? '' : undefined)
         .children(
-          h.div
-            .class('ff-thumbnail-spinner')
-            .attrs({ 'aria-label': 'Loading preview', role: 'status' }),
+          h.div.class(spinnerClass).attrs({ 'aria-label': 'Loading preview', role: 'status' }),
         ),
       h.div
-        .class('ff-thumbnail-fallback')
+        .class(fallbackClass)
+        .attr('data-thumbnail-fallback', '')
+        .attr('hidden', kind !== 'file' ? '' : undefined)
         .attrs({ role: 'img', 'aria-label': attachmentName(props.file) })
         .children(
           svg<Msg>()

@@ -2,7 +2,7 @@ import { Command, Submodel, type Update } from 'foldkit';
 import { defineMessageUnion } from 'foldkit/message';
 import * as Banner from '../banner';
 import { icon, type IconName } from '../icons';
-import '../../shared/confirmation/styles.css';
+import { answerClass } from '../../shared/confirmation/classes';
 
 /** Fluid Functionalism f801409: a question in a Banner, with a parent-owned answer. */
 export type State = 'requested' | 'approved' | 'denied';
@@ -88,12 +88,14 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                 [
                   h.Key(state),
                   h.Role('status'),
-                  h.Class('ff-confirmation-answer'),
+                  h.Class(answerClass(props.size)),
                   // f801409 declares an entry spring, but Banner's AnimatePresence
                   // initial={false} suppresses it. Match the observed immediate answer.
                 ],
                 [
-                  icon(state === 'approved' ? 'check' : 'x', props.icons, h),
+                  icon(state === 'approved' ? 'check' : 'x', props.icons, h, {
+                    attributes: [h.Width('14'), h.Height('14')],
+                  }),
                   state === 'approved'
                     ? (props.approvedLabel ?? 'Approved')
                     : (props.deniedLabel ?? 'Denied'),

@@ -1,3 +1,4 @@
+import * as classes from '../../shared/tooltip/classes';
 import { Component, Mount, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Tooltip as KitTooltip, type ButtonElement } from '@effect/ui-kit';
@@ -8,7 +9,6 @@ import { exitFallbackMs, spring } from '../../shared/motion';
 import { domMount } from '../dom-mount';
 import { trackCursor } from '../../shared/tooltip/cursor';
 import { FluidTooltipGroup, FluidTooltipGroupMessage, GroupMotion, GroupSide } from './group';
-import '../../shared/tooltip/styles.css';
 
 const Side = Schema.Literals(['top', 'right', 'bottom', 'left']);
 
@@ -23,6 +23,8 @@ export const FluidTooltipProps = Schema.Struct({
   delay: Schema.optional(Schema.Number),
   /** Keep the panel in the trigger's layout when it already escapes clipping. */
   portal: Schema.optional(Schema.Boolean),
+  hoverable: Schema.optional(Schema.Boolean),
+  contentClassName: Schema.optional(Schema.String),
   radius: Schema.optional(Schema.Literals(['rounded', 'pill', 'sharp'])),
   disabled: Schema.optional(Schema.Boolean),
   /** true forces open, false forces closed, undefined uses hover and focus. */
@@ -153,6 +155,7 @@ export const FluidTooltip = Html.component({
         sideOffset: props.sideOffset ?? 8,
         topLayer: props.portal ?? true,
         disabled: props.disabled,
+        disableHoverablePopup: props.hoverable === false,
         describesTrigger: true,
         ...(props.anchor === undefined ? {} : { anchor: props.anchor }),
       },
@@ -234,23 +237,48 @@ export function TooltipLayout<Msg, R = never>(
   const text: View.Input<Msg> = options.rich ?? props.content;
   const content: View.Input<Msg> = props.shortcut?.length
     ? h.span
-        .class('ff-tooltip-shortcut-row')
+        .class(classes.shortcutRow)
+        .attr('data-slot', 'tooltip-shortcut-row')
         .children(
-          h.span.class('ff-tooltip-shortcut-text').children(text),
-          KeyCaps(h, { keys: props.shortcut, tone: 'inverted', className: 'ff-tooltip-shortcut' }),
+          h.span
+            .class(classes.shortcutText)
+            .attr('data-slot', 'tooltip-shortcut-text')
+            .children(text),
+          KeyCaps(h, { keys: props.shortcut, tone: 'inverted', className: classes.shortcut }),
         )
     : text;
   // A grouped label sits in a bubble whose shape glides between neighbours.
   const label = tooltip.grouped
     ? tooltip
-        .motion(tooltip.popup(h.div.class('ff-tooltip-group-box').style({ opacity: '0' })))
-        .children(
-          h.div.class('ff-tooltip-shape').attr('aria-hidden', 'true'),
-          h.div.class('ff-tooltip-label').children(content),
+        .motion(
+          tooltip.popup(
+            h.div.class('relative').attr('data-slot', 'tooltip-group-box').style({ opacity: '0' }),
+          ),
         )
-    : tooltip.motion(tooltip.popup(h.div.class('ff-tooltip-label'))).children(content);
+        .children(
+          h.div
+            .class(classes.shape(props.radius))
+            .attr('data-slot', 'tooltip-shape')
+            .attr('aria-hidden', 'true'),
+          h.div
+            .class(classes.groupLabel)
+            .attr('data-slot', 'tooltip-label')
+            .style({ fontVariationSettings: classes.normal })
+            .children(content),
+        )
+    : tooltip
+        .motion(
+          tooltip.popup(
+            h.div
+              .class(classes.label(props.radius))
+              .attr('data-slot', 'tooltip-label')
+              .style({ fontVariationSettings: classes.normal }),
+          ),
+        )
+        .children(content);
   return h.span
-    .class('ff-tooltip-anchor')
+    .class('contents')
+    .attr('data-slot', 'tooltip-anchor')
     .attr(
       'data-tooltip-force-open',
       props.forceOpen === undefined ? 'auto' : String(props.forceOpen),
@@ -265,7 +293,12 @@ export function TooltipLayout<Msg, R = never>(
         tooltip.present
           ? h.span.class('contents').children(
               tooltip
-                .positioner(h.div.class('ff-tooltip').id(tooltip.panelId))
+                .positioner(
+                  h.div
+                    .class(classes.panel(props.contentClassName))
+                    .attr('data-slot', 'tooltip')
+                    .id(tooltip.panelId),
+                )
                 .attrs({
                   'data-closing': String(tooltip.closing),
                   'data-radius': props.radius ?? 'rounded',

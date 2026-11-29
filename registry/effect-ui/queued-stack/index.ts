@@ -8,7 +8,7 @@ import { QueuedMessage } from '../../shared/input-message/queued';
 import { shapeRadius } from '../../shared/shape';
 import { Tooltip } from '../tooltip';
 import { mountQueuedStack } from '../../shared/queued-stack/behaviour';
-import '../../shared/queued-stack/styles.css';
+import * as style from '../../shared/queued-stack/classes';
 
 export const cardHeight = (size: 'default' | 'compact' = 'default') =>
   size === 'compact' ? 38 : 44;
@@ -94,11 +94,12 @@ export const QueuedStack = Html.component({
     const count = props.queue.length;
     // A distinct key: the empty placeholder must not be patched into the
     // stack, or its mount would never run.
-    if (count === 0) return h.div.key('empty').class('ff-qs-empty');
+    if (count === 0) return h.div.key('empty').attr('data-slot', 'queued-empty');
     const glyph = (name: IconName, px: number, stroke: number) =>
       h.span
-        .class('ff-qs-glyph')
-        .style({ '--ff-qs-glyph': `${px}px`, '--ff-qs-stroke': String(stroke) })
+        .class(style.glyph(px, stroke))
+        .attr('data-slot', 'queued-glyph')
+
         .children(Icon<Msg>(name, props.icons));
     // Thumbnails inset 8px (7 compact) from the card follow its curve.
     const attachmentRadius = Math.max(0, shapeRadius(props.radius) - (compact ? 7 : 8));
@@ -109,14 +110,16 @@ export const QueuedStack = Html.component({
         props: { content: label, side: 'top', radius: props.radius },
         trigger: (element) =>
           element
-            .class('ff-qs-action')
+            .class(style.action(props.radius))
+            .attr('data-slot', 'queued-action')
             .attrs({ type: 'button', 'aria-label': aria })
             .on('click', message)
             .children(glyph(name, 14, name === 'x' ? 2.5 : 2)),
       });
     return h.div
       .key('stack')
-      .class('ff-queued-stack')
+      .class(style.root)
+      .attr('data-slot', 'queued-stack')
       .attrs({
         'data-size': size,
         'data-radius': props.radius ?? 'rounded',
@@ -125,95 +128,116 @@ export const QueuedStack = Html.component({
       })
       .onMount(ArrangeQueuedStack({}).pipe(Mount.map((ids) => M.DraggedCard({ ids }))))
       .children(
-        h.div.class('ff-qs-inner').children(
-          Tooltip(h, {
-            key: 'count',
-            props: {
-              content: `${count} queued message${count === 1 ? '' : 's'}`,
-              side: 'left',
-              radius: props.radius,
-            },
-            trigger: (element) =>
-              element
-                .class('ff-qs-gutter')
-                .attrs({ type: 'button', tabindex: '-1' })
-                .children(
-                  hidden > 0
-                    ? h.span.key('count').class('ff-qs-count').children(String(count))
-                    : null,
-                  glyph('corner-down-right', 16, 2).key('glyph'),
-                ),
-          }),
-          Tooltip(h, {
-            key: 'collapse',
-            props: { content: 'Collapse', side: 'left', radius: props.radius },
-            trigger: (element) =>
-              element
-                .class('ff-qs-collapse')
-                .attrs({
-                  type: 'button',
-                  'aria-label': 'Collapse queued messages',
-                  'data-qs-collapse': '',
-                })
-                .children(glyph('chevron-down', 18, 2)),
-          }),
-          props.queue.map((item, index) => {
-            const label =
-              item.text || `${item.files.length} attachment${item.files.length === 1 ? '' : 's'}`;
-            return h.div
-              .key(item.id)
-              .class('ff-qs-card')
-              .attrs({
-                'data-qs-card': item.id,
-                'data-index': String(index),
-                'data-files': item.files.length > 0 ? '' : undefined,
-              })
-              .on('dblclick', M.ClickedEdit({ id: item.id }))
-              .children(
-                item.files.length > 0
-                  ? h.div
-                      .key('files')
-                      .class('ff-qs-files')
-                      .children(
-                        item.files.slice(0, 3).map((file, position) =>
-                          FileThumbnail(h, {
-                            file,
-                            size: compact ? 24 : 28,
-                            radius: attachmentRadius,
-                          }).key(`${file.name}-${file.size}-${position}`),
-                        ),
-                        item.files.length > 3
-                          ? h.span
-                              .key('more')
-                              .class('ff-qs-more')
-                              .style({ borderRadius: `${attachmentRadius}px` })
-                              .children(`+${item.files.length - 3}`)
-                          : null,
-                      )
-                  : null,
-                h.span.key('label').class('ff-qs-label').children(label),
-                h.div
-                  .key('actions')
-                  .class('ff-qs-actions')
+        h.div
+          .class(style.inner)
+          .attr('data-slot', 'queued-inner')
+          .children(
+            Tooltip(h, {
+              key: 'count',
+              props: {
+                content: `${count} queued message${count === 1 ? '' : 's'}`,
+                side: 'left',
+                radius: props.radius,
+              },
+              trigger: (element) =>
+                element
+                  .class(style.gutter)
+                  .attr('data-slot', 'queued-gutter')
+                  .style({ height: cardHeight(size) + 'px', width: '40px' })
+                  .attrs({ type: 'button', tabindex: '-1' })
                   .children(
-                    action(
-                      `edit-${item.id}`,
-                      'Edit',
-                      `Edit queued message: ${item.text}`,
-                      'pencil',
-                      M.ClickedEdit({ id: item.id }),
-                    ),
-                    action(
-                      `remove-${item.id}`,
-                      'Remove',
-                      `Remove queued message: ${item.text}`,
-                      'x',
-                      M.ClickedRemove({ id: item.id }),
-                    ),
+                    hidden > 0
+                      ? h.span
+                          .key('count')
+                          .class(style.count)
+                          .attr('data-slot', 'queued-count')
+                          .style({ fontVariationSettings: "'wght' 550, 'opsz' 18" })
+                          .children(String(count))
+                      : null,
+                    glyph('corner-down-right', 16, 2).key('glyph'),
                   ),
-              );
-          }),
-        ),
+            }),
+            Tooltip(h, {
+              key: 'collapse',
+              props: { content: 'Collapse', side: 'left', radius: props.radius },
+              trigger: (element) =>
+                element
+                  .class(style.collapse(props.radius))
+                  .attr('data-slot', 'queued-collapse')
+                  .style({ height: cardHeight(size) + 'px', width: '40px' })
+                  .attrs({
+                    type: 'button',
+                    'aria-label': 'Collapse queued messages',
+                    'data-qs-collapse': '',
+                  })
+                  .children(glyph('chevron-down', 18, 2)),
+            }),
+            props.queue.map((item, index) => {
+              const label =
+                item.text || `${item.files.length} attachment${item.files.length === 1 ? '' : 's'}`;
+              return h.div
+                .key(item.id)
+                .class(style.card(compact, item.files.length > 0, props.radius))
+                .attr('data-slot', 'queued-card')
+                .style({ height: cardHeight(size) + 'px' })
+                .attrs({
+                  'data-qs-card': item.id,
+                  'data-index': String(index),
+                  'data-files': item.files.length > 0 ? '' : undefined,
+                })
+                .on('dblclick', M.ClickedEdit({ id: item.id }))
+                .children(
+                  item.files.length > 0
+                    ? h.div
+                        .key('files')
+                        .class(style.files)
+                        .attr('data-slot', 'queued-files')
+                        .children(
+                          item.files.slice(0, 3).map((file, position) =>
+                            FileThumbnail(h, {
+                              file,
+                              size: compact ? 24 : 28,
+                              radius: attachmentRadius,
+                            }).key(`${file.name}-${file.size}-${position}`),
+                          ),
+                          item.files.length > 3
+                            ? h.span
+                                .key('more')
+                                .class(style.more(compact))
+                                .attr('data-slot', 'queued-more')
+                                .style({ borderRadius: `${attachmentRadius}px` })
+                                .children(`+${item.files.length - 3}`)
+                            : null,
+                        )
+                    : null,
+                  h.span
+                    .key('label')
+                    .class(style.label)
+                    .attr('data-slot', 'queued-label')
+                    .children(label),
+                  h.div
+                    .key('actions')
+                    .class(style.actions)
+                    .attr('data-slot', 'queued-actions')
+                    .children(
+                      action(
+                        `edit-${item.id}`,
+                        'Edit',
+                        `Edit queued message: ${item.text}`,
+                        'pencil',
+                        M.ClickedEdit({ id: item.id }),
+                      ),
+                      action(
+                        `remove-${item.id}`,
+                        'Remove',
+                        `Remove queued message: ${item.text}`,
+                        'x',
+                        M.ClickedRemove({ id: item.id }),
+                      ),
+                    ),
+                );
+            }),
+          ),
       );
   },
 });

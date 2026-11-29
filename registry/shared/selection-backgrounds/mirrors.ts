@@ -16,7 +16,9 @@ export function resolveMirrors(root: HTMLElement, attribute: string) {
   if (typeof owner.getElementById !== 'function') return { hosts: [], enabled: ids.length > 0 };
   const hosts = ids.flatMap((id) => {
     const host = owner.getElementById(id);
-    return host instanceof HTMLElement && host !== root && !host.closest('.ff-selection-background')
+    return host instanceof HTMLElement &&
+      host !== root &&
+      !host.closest('[data-slot=selection-fill]')
       ? [host]
       : [];
   });

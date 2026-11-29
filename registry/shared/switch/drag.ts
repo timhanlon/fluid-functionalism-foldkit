@@ -1,11 +1,26 @@
-import { animate, type AnimationPlaybackControls } from 'motion';
+import { trackColor } from './classes';
+import { animate, type AnimationPlaybackControls, type Transition } from 'motion';
 import { dragChecked, dragPosition, metrics } from './geometry';
+
+/** Numeric spring options travel with the live thumb, including after a rerender. */
+export type ThumbTransition = Pick<
+  Transition,
+  'duration' | 'bounce' | 'stiffness' | 'damping' | 'mass' | 'velocity' | 'restSpeed' | 'restDelta'
+>;
+
+function thumbTransition(thumb: HTMLElement): Transition {
+  const config = thumb.dataset.switchTransition;
+  return config
+    ? { type: 'spring', ...(JSON.parse(config) as ThumbTransition) }
+    : { type: 'spring', duration: 0.16, bounce: 0 };
+}
 
 /** Fluid's hover stretch, press squash and thumb drag. Calls `onToggle` when
  * a drag ends on the other side; a plain click is the button's own. */
 export function mountSwitch(root: HTMLElement, onToggle: (checked: boolean) => void): () => void {
-  const thumb = root.querySelector<HTMLElement>('.ff-switch-thumb');
-  if (!thumb) return () => {};
+  const thumb = root.querySelector<HTMLElement>('[data-slot=switch-thumb]');
+  const track = root.querySelector<HTMLElement>('[data-slot=switch-track]');
+  if (!track || !thumb) return () => {};
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let animation: AnimationPlaybackControls | undefined;
   let hovered = false,
@@ -19,6 +34,7 @@ export function mountSwitch(root: HTMLElement, onToggle: (checked: boolean) => v
   const interactive = () => !root.matches(':disabled,[data-disabled],[data-readonly]');
   const position = () => new DOMMatrixReadOnly(getComputedStyle(thumb).transform).m41;
   const sync = (initial = false) => {
+    track.style.backgroundColor = trackColor(checked(), hovered);
     if (dragged) return;
     const m = metrics(compact());
     const width = m.thumb + (pressed ? m.extend : hovered ? 2 : 0);
@@ -32,12 +48,7 @@ export function mountSwitch(root: HTMLElement, onToggle: (checked: boolean) => v
         width: `${width}px`,
         height: `${height}px`,
       });
-    } else
-      animation = animate(
-        thumb,
-        { x, y, width, height },
-        { type: 'spring', duration: 0.16, bounce: 0 },
-      );
+    } else animation = animate(thumb, { x, y, width, height }, thumbTransition(thumb));
   };
   const enter = (e: PointerEvent) => {
     if (e.pointerType === 'mouse' && interactive()) {

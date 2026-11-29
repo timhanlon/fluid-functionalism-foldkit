@@ -1,10 +1,11 @@
+import * as dStyle from '../../shared/dropdown/classes';
+import * as popupStyle from '../../shared/popup/classes';
 import { Button, Checkbox } from '@foldkit/ui';
 import { Mount } from 'foldkit';
 import type { Attribute, Html, HtmlBuilder } from 'foldkit/html';
 import { Leading } from '../popup/leading';
 import { Mounted, rowContent } from '../popup';
 import type { Item } from './index';
-import '../../shared/dropdown/styles.css';
 
 export type Selection =
   | { readonly mode: 'none' }
@@ -33,12 +34,22 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
     checked?: boolean,
   ) => {
     if (!leading)
-      return h.button([...attributes, h.Class('ff-popup-row'), h.AriaLabel(item.label)], [content]);
+      return h.button(
+        [
+          ...attributes,
+          h.Class(popupStyle.row),
+          h.DataAttribute('popup-row', ''),
+          h.AriaLabel(item.label),
+        ],
+        [content],
+      );
     // The full-row native action and the leading control are siblings: arbitrary
     // leading Html must never become interactive content nested in a button.
     return h.div(
       [
-        h.Class('ff-popup-row ff-dropdown-panel-leading-row'),
+        h.Class(dStyle.leadingRow),
+        h.DataAttribute('dropdown-panel-leading-row', ''),
+        h.DataAttribute('popup-row', ''),
         ...(item.disabled ? [h.DataAttribute('disabled', '')] : []),
         ...(checked === undefined ? [] : [h.DataAttribute('selected', String(checked))]),
       ],
@@ -46,22 +57,43 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
         h.button(
           [
             ...attributes,
-            h.Class('ff-dropdown-panel-action'),
+            h.Class(dStyle.action),
+            h.DataAttribute('dropdown-panel-action', ''),
             h.DataAttribute('popup-row-control', ''),
             h.AriaLabel(item.label),
           ],
           [content],
         ),
-        h.span([h.Class('ff-popup-row-leading'), h.OnMount(Leading())], [leading]),
+        h.span(
+          [
+            h.Class(popupStyle.leading),
+            h.DataAttribute('popup-row-leading', ''),
+            h.OnMount(Leading()),
+          ],
+          [leading],
+        ),
       ],
     );
   };
   let group: string | undefined;
   props.items.forEach((item, index) => {
     if (group !== item.group) {
-      if (index > 0) children.push(h.div([h.Class('ff-popup-separator'), h.Role('separator')], []));
+      if (index > 0)
+        children.push(
+          h.div(
+            [
+              h.Class(popupStyle.separator),
+              h.DataAttribute('popup-separator', ''),
+              h.Role('separator'),
+            ],
+            [],
+          ),
+        );
       const label = item.groupLabel ?? item.group;
-      if (label) children.push(h.span([h.Class('ff-popup-heading')], [label]));
+      if (label)
+        children.push(
+          h.span([h.Class(popupStyle.heading), h.DataAttribute('popup-heading', '')], [label]),
+        );
       group = item.group;
     }
     const leading = props.renderLeading?.(item, index) ?? item.leading;
@@ -96,7 +128,8 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
                 h.span(
                   [
                     h.Id(Checkbox.labelId(`${props.id}-item-${index}`)),
-                    h.Class('ff-popup-row-content'),
+                    h.Class(popupStyle.content),
+                    h.DataAttribute('popup-row-content', ''),
                   ],
                   [rowContent({ ...item, leading: undefined, check: true }, h)],
                 ),
@@ -111,7 +144,9 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
   });
   return h.div(
     [
-      h.Class(`ff-popup ff-dropdown-panel ${props.className ?? ''}`),
+      h.Class(dStyle.panel(props.className)),
+      h.DataAttribute('dropdown-panel', ''),
+      h.DataAttribute('popup', ''),
       h.Role('group'),
       h.AriaLabel(props.label),
       h.DataAttribute('size', props.size ?? 'default'),
@@ -120,7 +155,11 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
     ],
     [
       h.div(
-        [h.Class('ff-popup-viewport ff-dropdown-panel-viewport'), h.OnMount(Mounted())],
+        [
+          h.Class(dStyle.panelViewport),
+          h.DataAttribute('popup-viewport', ''),
+          h.OnMount(Mounted()),
+        ],
         children,
       ),
     ],

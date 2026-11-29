@@ -11,7 +11,7 @@ import {
   mountBreadcrumb,
   type BreadcrumbLayoutEvent,
 } from '../../shared/breadcrumb/behaviour';
-import '../../shared/breadcrumb/styles.css';
+import * as classes from '../../shared/breadcrumb/classes';
 
 export { collapseCount };
 
@@ -22,6 +22,7 @@ export const BreadcrumbItem = Schema.Struct({
   selected: Schema.optional(Schema.String),
   href: Schema.optional(Schema.String),
   icon: Schema.optional(Schema.String),
+  iconLibrary: Schema.optional(Schema.String),
   /** Keep a name for an icon-only home link. */
   iconOnly: Schema.optional(Schema.Boolean),
   /** Sibling destinations. A menu step uses a native button. */
@@ -39,8 +40,17 @@ export const BreadcrumbProps = Schema.Struct({
   collapse: Schema.optional(Schema.Union([Schema.Literal('overflow'), Schema.Number])),
   reveal: Schema.optional(Schema.Literals(['menu', 'expand'])),
   openOnHover: Schema.optional(Schema.Boolean),
-  /** Left out uses the icon library's chevron; null removes separators. */
-  separator: Schema.optional(Schema.NullOr(Schema.String)),
+  /** Uses the icon library's chevron when omitted. Null removes separators. */
+  separator: Schema.optional(
+    Schema.NullOr(
+      Schema.Union([
+        Schema.String,
+        Schema.declare(
+          (value): value is View.Content<never> => typeof value === 'object' && value !== null,
+        ),
+      ]),
+    ),
+  ),
   className: Schema.optional(Schema.String),
 });
 export type BreadcrumbProps = typeof BreadcrumbProps.Type;
@@ -101,9 +111,11 @@ const layoutMessage = (event: BreadcrumbLayoutEvent): BreadcrumbMessage =>
 export function CrumbDecoration<
   Msg,
   B extends ButtonElement<Msg> | Html.H<Msg>['a'] | Html.H<Msg>['span'],
->(element: B, options: { readonly className?: string }): B {
+>(element: B, options: classes.Look & { readonly slot?: string }): B {
   return element
-    .class('ff-breadcrumb-target', options.className)
+    .class(classes.target(options))
+    .style({ fontVariationSettings: classes.normal })
+    .attr('data-slot', options.slot ?? 'breadcrumb-link')
     .attr('data-breadcrumb-target', '') as B;
 }
 
@@ -158,14 +170,17 @@ export const Breadcrumb = Html.component({
           maxHidden,
           props.collapse === 'overflow' ? model.hidden : Math.max(0, props.collapse ?? 0),
         );
-    const icon = (name: string) => Icon<Msg>(name as IconName, props.icons);
+    const icon = (name: string, library = props.icons) =>
+      Icon<Msg>(name as IconName, library, { className: classes.iconStroke(library) });
+    const defaultSeparator = props.separator === undefined;
     const separator = () =>
       props.separator === null
         ? null
         : h.span
             .key('separator')
-            .class('ff-breadcrumb-separator')
-            .attrs({ 'aria-hidden': 'true', 'data-default': String(props.separator === undefined) })
+            .class(classes.separator(props, defaultSeparator))
+            .attr('data-slot', 'breadcrumb-separator')
+            .attrs({ 'aria-hidden': 'true', 'data-default': String(defaultSeparator) })
             .children(props.separator ?? icon('chevron-right'));
     const crumb = (
       item: BreadcrumbItem,
@@ -175,14 +190,33 @@ export const Breadcrumb = Html.component({
       more = false,
     ) => {
       const children = [
-        more ? icon('more-horizontal') : item.icon ? icon(item.icon) : null,
-        more || item.iconOnly ? null : h.span.class('ff-breadcrumb-label').children(item.label),
+        more
+          ? h.span
+              .attr('data-slot', 'breadcrumb-ellipsis')
+              .attr('role', 'presentation')
+              .class(classes.ellipsis)
+              .children(icon('more-horizontal'), h.span.class('sr-only').children('More'))
+          : item.icon
+            ? icon(item.icon, item.iconLibrary)
+            : null,
+        more || item.iconOnly
+          ? null
+          : h.span.class(classes.label).attr('data-slot', 'breadcrumb-label').children(item.label),
         current ? null : separator(),
       ];
       const decorate = <B extends ButtonElement<Msg> | Html.H<Msg>['a'] | Html.H<Msg>['span']>(
         element: B,
       ) =>
-        CrumbDecoration<Msg, B>(element, { className: current ? 'ff-breadcrumb-page' : undefined })
+        CrumbDecoration<Msg, B>(element, {
+          current,
+          size: props.size,
+          radius: props.radius,
+          slot: current
+            ? 'breadcrumb-page'
+            : menuItems || more || !item.href
+              ? 'breadcrumb-button'
+              : 'breadcrumb-link',
+        })
           .attr('data-breadcrumb-key', key)
           .attr('aria-label', more || item.iconOnly ? item.label : undefined) as B;
       const tipContent = more ? `${menuItems?.length ?? 0} hidden steps` : item.label;
@@ -230,8 +264,6 @@ export const Breadcrumb = Html.component({
           .on('click', M.ClickedExpand())
           .children(children);
       if (menuItems) {
-        // The menu's trigger content sits in the wrapper Dropdown gives its own.
-        const menuContent = h.span.class('ff-dropdown-trigger-content').children(children);
         const menu = Dropdown(h, {
           key: `menu-${key}`,
           props: {
@@ -254,15 +286,18 @@ export const Breadcrumb = Html.component({
           onClosed: () => M.ClosedStepMenu({ key }),
           trigger: (element) =>
             plain
-              ? decorate(element).children(menuContent)
-              : h.span.class('ff-breadcrumb-tip-trigger').children(
-                  Tooltip(h, {
-                    key: `tip-${key}`,
-                    props: tipProps,
-                    element,
-                    trigger: (button) => decorate(button).children(menuContent),
-                  }),
-                ),
+              ? decorate(element).children(children)
+              : h.span
+                  .class('inline-flex min-w-0')
+                  .attr('data-slot', 'breadcrumb-tip-trigger')
+                  .children(
+                    Tooltip(h, {
+                      key: `tip-${key}`,
+                      props: tipProps,
+                      element,
+                      trigger: (button) => decorate(button).children(children),
+                    }),
+                  ),
         });
         return menu;
       }
@@ -279,6 +314,8 @@ export const Breadcrumb = Html.component({
         steps.push(
           h.li
             .key('more')
+            .class(classes.item)
+            .attr('data-slot', 'breadcrumb-item')
             .attr('data-index', 'more')
             .children(
               crumb(
@@ -298,12 +335,15 @@ export const Breadcrumb = Html.component({
       steps.push(
         h.li
           .key(item.value)
+          .class(classes.item)
+          .attr('data-slot', 'breadcrumb-item')
           .attr('data-index', String(index))
           .children(crumb(item, item.value, index === props.items.length - 1)),
       );
     });
     return h.nav
-      .class('ff-breadcrumb', props.className)
+      .class(classes.root(props))
+      .attr('data-slot', 'breadcrumb')
       .attrs({
         'aria-label': props.label ?? 'Breadcrumb',
         'data-size': props.size ?? 'default',
@@ -311,6 +351,8 @@ export const Breadcrumb = Html.component({
         'data-count': String(props.items.length),
       })
       .onMount(MeasureBreadcrumb({}).pipe(Mount.map(layoutMessage)))
-      .children(h.ol.class('ff-breadcrumb-list').children(steps));
+      .children(
+        h.ol.class(classes.list(props)).attr('data-slot', 'breadcrumb-list').children(steps),
+      );
   },
 });

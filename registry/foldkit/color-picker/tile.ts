@@ -1,3 +1,4 @@
+import * as cpStyle from '../../shared/color-picker/classes';
 import type { ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
 
 const checker = {
@@ -21,11 +22,21 @@ export function tile<Message>(
   return h.span(
     [
       ...(props.attributes ?? []),
-      h.Class('ff-cp-tile'),
+      h.DataAttribute('slot', 'color-picker-tile'),
+      h.Class(cpStyle.tile),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.Style({ width: size, height: size, ...checker }),
     ],
-    [h.span([h.Class('ff-cp-chip-color'), h.Style({ backgroundColor: props.color })], [])],
+    [
+      h.span(
+        [
+          h.DataAttribute('slot', 'color-picker-chip-color'),
+          h.Class(cpStyle.chipColor),
+          h.Style({ backgroundColor: props.color }),
+        ],
+        [],
+      ),
+    ],
   );
 }
 
@@ -48,11 +59,21 @@ export function swatch<Message>(
       h.Type('button'),
       h.AriaLabel(`Select color ${props.color}`),
       ...(props.attributes ?? []),
-      h.Class('ff-cp-tile ff-cp-color-swatch'),
+      h.DataAttribute('slot', 'color-picker-color-swatch'),
+      h.Class(cpStyle.colorSwatch),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       ...(props.selected ? [h.DataAttribute('selected', '')] : []),
       h.Style({ width: size, height: size, ...checker }),
     ],
-    [h.span([h.Class('ff-cp-chip-color'), h.Style({ backgroundColor: props.color })], [])],
+    [
+      h.span(
+        [
+          h.DataAttribute('slot', 'color-picker-chip-color'),
+          h.Class(cpStyle.chipColor),
+          h.Style({ backgroundColor: props.color }),
+        ],
+        [],
+      ),
+    ],
   );
 }

@@ -2,8 +2,14 @@ import { Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Switch as KitSwitch } from '@effect/ui-kit';
 import { Effect, Queue, Stream } from 'effect';
-import { mountSwitch } from '../../shared/switch/drag';
-import '../../shared/switch/styles.css';
+import { mountSwitch, type ThumbTransition } from '../../shared/switch/drag';
+import {
+  rowClass,
+  trackClass,
+  trackStyle,
+  thumbClass,
+  labelClass,
+} from '../../shared/switch/classes';
 
 export interface SwitchProps<Msg> {
   readonly id: string;
@@ -17,6 +23,7 @@ export interface SwitchProps<Msg> {
   readonly radius?: 'rounded' | 'pill' | 'sharp';
   readonly size?: 'default' | 'compact';
   readonly className?: string;
+  readonly thumbTransition?: ThumbTransition;
 }
 
 /** Reports the side a thumb drag ends on. */
@@ -46,7 +53,7 @@ export function Switch<Msg>(h: Html.H<Msg>, props: SwitchProps<Msg>) {
           .root(
             h.button
               .id(props.id)
-              .class('ff-switch', props.className)
+              .class(rowClass(props))
               .attrs({
                 'data-size': props.size ?? 'default',
                 'data-radius': props.radius ?? 'rounded',
@@ -58,10 +65,22 @@ export function Switch<Msg>(h: Html.H<Msg>, props: SwitchProps<Msg>) {
           )
           .children(
             h.span
-              .class('ff-switch-track')
+              .class(trackClass(props))
+              .attr('data-slot', 'switch-track')
+              .style(trackStyle(props))
               .attr('aria-hidden', 'true')
-              .children(h.span.class('ff-switch-thumb')),
-            h.span.id(`${props.id}-label`).class('ff-switch-label').children(props.label),
+              .children(
+                h.span.class(thumbClass(props)).attrs({
+                  'data-slot': 'switch-thumb',
+                  'data-switch-transition':
+                    props.thumbTransition && JSON.stringify(props.thumbTransition),
+                }),
+              ),
+            h.span
+              .id(`${props.id}-label`)
+              .class(labelClass(props))
+              .attr('data-slot', 'switch-label')
+              .children(props.label),
           ),
       ),
   });

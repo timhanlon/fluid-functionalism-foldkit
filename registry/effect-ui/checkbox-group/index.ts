@@ -2,7 +2,7 @@ import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { domMount } from '../dom-mount';
 import { mountCheckboxGroup } from '../../shared/checkbox-group/behaviour';
-import '../../shared/checkbox/styles.css';
+import { groupClass } from '../../shared/checkbox-group/classes';
 
 export const GroupBehaviour = domMount('GroupBehaviour', mountCheckboxGroup);
 
@@ -19,7 +19,8 @@ export function CheckboxGroup<Msg, C extends View.Children<Msg>>(
   props: CheckboxGroupProps<Msg, C>,
 ) {
   return h.div
-    .class('ff-checkbox-group')
+    .class(groupClass)
+    .attr('data-slot', 'checkbox-group')
     .attrs({
       role: 'group',
       'aria-label': props.label,

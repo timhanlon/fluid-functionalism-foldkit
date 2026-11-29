@@ -1,7 +1,7 @@
 import { Mount } from 'foldkit';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 import { Mounted } from './runtime';
-import '../../shared/carousel-dots/styles.css';
+import { rootClass, dotClasses, trackStyle, fillStyle } from '../../shared/carousel-dots/classes';
 export interface Autoplay {
   readonly duration?: number;
   readonly paused?: boolean;
@@ -9,6 +9,7 @@ export interface Autoplay {
 }
 export type ChangeSource = 'manual' | 'autoplay';
 export interface Props<Message> {
+  readonly className?: string;
   readonly count: number;
   readonly value: number;
   readonly onValueChange: (value: number, source: ChangeSource) => Message;
@@ -21,11 +22,12 @@ export interface Props<Message> {
   readonly radius?: 'rounded' | 'pill' | 'sharp';
 }
 export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): Html {
+  const classes = dotClasses(props.radius);
   const playback = typeof props.autoplay === 'object' ? props.autoplay : {};
   const count = Number.isFinite(props.count) ? Math.max(0, Math.floor(props.count)) : 0;
   return h.div(
     [
-      h.Class('ff-carousel-dots'),
+      h.Class(rootClass(props.className)),
       h.Role('group'),
       h.AriaLabel(props.label ?? 'Slides'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
@@ -45,15 +47,30 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
         [
           h.Key(String(index)),
           h.Type('button'),
-          h.Class('ff-carousel-dot'),
+          h.Class(classes.button),
           h.AriaLabel(props.getLabel?.(index) ?? `Go to slide ${index + 1}`),
           ...(index === props.value ? [h.Attribute('aria-current', 'true')] : []),
           h.OnClick(props.onValueChange(index, 'manual')),
         ],
         [
           h.span(
-            [h.Class('ff-carousel-track'), h.AriaHidden(true)],
-            [index === props.value ? h.span([h.Class('ff-carousel-fill')], []) : null],
+            [
+              h.Class(classes.track),
+              h.Style(trackStyle(index === props.value)),
+              h.AriaHidden(true),
+            ],
+            [
+              index === props.value
+                ? h.span(
+                    [
+                      h.Class(classes.fill),
+                      h.AriaHidden(true),
+                      h.Style(fillStyle(props.progress ?? (props.autoplay ? 0 : 1))),
+                    ],
+                    [],
+                  )
+                : null,
+            ],
           ),
         ],
       ),

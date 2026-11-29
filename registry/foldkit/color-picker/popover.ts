@@ -1,3 +1,5 @@
+import * as cpStyle from '../../shared/color-picker/classes';
+import * as popupStyle from '../../shared/popup/classes';
 import { defineSilentMount } from '../silent-mount';
 import { shapeRadius } from '../../shared/shape';
 import { Popover } from '@foldkit/ui';
@@ -242,7 +244,8 @@ const SegmentsMounted = defineSilentMount('ColorPicker.TriggerSegments', {
       Effect.sync(() => {
         if (!(element instanceof HTMLElement)) return () => {};
         const hover = mountHover(element, {
-          itemSelector: '.ff-cp-segment',
+          itemSelector:
+            ':is([data-slot=color-picker-segment-open],[data-slot=color-picker-segment-remove])',
           axis: 'x',
           radius: () => `${shapeRadius(element.dataset.radius, 5, 17, 0)}px`,
         });
@@ -267,14 +270,20 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
   const level = Math.min((props.surfaceLevel ?? 3) + 2, 8);
   const label = (side: 'left' | 'right') =>
     props.triggerLabel && (props.triggerLabelPosition ?? 'left') === side
-      ? h.span([h.Class('ff-cp-trigger-label')], [props.triggerLabel])
+      ? h.span(
+          [h.DataAttribute('slot', 'color-picker-trigger-label'), h.Class(cpStyle.triggerLabel)],
+          [props.triggerLabel],
+        )
       : null;
   const content = [
     label('left'),
     tile({ color: tileColor, size: compact ? 16 : 20, radius: props.radius }, h),
     props.triggerShowValue === false
       ? null
-      : h.span([h.Class('ff-cp-trigger-value')], [valueLabel]),
+      : h.span(
+          [h.DataAttribute('slot', 'color-picker-trigger-value'), h.Class(cpStyle.triggerValue)],
+          [valueLabel],
+        ),
     label('right'),
     ...(props.triggerTrailing ?? []),
   ];
@@ -285,13 +294,14 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
     toParentMessage: (message) => Message.Popover({ message, generation: model.generation }),
     viewInputs: {
       anchor: { placement: 'bottom-start', gap: 6, padding: 5, portal: true },
-      focusSelector: '.ff-cp-square',
+      focusSelector: '[data-slot=color-picker-square]',
       toView: (info) =>
         h.div(
           [
             h.Key(`color-picker:${model.id}:${model.generation}`),
             h.OnUnmount(Message.Unmounted({ generation: model.generation })),
-            h.Class('ff-cp-popover-root'),
+            h.DataAttribute('slot', 'color-picker-popover-root'),
+            h.Class(cpStyle.popoverRoot),
             h.DataAttribute('size', compact ? 'compact' : 'default'),
             h.DataAttribute('radius', props.radius ?? 'rounded'),
           ],
@@ -299,7 +309,8 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
             props.triggerShowRemove
               ? h.div(
                   [
-                    h.Class(`ff-cp-trigger-field ${props.triggerClassName ?? ''}`),
+                    h.DataAttribute('slot', 'color-picker-trigger-field'),
+                    h.Class(cpStyle.triggerField(props.triggerClassName)),
                     h.DataAttribute('slot', 'color-picker-trigger-field'),
                     h.DataAttribute('radius', props.radius ?? 'rounded'),
                     h.OnMount(SegmentsMounted()),
@@ -309,7 +320,8 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
                       [
                         ...info.button,
                         h.AriaHasPopup('dialog'),
-                        h.Class('ff-cp-segment ff-cp-segment-open'),
+                        h.DataAttribute('slot', 'color-picker-segment-open'),
+                        h.Class(cpStyle.segmentOpen),
                         h.DataAttribute('open', String(model.popover.isOpen)),
                       ],
                       content,
@@ -317,13 +329,18 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
                     h.button(
                       [
                         h.Type('button'),
-                        h.Class('ff-cp-segment ff-cp-segment-remove'),
+                        h.DataAttribute('slot', 'color-picker-segment-remove'),
+                        h.Class(cpStyle.segmentRemove),
                         h.AriaLabel('Remove color'),
                         h.OnClick(Message.RemoveFromInstance({ generation: model.generation })),
                       ],
                       [
                         h.span(
-                          [h.Class('ff-cp-glyph'), h.AriaHidden(true)],
+                          [
+                            h.DataAttribute('slot', 'color-picker-glyph'),
+                            h.Class(cpStyle.removeGlyph),
+                            h.AriaHidden(true),
+                          ],
                           [icon('x', props.icons, h)],
                         ),
                       ],
@@ -334,7 +351,8 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
                   [
                     ...info.button,
                     h.AriaHasPopup('dialog'),
-                    h.Class(`ff-cp-trigger ${props.triggerClassName ?? ''}`),
+                    h.DataAttribute('slot', 'color-picker-trigger'),
+                    h.Class(cpStyle.trigger(props.triggerClassName)),
                     h.DataAttribute('open', String(model.popover.isOpen)),
                   ],
                   content,
@@ -345,7 +363,9 @@ export const view = Submodel.defineView<Model, Message, Props>((stored, props, h
                     ...info.panel,
                     h.Role('dialog'),
                     h.AriaLabel(props.triggerLabel || 'Color picker'),
-                    h.Class('ff-popup ff-cp-popover'),
+                    h.DataAttribute('slot', 'color-picker-popover'),
+                    h.Class(popupStyle.panel + ' ' + cpStyle.popover),
+                    h.DataAttribute('popup', ''),
                     h.OnUnmount(
                       Message.PanelUnmounted({
                         generation: model.generation,

@@ -1,3 +1,4 @@
+import * as style from './classes';
 // Fluid Functionalism f801409 data-table.tsx row/column landing lines.
 import { copyTheme } from './ghost-surface';
 import { placementAtBoundary } from './reorder';
@@ -10,9 +11,10 @@ export function mountDropLine(
   moving: readonly string[],
   head?: HTMLElement,
 ) {
-  const root = viewport.closest<HTMLElement>('.ff-data-table')!;
+  const root = viewport.closest<HTMLElement>('[data-ff-table]')!;
   const line = table.ownerDocument.createElement('div');
-  line.className = `ff-data-table-drop-line ff-data-table-drop-line-${kind}`;
+  line.dataset.dropLine = kind;
+  line.className = style.dropLine(kind);
   line.inert = true;
   line.setAttribute('aria-hidden', 'true');
   copyTheme(line, root, viewport);

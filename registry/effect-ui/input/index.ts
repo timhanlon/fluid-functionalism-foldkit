@@ -4,11 +4,12 @@ import { Input as KitInput, type InputElement } from '@effect/ui-kit';
 import { Effect, Schema } from 'effect';
 import { Icon } from '../icons';
 import { mountInputEnhancements } from '../../shared/input/behaviour';
-import '../../shared/input/styles.css';
+import * as classes from '../../shared/input/classes';
 
 export interface InputProps<Msg> {
   readonly id: string;
   readonly value?: string;
+  readonly defaultValue?: string;
   readonly onInput?: (value: string) => Msg;
   readonly onFiles?: (files: readonly File[]) => Msg;
   readonly type?: string;
@@ -52,7 +53,8 @@ export function Input<Msg>(h: Html.H<Msg>, props: InputProps<Msg>) {
   const attributes = (element: InputElement<Msg>) =>
     element
       .id(props.id)
-      .class('ff-input')
+      .class(classes.field(props))
+      .style({ fontVariationSettings: classes.weight })
       .attrs({
         type,
         'data-slot': 'input',
@@ -83,15 +85,24 @@ export function Input<Msg>(h: Html.H<Msg>, props: InputProps<Msg>) {
           .disabled(!!props.disabled)
           .attr('data-disabled', props.disabled ? '' : undefined)
           .on('change', ({ files }) => (props.onFiles ? props.onFiles(files) : undefined))
-      : KitInput(h, {
-          element: base,
-          props: { value: props.value ?? '', disabled: props.disabled },
-          onUpdate:
-            props.onInput && !props.readOnly ? ({ value }) => props.onInput!(value) : undefined,
-        });
+      : props.value === undefined
+        ? base
+            .attr('value', props.defaultValue)
+            .disabled(!!props.disabled)
+            .attr('data-disabled', props.disabled ? '' : undefined)
+            .on('input', ({ value }) =>
+              !props.disabled && !props.readOnly ? props.onInput?.(value) : undefined,
+            )
+        : KitInput(h, {
+            element: base,
+            props: { value: props.value, disabled: props.disabled },
+            onUpdate:
+              props.onInput && !props.readOnly ? ({ value }) => props.onInput!(value) : undefined,
+          });
   if (type !== 'file' && type !== 'number') return control;
   return h.span
-    .class('ff-input-wrapper')
+    .class(classes.wrapper)
+    .attr('data-slot', `input-${type}`)
     .attrs({
       'data-kind': type,
       'data-size': props.size ?? 'default',
@@ -101,27 +112,34 @@ export function Input<Msg>(h: Html.H<Msg>, props: InputProps<Msg>) {
     .children(
       type === 'file'
         ? h.span
-            .class('ff-input-file-icon')
+            .class(classes.fileIcon(props))
+            .attr('data-slot', 'input-file-icon')
             .attr('aria-hidden', 'true')
             .children(Icon<Msg>('file', props.icons))
         : null,
       control,
       type === 'number'
-        ? h.span.class('ff-input-steps').children(
-            ([-1, 1] as const).map((direction) =>
-              h.button
-                .key(String(direction))
-                .class('ff-input-step')
-                .attrs({
-                  type: 'button',
-                  tabindex: '-1',
-                  'data-input-step': String(direction),
-                  'aria-label': direction === 1 ? 'Increase' : 'Decrease',
-                })
-                .disabled(!!props.disabled || !!props.readOnly)
-                .children(Icon<Msg>(direction === 1 ? 'plus' : 'minus', props.icons)),
-            ),
-          )
+        ? h.span
+            .class(classes.steps)
+            .attr('data-slot', 'input-steps')
+            .style({ right: classes.inset(props) + 'px' })
+            .children(
+              ([-1, 1] as const).map((direction) =>
+                h.button
+                  .key(String(direction))
+                  .class(classes.step(props))
+                  .attr('data-slot', 'input-step')
+                  .style({ borderRadius: classes.stepRadius(props) })
+                  .attrs({
+                    type: 'button',
+                    tabindex: '-1',
+                    'data-input-step': String(direction),
+                    'aria-label': direction === 1 ? 'Increase' : 'Decrease',
+                  })
+                  .disabled(!!props.disabled || !!props.readOnly)
+                  .children(Icon<Msg>(direction === 1 ? 'plus' : 'minus', props.icons)),
+              ),
+            )
         : null,
     );
 }

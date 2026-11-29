@@ -1,3 +1,4 @@
+import * as style from '../../shared/slider/classes';
 import { Command, Component, Mount, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Slider as KitSlider } from '@effect/ui-kit';
@@ -11,7 +12,6 @@ import {
   snapAndClamp,
   stepAtFraction,
 } from '../../shared/slider/values';
-import '../../shared/slider/styles.css';
 
 const Format = Schema.declare(
   (u: unknown): u is (value: number) => string => typeof u === 'function',
@@ -98,7 +98,7 @@ const sliderRoot = (id: string): Element | null | undefined =>
     ? undefined
     : // A slider's root names its id; a range slider's is found from its thumb.
       (document.querySelector(`[data-slider-id="${CSS.escape(id)}"]`) ??
-      document.getElementById(`${id}-low-thumb`)?.closest('.ff-slider'));
+      document.getElementById(`${id}-low-thumb`)?.closest('[data-slot=slider]'));
 /** Whether a press or drag is under way, so a move is not a key step. */
 const pointerDown = (id: string): boolean => {
   const root = sliderRoot(id);
@@ -199,51 +199,61 @@ export const SliderValue = Html.component({
     const M = SliderValueMessage;
     const limits = limitsOf(props);
     const format = (value: number) => props.formatValue?.(value) ?? String(value);
-    return h.span.class('ff-slider-value').children(
-      // Ghosts for both ends, as upstream stacks them: either can print the
-      // wider string (a negative min carries a minus sign).
-      ...[limits.min, limits.max].map((end) =>
-        h.span
-          .class('ff-slider-value-sizer')
-          .attr('aria-hidden', 'true')
-          .children(props.label ? h.span.children(`${props.label}: `) : null, format(end)),
-      ),
-      h.span.children(
-        h.span
-          .class('ff-slider-value-label')
-          .children(...(props.label ? [h.span.children(props.label), ': '] : [''])),
-        model.editing
-          ? h.span
-              .key('edit')
-              .class('ff-slider-edit-slot')
-              .children(
-                h.input
-                  .class('ff-slider-edit')
-                  .attrs({
-                    type: 'number',
-                    'aria-label': props.ariaLabel ?? 'Edit slider value',
-                    min: String(limits.min),
-                    max: String(limits.max),
-                    step: limits.steps.length ? 'any' : String(limits.step),
-                  })
-                  .value(model.draft)
-                  .on('input', ({ value }) => M.UpdatedDraft({ value }))
-                  .on('blur', M.BlurredDraft())
-                  .on(
-                    'keydown',
-                    ({ key }) =>
-                      key === 'Enter' || key === 'Escape' ? M.PressedDraftKey({ key }) : undefined,
-                    { preventDefault: true },
-                  )
-                  .onMount(SelectDraft({})),
-              )
-          : h.span
-              .key('trigger')
-              .class('ff-slider-edit-trigger')
-              .on('click', M.ClickedValue())
-              .children(format(props.value)),
-      ),
-    );
+    return h.span
+      .attr('data-slot', 'slider-value')
+      .class(style.value)
+      .children(
+        // Ghosts for both ends, as upstream stacks them: either can print the
+        // wider string (a negative min carries a minus sign).
+        ...[limits.min, limits.max].map((end) =>
+          h.span
+            .attr('data-slot', 'slider-value-sizer')
+            .class(style.valueSizer)
+            .attr('aria-hidden', 'true')
+            .children(props.label ? h.span.children(`${props.label}: `) : null, format(end)),
+        ),
+        h.span.children(
+          h.span
+            .attr('data-slot', 'slider-value-label')
+            .class(style.valueLabel)
+            .children(...(props.label ? [h.span.children(props.label), ': '] : [''])),
+          model.editing
+            ? h.span
+                .key('edit')
+                .attr('data-slot', 'slider-edit-slot')
+                .class(style.editSlot)
+                .children(
+                  h.input
+                    .attr('data-slot', 'slider-edit')
+                    .class(style.edit)
+                    .attrs({
+                      type: 'number',
+                      'aria-label': props.ariaLabel ?? 'Edit slider value',
+                      min: String(limits.min),
+                      max: String(limits.max),
+                      step: limits.steps.length ? 'any' : String(limits.step),
+                    })
+                    .value(model.draft)
+                    .on('input', ({ value }) => M.UpdatedDraft({ value }))
+                    .on('blur', M.BlurredDraft())
+                    .on(
+                      'keydown',
+                      ({ key }) =>
+                        key === 'Enter' || key === 'Escape'
+                          ? M.PressedDraftKey({ key })
+                          : undefined,
+                      { preventDefault: true },
+                    )
+                    .onMount(SelectDraft({})),
+                )
+            : h.span
+                .key('trigger')
+                .attr('data-slot', 'slider-edit-trigger')
+                .class(style.editTrigger)
+                .on('click', M.ClickedValue())
+                .children(format(props.value)),
+        ),
+      );
   },
 });
 
@@ -393,7 +403,8 @@ export const Slider = Html.component({
       view: (slider) =>
         h.div
           .key(`${props.id}-${engine}`)
-          .class('ff-slider')
+          .attr('data-slot', 'slider')
+          .class(style.root(compact, position))
           .attrs({
             'data-slider-id': props.id,
             'data-engine': engine,
@@ -428,9 +439,15 @@ export const Slider = Html.component({
           .children(
             h.div
               .key('hover-tooltip')
-              .class('ff-slider-hover-tooltip ff-slider-tooltip-inline')
+              .attr('data-slot', 'slider-hover-tooltip')
+              .class(style.hoverTooltip)
               .attr('aria-hidden', 'true')
-              .children(h.span.class('ff-slider-tooltip-bubble').children(format(model.lastHover))),
+              .children(
+                h.span
+                  .attr('data-slot', 'slider-tooltip-bubble')
+                  .class(style.tooltipBubble)
+                  .children(format(model.lastHover)),
+              ),
             compact && props.showValue !== false && (position === 'left' || position === 'top')
               ? display()
               : null,
@@ -438,33 +455,43 @@ export const Slider = Html.component({
               .control(
                 h.div
                   .key('track')
-                  .class('ff-slider-track ff-slider-control')
+                  .attr('data-slot', 'slider-track')
+                  .class(style.track + ' ' + style.control)
                   .style({ '--slider-fraction': String(fraction) }),
               )
               .children(
                 slider.thumb({
-                  element: h.span.class('ff-slider-input'),
+                  element: h.span.attr('data-slot', 'slider-input').class(style.input),
                   input: h.input.id(`${props.id}-thumb`).attrs({
                     'aria-label': props.label,
                     'aria-valuetext':
                       limits.steps.length || props.formatValue ? formatted : undefined,
                   }),
                 }),
-                !compact ? h.div.class('ff-slider-hover-bar').attr('aria-hidden', 'true') : null,
+                !compact
+                  ? h.div
+                      .attr('data-slot', 'slider-hover-bar')
+                      .class(style.hoverBar)
+                      .attr('aria-hidden', 'true')
+                  : null,
                 compact
                   ? h.div
-                      .class('ff-slider-pill')
+                      .attr('data-slot', 'slider-pill')
+                      .class(style.pill)
                       .attr('aria-hidden', 'true')
                       .style(props.trackStyle ?? {})
                       .children(
-                        props.hideFill ? null : h.div.class('ff-slider-fill'),
-                        h.div.class('ff-slider-hover-bar'),
+                        props.hideFill
+                          ? null
+                          : h.div.attr('data-slot', 'slider-fill').class(style.fill),
+                        h.div.attr('data-slot', 'slider-hover-bar').class(style.hoverBar),
                       )
                   : null,
                 compact && props.showSteps ? StepDots(h, limits) : null,
                 !compact && props.variant !== 'scrubber'
                   ? h.div
-                      .class('ff-slider-pips')
+                      .attr('data-slot', 'slider-pips')
+                      .class(style.pips)
                       .attr('aria-hidden', 'true')
                       .children(
                         stepValues({ ...limits, steps: [] }).map((value) =>
@@ -474,36 +501,53 @@ export const Slider = Html.component({
                   : null,
                 !compact && props.variant !== 'scrubber'
                   ? h.div
-                      .class('ff-slider-row-mask')
+                      .attr('data-slot', 'slider-row-mask')
+                      .class(style.rowMask)
                       .attr('aria-hidden', 'true')
                       .children(
                         h.span.children(props.label),
                         h.span.style({ minWidth: valueWidth }).children(formatted),
                       )
                   : null,
-                !compact ? h.div.class('ff-slider-row-fill').attr('aria-hidden', 'true') : null,
+                !compact
+                  ? h.div
+                      .attr('data-slot', 'slider-row-fill')
+                      .class(style.rowFill)
+                      .attr('aria-hidden', 'true')
+                  : null,
                 h.div
                   .key('handle')
-                  .class('ff-slider-handle')
+                  .attr('data-slot', 'slider-handle')
+                  .class(style.handle)
                   .attr('aria-hidden', 'true')
                   .children(
                     compact
-                      ? h.span.class('ff-slider-knob').style({
-                          ...(props.thumbColor ? { backgroundColor: props.thumbColor } : {}),
-                          ...(props.thumbBorderColor
-                            ? { border: `1px solid ${props.thumbBorderColor}` }
-                            : {}),
-                        })
+                      ? h.span
+                          .attr('data-slot', 'slider-knob')
+                          .class(style.knob)
+                          .style({
+                            ...(props.thumbColor ? { backgroundColor: props.thumbColor } : {}),
+                            ...(props.thumbBorderColor
+                              ? { border: `1px solid ${props.thumbBorderColor}` }
+                              : {}),
+                          })
                       : null,
                     compact && position === 'tooltip' && props.showValue !== false
                       ? h.span
-                          .class('ff-slider-thumb-tooltip ff-slider-tooltip-inline')
-                          .children(h.span.class('ff-slider-tooltip-bubble').children(formatted))
+                          .attr('data-slot', 'slider-thumb-tooltip')
+                          .class(style.thumbTooltip)
+                          .children(
+                            h.span
+                              .attr('data-slot', 'slider-tooltip-bubble')
+                              .class(style.tooltipBubble)
+                              .children(formatted),
+                          )
                       : null,
                   ),
                 !compact
                   ? h.div
-                      .class('ff-slider-row-labels')
+                      .attr('data-slot', 'slider-row-labels')
+                      .class(style.rowLabels)
                       .attr('aria-hidden', 'true')
                       .children(
                         h.span.children(props.label),
@@ -521,7 +565,8 @@ export const Slider = Html.component({
 
 function StepDots<Msg>(h: Html.H<Msg>, limits: Limits) {
   return h.div
-    .class('ff-slider-step-dots')
+    .attr('data-slot', 'slider-step-dots')
+    .class(style.stepDots)
     .attr('aria-hidden', 'true')
     .children(
       stepValues(limits).map((value) =>
@@ -634,39 +679,50 @@ export const RangeSlider = Html.component({
     const display = () =>
       h.span
         .key('values')
-        .class('ff-range-values')
+        .attr('data-slot', 'range-values')
+        .class(style.value)
         .children(
           // Ghosts for both ends, each "a – a" with the visible separator's
           // markup, so the cell takes the wider one (a negative min is wider).
           ...[limits.min, limits.max].map((end) =>
             h.span
-              .class('ff-range-values-sizer')
+              .attr('data-slot', 'range-values-sizer')
+              .class(style.valueSizer)
               .attr('aria-hidden', 'true')
               .children(
                 props.label ? h.span.children(`${props.label}: `) : null,
                 format(end),
-                h.span.class('ff-range-separator').children('–'),
+                h.span
+                  .attr('data-slot', 'range-separator')
+                  .class(style.rangeSeparator)
+                  .children('–'),
                 format(end),
               ),
           ),
-          h.span.class('ff-range-values-content').children(
-            props.label
-              ? h.span.class('ff-slider-value-label').children(h.span.children(props.label), ': ')
-              : null,
-            valueOf(
-              props.value[0],
-              (value) => M.RequestedLowEdit({ value }),
-              'low',
-              'Edit slider value (start)',
+          h.span
+            .attr('data-slot', 'range-values-content')
+            .class(style.rangeValuesContent)
+            .children(
+              props.label
+                ? h.span
+                    .attr('data-slot', 'slider-value-label')
+                    .class(style.valueLabel)
+                    .children(h.span.children(props.label), ': ')
+                : null,
+              valueOf(
+                props.value[0],
+                (value) => M.RequestedLowEdit({ value }),
+                'low',
+                'Edit slider value (start)',
+              ),
+              h.span.attr('data-slot', 'range-separator').class(style.rangeSeparator).children('–'),
+              valueOf(
+                props.value[1],
+                (value) => M.RequestedHighEdit({ value }),
+                'high',
+                'Edit slider value (end)',
+              ),
             ),
-            h.span.class('ff-range-separator').children('–'),
-            valueOf(
-              props.value[1],
-              (value) => M.RequestedHighEdit({ value }),
-              'high',
-              'Edit slider value (end)',
-            ),
-          ),
         );
     return KitSlider(h, {
       props: {
@@ -695,7 +751,9 @@ export const RangeSlider = Html.component({
       },
       view: (slider) =>
         h.div
-          .class('ff-slider ff-range-slider')
+          .attr('data-range', 'true')
+          .attr('data-slot', 'slider')
+          .class(style.root(true, position))
           .attrs({
             'data-engine': 'compact',
             'data-radius': props.radius ?? 'rounded',
@@ -740,54 +798,79 @@ export const RangeSlider = Html.component({
           .children(
             h.div
               .key('hover-tooltip')
-              .class('ff-slider-hover-tooltip ff-slider-tooltip-inline')
+              .attr('data-slot', 'slider-hover-tooltip')
+              .class(style.hoverTooltip)
               .attr('aria-hidden', 'true')
-              .children(h.span.class('ff-slider-tooltip-bubble').children(format(model.lastHover))),
+              .children(
+                h.span
+                  .attr('data-slot', 'slider-tooltip-bubble')
+                  .class(style.tooltipBubble)
+                  .children(format(model.lastHover)),
+              ),
             props.showValue !== false && (position === 'left' || position === 'top')
               ? display()
               : null,
-            slider.control(h.div.key('track').class('ff-slider-track ff-slider-control')).children(
-              ...([0, 1] as const).map((index) =>
-                h.div.class('ff-range-semantic-track').children(
-                  slider.thumb({
-                    index,
-                    element: h.span.class('ff-slider-input'),
-                    input: h.input.id(`${props.id}-${index ? 'high' : 'low'}-thumb`).attrs({
-                      'aria-label': props.label
-                        ? `${props.label} ${index ? 'maximum' : 'minimum'}`
-                        : index
-                          ? 'Maximum'
-                          : 'Minimum',
-                      'aria-valuetext':
-                        limits.steps.length || props.formatValue
-                          ? format(props.value[index])
-                          : undefined,
-                    }),
-                  }),
+            slider
+              .control(
+                h.div
+                  .key('track')
+                  .attr('data-slot', 'slider-track')
+                  .class(style.track + ' ' + style.control),
+              )
+              .children(
+                ...([0, 1] as const).map((index) =>
+                  h.div
+                    .attr('data-slot', 'range-semantic-track')
+                    .class(style.semanticTrack)
+                    .children(
+                      slider.thumb({
+                        index,
+                        element: h.span.attr('data-slot', 'slider-input').class(style.input),
+                        input: h.input.id(`${props.id}-${index ? 'high' : 'low'}-thumb`).attrs({
+                          'aria-label': props.label
+                            ? `${props.label} ${index ? 'maximum' : 'minimum'}`
+                            : index
+                              ? 'Maximum'
+                              : 'Minimum',
+                          'aria-valuetext':
+                            limits.steps.length || props.formatValue
+                              ? format(props.value[index])
+                              : undefined,
+                        }),
+                      }),
+                    ),
+                ),
+                h.div
+                  .attr('data-slot', 'slider-pill')
+                  .class(style.pill)
+                  .attr('aria-hidden', 'true')
+                  .children(
+                    h.div.attr('data-slot', 'slider-fill').class(style.fill),
+                    h.div.attr('data-slot', 'slider-hover-bar').class(style.hoverBar),
+                  ),
+                props.showSteps ? StepDots(h, limits) : null,
+                ...props.value.map((value, index) =>
+                  h.div
+                    .key(`handle-${index}`)
+                    .attr('data-slot', 'slider-handle')
+                    .class(style.handle)
+                    .attrs({ 'data-thumb': String(index), 'aria-hidden': 'true' })
+                    .children(
+                      h.span.attr('data-slot', 'slider-knob').class(style.knob),
+                      position === 'tooltip' && props.showValue !== false
+                        ? h.span
+                            .attr('data-slot', 'slider-thumb-tooltip')
+                            .class(style.thumbTooltip)
+                            .children(
+                              h.span
+                                .attr('data-slot', 'slider-tooltip-bubble')
+                                .class(style.tooltipBubble)
+                                .children(format(value)),
+                            )
+                        : null,
+                    ),
                 ),
               ),
-              h.div
-                .class('ff-slider-pill')
-                .attr('aria-hidden', 'true')
-                .children(h.div.class('ff-slider-fill'), h.div.class('ff-slider-hover-bar')),
-              props.showSteps ? StepDots(h, limits) : null,
-              ...props.value.map((value, index) =>
-                h.div
-                  .key(`handle-${index}`)
-                  .class('ff-slider-handle')
-                  .attrs({ 'data-thumb': String(index), 'aria-hidden': 'true' })
-                  .children(
-                    h.span.class('ff-slider-knob'),
-                    position === 'tooltip' && props.showValue !== false
-                      ? h.span
-                          .class('ff-slider-thumb-tooltip ff-slider-tooltip-inline')
-                          .children(
-                            h.span.class('ff-slider-tooltip-bubble').children(format(value)),
-                          )
-                      : null,
-                  ),
-              ),
-            ),
             props.showValue !== false && (position === 'right' || position === 'bottom')
               ? display()
               : null,

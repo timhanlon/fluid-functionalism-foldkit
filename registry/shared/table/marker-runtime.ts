@@ -11,8 +11,8 @@ export function mountHoverMarker(
    * owns its nodes). Markers are decorative, so a clone reads the same. */
   mode: 'move' | 'copy' = 'move',
 ) {
-  const store = root.querySelector<HTMLElement>(':scope > .ff-table-markers');
-  const carrier = root.querySelector<HTMLElement>(':scope > .ff-table-marker-carrier');
+  const store = root.querySelector<HTMLElement>(':scope > [data-slot=table-markers]');
+  const carrier = root.querySelector<HTMLElement>(':scope > [data-slot=table-marker-carrier]');
   if (!store || !carrier)
     return {
       select: (_row: HTMLElement | undefined) => {},

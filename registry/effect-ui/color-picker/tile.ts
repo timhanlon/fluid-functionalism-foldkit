@@ -1,3 +1,4 @@
+import * as cpStyle from '../../shared/color-picker/classes';
 import type { Html } from '@effect/ui/html';
 
 const checker = {
@@ -17,10 +18,16 @@ export interface TileProps {
 export const Tile = <Msg>(h: Html.H<Msg>, props: TileProps) => {
   const size = `${props.size ?? 24}px`;
   return h.span
-    .class('ff-cp-tile')
+    .attr('data-slot', 'color-picker-tile')
+    .class(cpStyle.tile)
     .attr('data-radius', props.radius ?? 'rounded')
     .style({ width: size, height: size, ...checker })
-    .children(h.span.class('ff-cp-chip-color').style({ backgroundColor: props.color }));
+    .children(
+      h.span
+        .attr('data-slot', 'color-picker-chip-color')
+        .class(cpStyle.chipColor)
+        .style({ backgroundColor: props.color }),
+    );
 };
 
 /** Upstream's ColorSwatch: a clickable tile whose ring (2px gap in the page
@@ -29,7 +36,8 @@ export const Tile = <Msg>(h: Html.H<Msg>, props: TileProps) => {
 export const Swatch = <Msg>(h: Html.H<Msg>, props: TileProps & { readonly selected?: boolean }) => {
   const size = `${props.size ?? 28}px`;
   return h.button
-    .class('ff-cp-tile ff-cp-color-swatch')
+    .attr('data-slot', 'color-picker-color-swatch')
+    .class(cpStyle.colorSwatch)
     .attrs({
       type: 'button',
       'aria-label': `Select color ${props.color}`,
@@ -37,5 +45,10 @@ export const Swatch = <Msg>(h: Html.H<Msg>, props: TileProps & { readonly select
       'data-selected': props.selected ? '' : undefined,
     })
     .style({ width: size, height: size, ...checker })
-    .children(h.span.class('ff-cp-chip-color').style({ backgroundColor: props.color }));
+    .children(
+      h.span
+        .attr('data-slot', 'color-picker-chip-color')
+        .class(cpStyle.chipColor)
+        .style({ backgroundColor: props.color }),
+    );
 };

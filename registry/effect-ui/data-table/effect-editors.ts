@@ -1,3 +1,4 @@
+import * as dt from '../../shared/data-table/classes';
 // The Effect UI DataTable's cell editors, as the Foldkit index.ts draws them:
 // select, number (a creatable combobox when it has options), date, tags,
 // links (a link until F2 or a click edits it), and text.
@@ -40,6 +41,7 @@ export function CellEditor<T>(
   row: Row<T>,
   column: Column<T>,
   rendered: View.Content<never> | string,
+  lead: boolean,
 ): View.Content<Msg, Scope.Scope> | undefined {
   const editor = metaOf(column).editor;
   if (!props.editable || !editor) return undefined;
@@ -109,28 +111,34 @@ export function CellEditor<T>(
   if (type === 'date') {
     const date =
       typeof value === 'string' ? dateOfIso(value) : value instanceof Date ? value : undefined;
-    return h.div.class('ff-data-table-date-editor').children(
-      DatePicker(h, {
-        key: `date-${key}`,
-        props: {
-          id: `${model.id}-g${model.generation}-date-${encodeURIComponent(key)}`,
-          today: model.today,
-          value: date && !Number.isNaN(date.getTime()) ? single(fromNative(date)) : none(),
-          label,
-          size: props.size,
-          radius: props.radius,
-          icons: props.icons,
-          variant: 'ghost',
-        },
-        onEmit: {
-          ValueChanged: ({ value }) => edited(value._tag === 'Single' ? isoDay(value.date) : null),
-          Cleared: () => edited(null),
-          TimeChanged: () => undefined,
-          TimeRangeChanged: () => undefined,
-          OpenChanged: ({ open }) => opened('date')(open),
-        },
-      }),
-    );
+    return h.div
+      .attr('data-slot', 'data-table-date-editor')
+      .attr('data-date-lead', lead ? '' : undefined)
+      .class(lead ? dt.dateEditor : dt.dateEditorMeasured)
+      .children(
+        DatePicker(h, {
+          key: `date-${key}`,
+          props: {
+            id: `${model.id}-g${model.generation}-date-${encodeURIComponent(key)}`,
+            today: model.today,
+            value: date && !Number.isNaN(date.getTime()) ? single(fromNative(date)) : none(),
+            label,
+            size: props.size,
+            radius: props.radius,
+            icons: props.icons,
+            variant: 'ghost',
+            fitLabel: !lead,
+          },
+          onEmit: {
+            ValueChanged: ({ value }) =>
+              edited(value._tag === 'Single' ? isoDay(value.date) : null),
+            Cleared: () => edited(null),
+            TimeChanged: () => undefined,
+            TimeRangeChanged: () => undefined,
+            OpenChanged: ({ open }) => opened('date')(open),
+          },
+        }),
+      );
   }
   if (type === 'tags') {
     const settings = typeof editor === 'object' && editor.type === 'tags' ? editor : undefined;
@@ -167,17 +175,20 @@ export function CellEditor<T>(
         props.linkHref?.(row.original, column.id, text) ??
         (/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`);
     return h.div
-      .class('ff-data-table-link-field')
+      .attr('data-slot', 'data-table-link-field')
+      .class(dt.linkField)
       .attr('data-link-editor', key)
       .children(
         h.a
           .attrs({ href, 'aria-keyshortcuts': 'F2' })
-          .class('ff-data-table-link')
+          .attr('data-slot', 'data-table-link')
+          .class(dt.link)
           .children(text || editor.placeholder || ''),
       );
   }
   if (type === 'text' && (model.columnLines[column.id] ?? metaOf(column).lines ?? 1) !== 1)
     return Textarea(h, {
+      className: `min-h-[1lh] p-0 border-transparent bg-transparent shadow-none text-[length:inherit] leading-[inherit] ${(model.columnLines[column.id] ?? metaOf(column).lines) === 2 ? 'max-h-[2lh]' : 'max-h-[400px]'}`,
       id: `${model.id}-cell-${encodeURIComponent(key)}`,
       value: valueText(value),
       ariaLabel: label,

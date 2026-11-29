@@ -1,3 +1,4 @@
+import { hoverClasses } from './classes';
 import { animate, type AnimationPlaybackControls } from 'motion';
 
 /** Entrance, then position-only FLIP as the transcript grows. */
@@ -14,9 +15,9 @@ export function mountChatMessage(element: HTMLElement, entrance: boolean): () =>
   let enterMotion: AnimationPlaybackControls | undefined,
     layoutMotion: AnimationPlaybackControls | undefined;
   const touchMode = () => {
-    root.dataset.touch = String(
-      ('ontouchstart' in window || navigator.maxTouchPoints > 0) && touch.matches,
-    );
+    const isTouch = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && touch.matches;
+    const meta = root.querySelector('[data-slot=chat-meta]');
+    for (const token of hoverClasses.split(' ')) meta?.classList.toggle(token, !isTouch);
   };
   touch.addEventListener('change', touchMode);
   window.addEventListener('pointerdown', touchMode);
@@ -64,7 +65,10 @@ export function mountChatMessage(element: HTMLElement, entrance: boolean): () =>
   const resize = new ResizeObserver(schedule);
   resize.observe(root);
   if (parent) resize.observe(parent);
-  const observer = new MutationObserver(schedule);
+  const observer = new MutationObserver((records) => {
+    if (records.some((record) => record.target === root)) touchMode();
+    schedule();
+  });
   if (parent) observer.observe(parent, { childList: true, subtree: true, characterData: true });
   const settle = () => {
     if (disposed) return;

@@ -1,3 +1,4 @@
+import { ghost as ghostClasses } from '../../shared/data-table/classes';
 import { Option } from 'effect';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 import type { Row, Table } from '@tanstack/table-core';
@@ -32,7 +33,8 @@ export function ghosts<T>(model: Model, table: Table<T>, h: HtmlBuilder<Message>
           h.Key('column-ghost'),
           h.AriaHidden(true),
           h.Inert(true),
-          h.Class('ff-data-table ff-data-table-ghost ff-data-table-column-ghost'),
+          h.DataAttribute('slot', 'data-table-ghost'),
+          h.Class(ghostClasses),
           ghost.FfDataTableDragPoint({
             x: column.current.clientX,
             y: column.current.clientY,
@@ -55,7 +57,8 @@ export function ghosts<T>(model: Model, table: Table<T>, h: HtmlBuilder<Message>
           h.Key('row-ghost'),
           h.AriaHidden(true),
           h.Inert(true),
-          h.Class('ff-data-table ff-data-table-ghost ff-data-table-row-ghost'),
+          h.DataAttribute('slot', 'data-table-ghost'),
+          h.Class(ghostClasses),
           ghost.FfDataTableDragPoint({
             x: row.current.clientX,
             y: row.current.clientY,

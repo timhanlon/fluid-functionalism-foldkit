@@ -498,12 +498,6 @@
           "description": ""
         },
         {
-          "name": "open",
-          "optional": false,
-          "type": "boolean",
-          "description": "Whether the banner shows. Opening and closing animate."
-        },
-        {
           "name": "size",
           "optional": true,
           "type": "\"default\" | \"compact\"",
@@ -594,6 +588,12 @@
           "description": ""
         },
         {
+          "name": "open",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether the banner shows. Opening and closing animate."
+        },
+        {
           "name": "appear",
           "optional": true,
           "type": "boolean",
@@ -666,6 +666,12 @@
           "description": ""
         },
         {
+          "name": "iconLibrary",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
           "name": "iconOnly",
           "optional": true,
           "type": "boolean",
@@ -679,7 +685,7 @@
         {
           "name": "items",
           "optional": false,
-          "type": "readonly { readonly value: string; readonly label: string; readonly items?: readonly { readonly value: string; readonly label: string; readonly disabled?: boolean | undefined; readonly group?: string | undefined; readonly destructive?: boolean | undefined; readonly action?: boolean | undefined; readonly shortcut?: string | readonly string[] | undefined; readonly groupLabel?: string | undefined; }[] | undefined; readonly icon?: string | undefined; readonly selected?: string | undefined; readonly href?: string | undefined; readonly iconOnly?: boolean | undefined; }[]",
+          "type": "readonly { readonly value: string; readonly label: string; readonly items?: readonly { readonly value: string; readonly label: string; readonly disabled?: boolean | undefined; readonly group?: string | undefined; readonly destructive?: boolean | undefined; readonly action?: boolean | undefined; readonly shortcut?: string | readonly string[] | undefined; readonly groupLabel?: string | undefined; }[] | undefined; readonly icon?: string | undefined; readonly selected?: string | undefined; readonly href?: string | undefined; readonly iconLibrary?: string | undefined; readonly iconOnly?: boolean | undefined; }[]",
           "description": ""
         },
         {
@@ -733,8 +739,8 @@
         {
           "name": "separator",
           "optional": true,
-          "type": "string | null",
-          "description": "Left out uses the icon library's chevron; null removes separators."
+          "type": "string | View.Content<never, never> | null",
+          "description": "Uses the icon library's chevron when omitted. Null removes separators."
         }
       ]
     },
@@ -809,6 +815,18 @@
           "description": ""
         },
         {
+          "name": "aria-expanded",
+          "optional": true,
+          "type": "boolean | 'true' | 'false'",
+          "description": ""
+        },
+        {
+          "name": "aria-haspopup",
+          "optional": true,
+          "type": "PopupType",
+          "description": ""
+        },
+        {
           "name": "type",
           "optional": true,
           "type": "'button' | 'submit' | 'reset'",
@@ -830,6 +848,12 @@
           "name": "trailingIcon",
           "optional": true,
           "type": "View.Content<Msg>",
+          "description": ""
+        },
+        {
+          "name": "shortcut",
+          "optional": true,
+          "type": "string | readonly string[]",
           "description": ""
         },
         {
@@ -1452,6 +1476,12 @@
       "name": "CarouselDotsProps",
       "fields": [
         {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
           "name": "count",
           "optional": false,
           "type": "number",
@@ -1506,6 +1536,12 @@
     {
       "name": "ChatMessageProps",
       "fields": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
         {
           "name": "key",
           "optional": true,
@@ -1587,7 +1623,19 @@
         },
         {
           "name": "checked",
-          "optional": false,
+          "optional": true,
+          "type": "boolean",
+          "description": ""
+        },
+        {
+          "name": "defaultChecked",
+          "optional": true,
+          "type": "boolean",
+          "description": ""
+        },
+        {
+          "name": "required",
+          "optional": true,
           "type": "boolean",
           "description": ""
         },
@@ -1644,6 +1692,12 @@
     {
       "name": "CheckboxControlProps",
       "fields": [
+        {
+          "name": "checked",
+          "optional": false,
+          "type": "boolean",
+          "description": ""
+        },
         {
           "name": "invalid",
           "optional": true,
@@ -1702,12 +1756,6 @@
           "name": "name",
           "optional": true,
           "type": "string",
-          "description": ""
-        },
-        {
-          "name": "checked",
-          "optional": false,
-          "type": "boolean",
           "description": ""
         },
         {
@@ -1843,6 +1891,12 @@
       "name": "CodeBlockOptions",
       "fields": [
         {
+          "name": "title",
+          "optional": true,
+          "type": "View.Input<Msg, Scope.Scope>",
+          "description": ""
+        },
+        {
           "name": "key",
           "optional": true,
           "type": "string",
@@ -1865,12 +1919,6 @@
           "optional": true,
           "type": "() => Msg",
           "description": ""
-        },
-        {
-          "name": "code",
-          "optional": false,
-          "type": "string",
-          "description": "The exact clipboard payload, whatever the content shows."
         },
         {
           "name": "size",
@@ -1897,10 +1945,10 @@
           "description": ""
         },
         {
-          "name": "title",
-          "optional": true,
+          "name": "code",
+          "optional": false,
           "type": "string",
-          "description": ""
+          "description": "The exact clipboard payload, whatever the content shows."
         },
         {
           "name": "wrap",
@@ -2255,6 +2303,12 @@
           "description": ""
         },
         {
+          "name": "filter",
+          "optional": true,
+          "type": "Filter<{ readonly value: string; readonly label: string; readonly disabled?: boolean | undefined; }>",
+          "description": ""
+        },
+        {
           "name": "values",
           "optional": true,
           "type": "readonly string[]",
@@ -2264,6 +2318,18 @@
           "name": "readOnly",
           "optional": true,
           "type": "boolean",
+          "description": ""
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string | readonly string[]",
+          "description": ""
+        },
+        {
+          "name": "inputValue",
+          "optional": true,
+          "type": "string",
           "description": ""
         },
         {
@@ -2469,6 +2535,18 @@
           "description": ""
         },
         {
+          "name": "filter",
+          "optional": true,
+          "type": "Filter",
+          "description": ""
+        },
+        {
+          "name": "query",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
           "name": "suggestions",
           "optional": true,
           "type": "readonly string[]",
@@ -2507,6 +2585,12 @@
           "name": "Selected",
           "optional": false,
           "type": "{ value: string }",
+          "description": ""
+        },
+        {
+          "name": "RequestedQuery",
+          "optional": false,
+          "type": "{ query: string }",
           "description": ""
         },
         {
@@ -2559,6 +2643,12 @@
           "name": "onTabChange",
           "optional": true,
           "type": "(value: string) => Msg",
+          "description": ""
+        },
+        {
+          "name": "onQueryChange",
+          "optional": true,
+          "type": "(query: string) => Msg",
           "description": ""
         },
         {
@@ -2671,6 +2761,12 @@
           "description": "The rows; rows with children open submenus."
         },
         {
+          "name": "filter",
+          "optional": true,
+          "type": "ContextFilter",
+          "description": "Excluded targets keep the native context menu."
+        },
+        {
           "name": "area",
           "optional": true,
           "type": "(element: AreaElement<Msg>) => View.Content<Msg>",
@@ -2696,6 +2792,12 @@
         },
         {
           "name": "buttonClassName",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "popupClassName",
           "optional": true,
           "type": "string",
           "description": ""
@@ -3115,6 +3217,12 @@
           "description": ""
         },
         {
+          "name": "tableOptions",
+          "optional": true,
+          "type": "Partial< Omit< TableOptions<T>, | 'data' | 'columns' | 'state' | 'onStateChange' | 'initialState' | 'getRowId' | 'getSubRows' | 'enableRowSelection' | 'enableColumnPinning' > >",
+          "description": "Additional TanStack configuration. Fluid owns data, columns and model state."
+        },
+        {
           "name": "manual",
           "optional": true,
           "type": "{ readonly rowCount: number; readonly sorting: Readonly<SortingState>; readonly pageIndex: number; readonly pageSize: number; }",
@@ -3519,6 +3627,12 @@
       "name": "Options",
       "fields": [
         {
+          "name": "tableOptions",
+          "optional": true,
+          "type": "Partial< Omit< TableOptions<T>, | 'data' | 'columns' | 'state' | 'onStateChange' | 'initialState' | 'getRowId' | 'getSubRows' | 'enableRowSelection' | 'enableColumnPinning' > >",
+          "description": "Additional TanStack configuration. Fluid owns data, columns and model state."
+        },
+        {
           "name": "manual",
           "optional": true,
           "type": "{ readonly rowCount: number; readonly sorting: Readonly<SortingState>; readonly pageIndex: number; readonly pageSize: number; }",
@@ -3815,6 +3929,12 @@
           "optional": true,
           "type": "string",
           "description": ""
+        },
+        {
+          "name": "tableOptions",
+          "optional": true,
+          "type": "Partial< Omit< TableOptions<T>, | 'data' | 'columns' | 'state' | 'onStateChange' | 'initialState' | 'getRowId' | 'getSubRows' | 'enableRowSelection' | 'enableColumnPinning' > >",
+          "description": "Additional TanStack configuration. Fluid owns data, columns and model state."
         },
         {
           "name": "manual",
@@ -4258,6 +4378,12 @@
           "optional": true,
           "type": "string",
           "description": ""
+        },
+        {
+          "name": "container",
+          "optional": true,
+          "type": "string",
+          "description": "ID of a positioned element to contain the dialog and its backdrop."
         },
         {
           "name": "trigger",
@@ -4862,6 +4988,12 @@
           "description": "A fixed width for the root popup, in pixels."
         },
         {
+          "name": "popupClassName",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
           "name": "popupAttributes",
           "optional": true,
           "type": "Readonly<Record<string, string>>",
@@ -4870,7 +5002,7 @@
         {
           "name": "trigger",
           "optional": true,
-          "type": "(element: ButtonElement<Msg>) => View.Content<Msg>",
+          "type": "(element: ButtonElement<Msg>, open: boolean) => View.Content<Msg>",
           "description": "Draws the trigger on the menu's trigger builder, in place of the Fluid button."
         },
         {
@@ -5021,6 +5153,12 @@
         },
         {
           "name": "value",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "defaultValue",
           "optional": true,
           "type": "string",
           "description": ""
@@ -5322,6 +5460,12 @@
           "description": ""
         },
         {
+          "name": "autoReleaseQueue",
+          "optional": true,
+          "type": "boolean",
+          "description": "Releases one queued item when a reply ends by default. Set false when the transport owns release."
+        },
+        {
           "name": "history",
           "optional": true,
           "type": "readonly string[]",
@@ -5359,7 +5503,7 @@
         {
           "name": "Submitted",
           "optional": false,
-          "type": "{ value: string; files: readonly File[] }",
+          "type": "{ value: string; files: readonly File[]; queuedId?: string }",
           "description": ""
         },
         {
@@ -5549,7 +5693,7 @@
         {
           "name": "onSubmit",
           "optional": false,
-          "type": "(value: string, files: readonly File[]) => Msg",
+          "type": "( value: string, files: readonly File[], meta?: { readonly queuedId: string }, ) => Msg",
           "description": ""
         },
         {
@@ -5684,6 +5828,18 @@
           "optional": true,
           "type": "boolean",
           "description": ""
+        },
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "attributes",
+          "optional": true,
+          "type": "Readonly<Record<string, string>>",
+          "description": ""
         }
       ]
     },
@@ -5793,6 +5949,12 @@
           "description": ""
         },
         {
+          "name": "required",
+          "optional": true,
+          "type": "boolean",
+          "description": ""
+        },
+        {
           "name": "value",
           "optional": true,
           "type": "string",
@@ -5862,6 +6024,12 @@
           "name": "readOnly",
           "optional": true,
           "type": "boolean",
+          "description": ""
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
           "description": ""
         }
       ]
@@ -6995,6 +7163,12 @@
           "optional": true,
           "type": "string",
           "description": ""
+        },
+        {
+          "name": "thumbTransition",
+          "optional": true,
+          "type": "ThumbTransition",
+          "description": ""
         }
       ]
     }
@@ -7107,7 +7281,7 @@
           "name": "rootClassName",
           "optional": true,
           "type": "string",
-          "description": "Classes beside `ff-table` on the positioned root, such as a scroll\nviewport's when the root is one (DataTable). Name `ff-table` among them\nto place it."
+          "description": "Additional classes for the positioned root or scroll viewport."
         },
         {
           "name": "hoverMarkers",
@@ -7290,14 +7464,32 @@
       "fields": [
         {
           "name": "id",
-          "optional": false,
+          "optional": true,
           "type": "string",
           "description": ""
         },
         {
           "name": "value",
-          "optional": false,
+          "optional": true,
           "type": "string",
+          "description": ""
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "rows",
+          "optional": true,
+          "type": "number",
+          "description": ""
+        },
+        {
+          "name": "cols",
+          "optional": true,
+          "type": "number",
           "description": ""
         },
         {
@@ -7314,6 +7506,12 @@
         },
         {
           "name": "name",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "className",
           "optional": true,
           "type": "string",
           "description": ""
@@ -7379,6 +7577,12 @@
     {
       "name": "ThinkingIndicatorProps",
       "fields": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
         {
           "name": "showIcon",
           "optional": true,
@@ -7712,6 +7916,18 @@
           "name": "sideOffset",
           "optional": true,
           "type": "number",
+          "description": ""
+        },
+        {
+          "name": "hoverable",
+          "optional": true,
+          "type": "boolean",
+          "description": ""
+        },
+        {
+          "name": "contentClassName",
+          "optional": true,
+          "type": "string",
           "description": ""
         },
         {

@@ -11,6 +11,7 @@ export const Model = Schema.Struct({
   query: Schema.String,
   lifetime: Schema.Number,
   ownerId: Schema.String,
+  uncontrolledValues: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type Model = typeof Model.Type;
 export const Message = defineMessageUnion({
@@ -25,15 +26,16 @@ export type Message = typeof Message.Type;
 export const OutMessage = defineMessageUnion({
   Changed: { values: Schema.Array(Schema.String) },
   Created: { query: Schema.String },
+  RequestedInputValue: { value: Schema.String },
 });
 export type OutMessage = typeof OutMessage.Type;
-export const init = ({
-  id,
-  lifetime = 0,
-}: {
+export interface InitConfig {
   readonly id: string;
   readonly lifetime?: number;
-}): Model => ({
+  /** Seeds the component model when the consumer leaves the selection uncontrolled. */
+  readonly defaultValue?: readonly string[];
+}
+export const init = ({ id, lifetime = 0, defaultValue }: InitConfig): Model => ({
   combo: Primitive.Multi.init({
     id: lifetime ? `${id}-instance-${lifetime}` : id,
     isAnimated: true,
@@ -42,6 +44,7 @@ export const init = ({
   query: '',
   lifetime,
   ownerId: id,
+  ...(defaultValue !== undefined ? { uncontrolledValues: defaultValue } : {}),
 });
 export function visibleItems<Data extends ItemData>(
   items: readonly Data[],
@@ -59,16 +62,24 @@ export function update<Data extends ItemData>(
   model: Model,
   message: Message,
   items: readonly Data[],
-  values: readonly string[],
+  controlledValues: readonly string[] | undefined,
   options: {
     readonly hideSelected?: boolean;
     readonly creatable?: boolean;
     readonly filter?: Filter<Data>;
+    readonly inputValue?: string;
   } = {},
 ): Update.ReturnWithOutMessage<Model, Message, OutMessage> {
+  const values = controlledValues ?? model.uncontrolledValues ?? [];
+  const withValues = (values: readonly string[]) =>
+    controlledValues === undefined ? { uncontrolledValues: values } : {};
   if (message.lifetime !== undefined && message.lifetime !== model.lifetime) return { model };
   if (message._tag === 'Unmounted') {
-    const fresh = init({ id: model.ownerId, lifetime: model.lifetime + 1 });
+    const fresh = init({
+      id: model.ownerId,
+      lifetime: model.lifetime + 1,
+      defaultValue: model.uncontrolledValues,
+    });
     return {
       model: {
         ...fresh,
@@ -95,18 +106,17 @@ export function update<Data extends ItemData>(
   if (message._tag === 'CreatedRequested')
     return options.creatable &&
       model.combo.isOpen &&
-      candidate(items, model.query) === message.query
+      candidate(items, options.inputValue ?? model.query) === message.query
       ? { model, outMessage: OutMessage.Created({ query: message.query }) }
       : { model };
-  if (message._tag === 'Removed')
-    return values.includes(message.value)
-      ? {
-          model,
-          outMessage: OutMessage.Changed({
-            values: values.filter((value) => value !== message.value),
-          }),
-        }
-      : { model };
+  if (message._tag === 'Removed') {
+    if (!values.includes(message.value)) return { model };
+    const next = values.filter((value) => value !== message.value);
+    return {
+      model: { ...model, ...withValues(next) },
+      outMessage: OutMessage.Changed({ values: next }),
+    };
+  }
   const event =
     message._tag === 'Cleared'
       ? Primitive.Message.UpdatedInputValue({ value: '' })
@@ -135,8 +145,13 @@ export function update<Data extends ItemData>(
       ? { ...result.model, maybeActiveItemIndex: Option.none() }
       : result.model;
   return {
-    model: { ...model, combo, query },
-    outMessage: nextValues === values ? undefined : OutMessage.Changed({ values: nextValues }),
+    model: { ...model, combo, query, ...withValues(nextValues) },
+    outMessage:
+      nextValues !== values
+        ? OutMessage.Changed({ values: nextValues })
+        : event._tag === 'UpdatedInputValue' && options.inputValue !== undefined
+          ? OutMessage.RequestedInputValue({ value: event.value })
+          : undefined,
     commands: [
       ...(result.commands ?? []),
       ...(message._tag === 'Cleared' ? [Primitive.FocusInput({ id: combo.id })] : []),

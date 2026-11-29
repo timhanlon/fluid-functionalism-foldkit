@@ -17,9 +17,9 @@ export function mountRowHighlight(root: HTMLElement, hover: HoverEngine) {
   const rowAt = (target: EventTarget | null) => {
     const row =
       target instanceof Element
-        ? target.closest<HTMLElement>('.ff-table-row[data-fluid-hover-index]')
+        ? target.closest<HTMLElement>('[data-slot=table-row][data-fluid-hover-index]')
         : null;
-    return row?.closest('.ff-table') === root ? row : undefined;
+    return row?.closest('[data-table-root]') === root ? row : undefined;
   };
   const claim = (target: EventTarget | null) => {
     const row = rowAt(target);

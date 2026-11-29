@@ -1,15 +1,14 @@
 import { shapeRadius } from '../shape';
 import { mountHover } from '../../../src/fluid-hover/engine';
 import { dividers } from './layout';
-import '../../../src/fluid-hover/styles.css';
 
 /** Fluid hover and divider updates over a card group. */
 export function mountCardGroup(element: HTMLElement): () => void {
   const root = element;
   let active = -1;
   const cards = () =>
-    [...root.querySelectorAll<HTMLElement>('.ff-card')].filter(
-      (card) => card.closest('.ff-card-group') === root,
+    [...root.querySelectorAll<HTMLElement>('[data-slot=card]')].filter(
+      (card) => card.closest('[data-slot=card-group]') === root,
     );
   const paint = () => {
     const items = cards(),
@@ -29,8 +28,8 @@ export function mountCardGroup(element: HTMLElement): () => void {
     }
   };
   const hover = mountHover(root, {
-    itemSelector: '.ff-card[data-clickable=true]',
-    ownsItem: (card) => card.closest('.ff-card-group') === root,
+    itemSelector: '[data-slot=card][data-clickable=true]',
+    ownsItem: (card) => card.closest('[data-slot=card-group]') === root,
     axis: 'xy',
     nearest: false,
     keyboardNavigation: false,

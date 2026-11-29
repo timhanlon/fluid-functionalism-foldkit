@@ -2,10 +2,11 @@ import { Input as Primitive } from '@foldkit/ui';
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
 import { icon } from '../icons';
 import { Mounted } from './runtime';
-import '../../shared/input/styles.css';
+import * as classes from '../../shared/input/classes';
 export interface Props<Message> {
   readonly id: string;
   readonly value?: string;
+  readonly defaultValue?: string;
   readonly onInput?: (value: string) => Message;
   readonly onFiles?: (files: readonly File[]) => Message;
   readonly type?: string;
@@ -45,7 +46,11 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
       toView: ({ input }) => {
         const control = h.input([
           ...input,
-          h.Class('ff-input'),
+          ...(type !== 'file' && props.value === undefined && props.defaultValue !== undefined
+            ? [h.Attribute('value', props.defaultValue)]
+            : []),
+          h.Class(classes.field(props)),
+          h.Style({ 'font-variation-settings': classes.weight }),
           h.DataAttribute('slot', 'input'),
           h.DataAttribute('size', props.size ?? 'default'),
           h.DataAttribute('radius', props.radius ?? 'rounded'),
@@ -65,7 +70,8 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
         if (type !== 'file' && type !== 'number') return control;
         return h.span(
           [
-            h.Class('ff-input-wrapper'),
+            h.Class(classes.wrapper),
+            h.DataAttribute('slot', `input-${type}`),
             h.DataAttribute('kind', type),
             h.DataAttribute('size', props.size ?? 'default'),
             h.DataAttribute('radius', props.radius ?? 'rounded'),
@@ -74,20 +80,30 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
           [
             type === 'file'
               ? h.span(
-                  [h.Class('ff-input-file-icon'), h.AriaHidden(true)],
+                  [
+                    h.Class(classes.fileIcon(props)),
+                    h.DataAttribute('slot', 'input-file-icon'),
+                    h.AriaHidden(true),
+                  ],
                   [icon('file', props.icons, h)],
                 )
               : null,
             control,
             type === 'number'
               ? h.span(
-                  [h.Class('ff-input-steps')],
+                  [
+                    h.Class(classes.steps),
+                    h.DataAttribute('slot', 'input-steps'),
+                    h.Style({ right: classes.inset(props) + 'px' }),
+                  ],
                   ([-1, 1] as const).map((direction) =>
                     h.button(
                       [
                         h.Type('button'),
                         h.Tabindex(-1),
-                        h.Class('ff-input-step'),
+                        h.Class(classes.step(props)),
+                        h.DataAttribute('slot', 'input-step'),
+                        h.Style({ 'border-radius': classes.stepRadius(props) }),
                         h.DataAttribute('input-step', String(direction)),
                         h.AriaLabel(direction === 1 ? 'Increase' : 'Decrease'),
                         h.Disabled(!!props.disabled || !!props.readOnly),

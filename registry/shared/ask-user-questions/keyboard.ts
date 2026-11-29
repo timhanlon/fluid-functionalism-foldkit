@@ -51,7 +51,7 @@ export function bindKeyboard(
         emit({ _tag: 'Submitted' });
       }
     }
-    const group = root.querySelector('.auq-options');
+    const group = root.querySelector('[data-slot=question-options]');
     if (group?.contains(target)) {
       const row = target.closest<HTMLElement>('[data-auq-option]');
       if (row && (event.key === ' ' || event.key === 'Enter') && !event.metaKey && !event.ctrlKey) {

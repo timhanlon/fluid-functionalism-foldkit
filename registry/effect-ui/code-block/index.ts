@@ -7,7 +7,7 @@ import { Icon } from '../icons';
 import { ScrollArea } from '../scroll-area';
 import { path, svg } from '../svg';
 import { Tooltip } from '../tooltip';
-import '../../shared/code-block/styles.css';
+import * as codeStyle from '../../shared/code-block/classes';
 
 export const CodeBlockProps = Schema.Struct({
   /** The exact clipboard payload, whatever the content shows. */
@@ -49,7 +49,7 @@ const copyResult = (message: typeof CopyButtonMessage.Type): CodeBlockMessage =>
  * parent passes the content, highlighted or plain, in the `content` slot. */
 export const CodeBlockNoDeps = Html.component({
   name: 'CodeBlock',
-  props: CodeBlockProps,
+  props: Schema.Struct({ ...CodeBlockProps.fields, hasRichTitle: Schema.optional(Schema.Boolean) }),
   model: Schema.Struct({
     shown: Schema.Boolean,
     result: Schema.Literals(['copied', 'error']),
@@ -58,7 +58,7 @@ export const CodeBlockNoDeps = Html.component({
   }),
   message: CodeBlockMessage,
   events: CodeBlockEvents,
-  slots: ['content'],
+  slots: ['content', 'title'],
 }).make({
   init: () => ({ shown: false, result: 'copied' as const, feedbackRevision: 0 }),
   update: ($, message) =>
@@ -82,7 +82,8 @@ export const CodeBlockNoDeps = Html.component({
     const copy = () =>
       h.span
         .key('copy')
-        .class('ff-code-copy-slot')
+        .attr('data-slot', 'code-copy-slot')
+        .class(codeStyle.copySlot)
         .children(
           Tooltip(h, {
             props: { content: label, radius: props.radius },
@@ -94,41 +95,48 @@ export const CodeBlockNoDeps = Html.component({
                 size: 'icon-compact',
                 radius: props.radius,
                 onPress: CodeBlockMessage.ClickedCopy(),
-                className: 'ff-code-copy',
+                className: codeStyle.copyButton,
                 children: [
                   h.span
-                    .class('ff-code-glyphs')
+                    .attr('data-slot', 'code-glyphs')
+                    .class(codeStyle.glyphs)
                     .attrs({
                       'aria-hidden': 'true',
                       'data-shown': String(model.shown),
                       'data-result': model.result,
                     })
                     .children(
-                      h.span.class('ff-code-copy-glyph').children(Icon<Msg>('copy', props.icons)),
-                      h.span.class('ff-code-result-glyph').children(
-                        svg<Msg>()
-                          .attrs({
-                            width: '14',
-                            height: '14',
-                            viewBox: '2 4 20 16',
-                            fill: 'none',
-                            stroke: 'currentColor',
-                            'stroke-width': '2',
-                            'stroke-linecap': 'round',
-                            'stroke-linejoin': 'round',
-                          })
-                          .children(
-                            path<Msg>()
-                              .key(String(model.feedbackRevision))
-                              .attrs({
-                                d:
-                                  model.result === 'error'
-                                    ? 'M9 9L15 15M15 9L9 15'
-                                    : 'M6 12L10 16L18 8',
-                                pathLength: '1',
-                              }),
-                          ),
-                      ),
+                      h.span
+                        .attr('data-slot', 'code-copy-glyph')
+                        .class(codeStyle.copyGlyph(model.shown))
+                        .children(Icon<Msg>('copy', props.icons)),
+                      h.span
+                        .attr('data-slot', 'code-result-glyph')
+                        .class(codeStyle.resultGlyph(model.shown, model.result === 'error'))
+                        .children(
+                          svg<Msg>()
+                            .attrs({
+                              width: '14',
+                              height: '14',
+                              viewBox: '2 4 20 16',
+                              fill: 'none',
+                              stroke: 'currentColor',
+                              'stroke-width': '2',
+                              'stroke-linecap': 'round',
+                              'stroke-linejoin': 'round',
+                            })
+                            .children(
+                              path<Msg>()
+                                .key(String(model.feedbackRevision))
+                                .attrs({
+                                  d:
+                                    model.result === 'error'
+                                      ? 'M9 9L15 15M15 9L9 15'
+                                      : 'M6 12L10 16L18 8',
+                                  pathLength: '1',
+                                }),
+                            ),
+                        ),
                     ),
                 ],
               }),
@@ -139,7 +147,8 @@ export const CodeBlockNoDeps = Html.component({
             .children(model.shown ? label : ''),
         );
     return h.div
-      .class('ff-code-block', props.className)
+      .attr('data-slot', 'code-block')
+      .class(codeStyle.block(props))
       .attrs({
         'data-size': props.size ?? 'default',
         'data-radius': props.radius ?? 'rounded',
@@ -148,22 +157,35 @@ export const CodeBlockNoDeps = Html.component({
       })
       .children(
         props.hideHeader
-          ? h.div.key('floating').class('ff-code-floating-copy').children(copy())
+          ? h.div
+              .key('floating')
+              .attr('data-slot', 'code-floating-copy')
+              .class(codeStyle.floatingCopy)
+              .children(copy())
           : h.div
               .key('header')
-              .class('ff-code-header')
+              .attr('data-slot', 'code-header')
+              .class(codeStyle.header(props))
               .children(
-                h.span.class('ff-code-heading').children(props.title ?? props.language ?? ''),
+                h.span
+                  .attr('data-slot', 'code-heading')
+                  .class(codeStyle.heading)
+                  .children(
+                    props.hasRichTitle ? h.slots.title : (props.title ?? props.language ?? ''),
+                  ),
                 copy(),
               ),
         ScrollArea(h, {
           orientation: 'both',
           radius: props.radius,
-          viewportClassName: props.maxHeight
-            ? 'ff-code-viewport ff-scroll-fade'
-            : 'ff-code-viewport ff-scroll-fade-x',
+          viewportClassName: codeStyle.viewport(props.maxHeight),
           style: props.maxHeight ? `--code-max-height:${props.maxHeight}px` : undefined,
-          children: [h.div.class('ff-code-body').children(h.slots.content)],
+          children: [
+            h.div
+              .attr('data-slot', 'code-body')
+              .class(codeStyle.body(props))
+              .children(h.slots.content),
+          ],
         }).key('scroll'),
       );
   },
@@ -180,14 +202,19 @@ export function PlainCode<Msg>(h: Html.H<Msg>, code: string, lineNumbers = false
         ? lines.map((line, i) =>
             h.span
               .key(String(i))
-              .class('ff-code-line')
+              .attr('data-slot', 'code-line')
+              .class(codeStyle.line)
               .children(
                 h.span
-                  .class('ff-code-line-number')
+                  .attr('data-slot', 'code-line-number')
+                  .class(codeStyle.lineNumber)
                   .attr('aria-hidden', 'true')
                   .style({ width: `${String(lines.length).length}ch` })
                   .children(String(i + 1)),
-                h.span.class('ff-code-line-text').children(line || '\n'),
+                h.span
+                  .attr('data-slot', 'code-line-text')
+                  .class(codeStyle.lineText)
+                  .children(line || '\n'),
               ),
           )
         : code,
@@ -195,7 +222,8 @@ export function PlainCode<Msg>(h: Html.H<Msg>, code: string, lineNumbers = false
   );
 }
 
-export interface CodeBlockOptions<Msg> extends CodeBlockProps {
+export interface CodeBlockOptions<Msg> extends Omit<CodeBlockProps, 'title'> {
+  readonly title?: View.Input<Msg, Scope.Scope>;
   readonly key?: string;
   /** Highlighted content; the plain source when left out. */
   readonly children?: View.Children<Msg, Scope.Scope>;
@@ -204,11 +232,15 @@ export interface CodeBlockOptions<Msg> extends CodeBlockProps {
 }
 
 export function CodeBlock<Msg>(h: Html.H<Msg>, options: CodeBlockOptions<Msg>) {
-  const { key, children, lineNumbers, onCopied, ...props } = options;
+  const { key, children, title, lineNumbers, onCopied, ...props } = options;
+  const rich = typeof title !== 'string' && title !== undefined;
   return CodeBlockView(h, {
     key,
-    props,
+    props: { ...props, title: typeof title === 'string' ? title : undefined, hasRichTitle: rich },
     onEmit: { Copied: () => onCopied?.() },
-    slots: { content: children ?? [PlainCode(h, props.code, lineNumbers)] },
+    slots: {
+      content: children ?? [PlainCode(h, props.code, lineNumbers)],
+      title: rich ? title : undefined,
+    },
   });
 }

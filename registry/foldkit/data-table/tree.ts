@@ -6,7 +6,7 @@ import * as Tooltip from '../tooltip';
 import { icon } from '../icons';
 import { Message, tooltipModel, type Model } from './state';
 import type { Props } from '../../shared/data-table/types';
-import '../../shared/data-table/tree.css';
+import * as style from '../../shared/data-table/classes';
 
 export interface TreeCell {
   readonly columnId: string | undefined;
@@ -25,7 +25,8 @@ export function cell<T>(
   const guide = (part: string) =>
     h.span(
       [
-        h.Class(`ff-data-table-tree-guide ff-data-table-tree-guide-${part}`),
+        h.DataAttribute('guide', part),
+        h.Class(style.treeGuide(part, row.subRows.length > 0, continues)),
         h.AriaHidden(true),
         h.DataAttribute('continues', String(continues)),
         h.DataAttribute('chevron', String(row.subRows.length > 0)),
@@ -53,7 +54,8 @@ export function cell<T>(
                 children: [
                   h.span(
                     [
-                      h.Class('ff-data-table-expander-chevron'),
+                      h.DataAttribute('slot', 'data-table-expander-chevron'),
+                      h.Class(style.expanderChevron),
                       h.DataAttribute('expanded', String(expanded)),
                     ],
                     [icon('chevron-right', props.icons, h)],
@@ -62,7 +64,7 @@ export function cell<T>(
                 variant: 'ghost',
                 size: 'icon-compact',
                 radius: props.radius,
-                className: 'ff-data-table-expander',
+                className: `relative z-[1] flex size-6 shrink-0 items-center justify-center text-muted-foreground outline-none transition-colors duration-80 hover:bg-hover hover:text-foreground [&_svg]:stroke-[1.75] ${props.radius === 'sharp' ? 'rounded-[1px]' : 'rounded-[4px]'}`,
                 onClick: Message.RowExpanded({ rowId: row.id }),
                 attributes: [...attributes, h.Tabindex(-1), h.AriaExpanded(expanded)],
               },
@@ -70,15 +72,28 @@ export function cell<T>(
             ),
         },
       })
-    : h.span([h.Class('ff-data-table-expander-space'), h.AriaHidden(true)], []);
+    : h.span(
+        [
+          h.DataAttribute('slot', 'data-table-expander-space'),
+          h.Class(style.expanderSpace),
+          h.AriaHidden(true),
+        ],
+        [],
+      );
   return [
     ...(row.depth > 0 ? [guide('above')] : []),
     ...(row.subRows.length && (expanded || (row.depth > 0 && continues)) ? [guide('below')] : []),
     h.div(
-      [h.Class('ff-data-table-tree')],
+      [h.DataAttribute('slot', 'data-table-tree'), h.Class(style.tree)],
       [
-        h.span([h.Class('ff-data-table-expander-slot')], [toggle]),
-        h.span([h.Class('ff-data-table-tree-value')], content),
+        h.span(
+          [h.DataAttribute('slot', 'data-table-expander-slot'), h.Class(style.expanderSlot)],
+          [toggle],
+        ),
+        h.span(
+          [h.DataAttribute('slot', 'data-table-tree-value'), h.Class(style.treeValue)],
+          content,
+        ),
       ],
     ),
   ];

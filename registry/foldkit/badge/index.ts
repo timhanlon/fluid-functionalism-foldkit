@@ -1,6 +1,6 @@
 import type { Attribute, Html, HtmlBuilder } from 'foldkit/html';
 import { colors, type Color } from '../../shared/badge/colors';
-import '../../shared/badge/styles.css';
+import { badgeClass, dotClass, labelClass, dotStyle, solidStyle } from '../../shared/badge/classes';
 
 export { colors, type Color };
 export type Size = 'default' | 'compact' | 'sm' | 'md' | 'lg';
@@ -19,19 +19,19 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
   const size = props.size === 'sm' || props.size === 'compact' ? 'compact' : 'default';
   return h.span(
     [
-      h.Class(`ff-badge ${props.className ?? ''}`),
+      h.Class(badgeClass(variant, size, props.radius, props.className)),
       h.DataAttribute('size', size),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.DataAttribute('variant', variant),
       h.DataAttribute('color', color),
-      h.Style({ '--badge-color': colors[color] }),
+      ...(variant === 'solid' ? [h.Style(solidStyle(color))] : []),
       ...(props.attributes ?? []),
     ],
     [
       variant === 'dot' || variant === 'ghost'
-        ? h.span([h.Class('ff-badge-dot'), h.AriaHidden(true)], [])
+        ? h.span([h.Class(dotClass), h.Style(dotStyle(color, size)), h.AriaHidden(true)], [])
         : null,
-      h.span([h.Class('ff-badge-label')], props.children),
+      h.span([h.Class(labelClass)], props.children),
     ],
   );
 }

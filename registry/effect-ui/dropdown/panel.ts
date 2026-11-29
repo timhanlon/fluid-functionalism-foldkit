@@ -1,9 +1,10 @@
+import * as dStyle from '../../shared/dropdown/classes';
+import * as popupStyle from '../../shared/popup/classes';
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Button as KitButton, Checkbox as KitCheckbox, type ButtonElement } from '@effect/ui-kit';
 import { PopupVisuals, RowContent } from '../popup';
 import type { DropdownItem, Selection } from './index';
-import '../../shared/dropdown/styles.css';
 
 export interface PanelProps<Msg> {
   readonly id: string;
@@ -32,11 +33,21 @@ export function Panel<Msg>(h: Html.H<Msg>, props: PanelProps<Msg>) {
     if (group !== item.group) {
       if (index > 0)
         children.push(
-          h.div.key(`separator-${index}`).class('ff-popup-separator').attr('role', 'separator'),
+          h.div
+            .key(`separator-${index}`)
+            .attr('data-popup-separator', '')
+            .class(popupStyle.separator)
+            .attr('role', 'separator'),
         );
       const label = item.groupLabel ?? item.group;
       if (label)
-        children.push(h.span.key(`heading-${index}`).class('ff-popup-heading').children(label));
+        children.push(
+          h.span
+            .key(`heading-${index}`)
+            .attr('data-popup-heading', '')
+            .class(popupStyle.heading)
+            .children(label),
+        );
       group = item.group;
     }
     const leading = props.itemLeading?.(item, index);
@@ -53,7 +64,9 @@ export function Panel<Msg>(h: Html.H<Msg>, props: PanelProps<Msg>) {
         trailing: props.itemTrailing?.(item),
         check: checked !== undefined,
       });
-      return id ? h.span.id(id).class('ff-popup-row-content').children(row) : row;
+      return id
+        ? h.span.id(id).attr('data-popup-row-content', '').class(popupStyle.content).children(row)
+        : row;
     };
     // The row's action and a leading control are siblings, so leading
     // content never nests interactive elements in a button.
@@ -61,21 +74,25 @@ export function Panel<Msg>(h: Html.H<Msg>, props: PanelProps<Msg>) {
       leading
         ? h.div
             .key(item.value)
-            .class('ff-popup-row', 'ff-dropdown-panel-leading-row')
+            .attr('data-popup-row', '')
+            .attr('data-dropdown-panel-leading-row', '')
+            .class(dStyle.leadingRow)
             .attrs({
               'data-disabled': item.disabled ? '' : undefined,
               'data-selected': checked === undefined ? undefined : String(checked),
             })
             .children(
               action
-                .class('ff-dropdown-panel-action')
+                .attr('data-dropdown-panel-action', '')
+                .class(dStyle.action)
                 .attrs({ 'data-popup-row-control': '', 'aria-label': item.label })
                 .children(body),
-              h.span.class('ff-popup-row-leading').children(leading),
+              h.span.attr('data-popup-row-leading', '').class(popupStyle.leading).children(leading),
             )
         : action
             .key(item.value)
-            .class('ff-popup-row')
+            .attr('data-popup-row', '')
+            .class(popupStyle.row)
             .attr('aria-label', item.label)
             .children(body);
     if (checked === undefined) {
@@ -105,7 +122,9 @@ export function Panel<Msg>(h: Html.H<Msg>, props: PanelProps<Msg>) {
     }
   });
   return h.div
-    .class('ff-popup', 'ff-dropdown-panel', props.className)
+    .attr('data-popup', '')
+    .attr('data-dropdown-panel', '')
+    .class(dStyle.panel(props.className))
     .attrs({
       role: 'group',
       'aria-label': props.label,
@@ -115,7 +134,8 @@ export function Panel<Msg>(h: Html.H<Msg>, props: PanelProps<Msg>) {
     })
     .children(
       h.div
-        .class('ff-popup-viewport', 'ff-dropdown-panel-viewport')
+        .attr('data-popup-viewport', '')
+        .class(dStyle.panelViewport)
         .onMount(PopupVisuals({}))
         .children(children, ...(props.footer ?? [])),
     );

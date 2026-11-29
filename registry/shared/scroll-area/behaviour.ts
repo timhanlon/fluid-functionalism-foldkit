@@ -19,7 +19,10 @@ export function mountScrollArea(
   const cleanups: (() => void)[] = [];
   const sync = () => {
     frame = 0;
-    const both = root.dataset.scrollOrientation === 'both';
+    const both =
+      root.dataset.scrollOrientation === 'both' &&
+      viewport.scrollWidth > viewport.clientWidth + 1 &&
+      viewport.scrollHeight > viewport.clientHeight + 1;
     const isTouch = touch.matches && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
     if (nativeWasHidden) viewport.classList.toggle('base-ui-disable-scrollbar', !isTouch);
     if (options.manageAria !== false) {

@@ -17,8 +17,8 @@ export function mountSortArrows(root: HTMLElement): () => void {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const sync = () => {
     const current = new Set(
-      [...root.querySelectorAll<HTMLElement>('.ff-data-table-sort-arrow')].filter(
-        (node) => node.closest('.ff-data-table') === root,
+      [...root.querySelectorAll<HTMLElement>('[data-slot="data-table-sort-arrow"]')].filter(
+        (node) => node.closest('[data-ff-table]') === root,
       ),
     );
     for (const [node, entry] of arrows)

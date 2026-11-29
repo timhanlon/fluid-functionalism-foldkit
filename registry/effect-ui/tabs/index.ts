@@ -4,7 +4,7 @@ import type { Scope } from 'effect';
 import { Tabs as KitTabs } from '@effect/ui-kit';
 import { domMount } from '../dom-mount';
 import { mountTabs } from '../../shared/tabs/behaviour';
-import '../../shared/tabs/styles.css';
+import * as classes from '../../shared/tabs/classes';
 
 export interface TabItem<Msg> {
   readonly value: string;
@@ -40,7 +40,7 @@ export interface TabsProps<Msg> {
 /** The kit's list holds its own mount, so the visuals mount on the root and
  * reach its list. The kit stops on disabled tabs; Fluid skips them. */
 export const TabsBehaviour = domMount('TabsBehaviour', (root: HTMLElement) => {
-  const list = root.querySelector<HTMLElement>(':scope > .ff-tabs-list');
+  const list = root.querySelector<HTMLElement>(':scope > [role=tablist]');
   return list ? mountTabs(list, { skipDisabled: true }) : () => {};
 });
 
@@ -56,63 +56,84 @@ export function Tabs<Msg>(h: Html.H<Msg>, props: TabsProps<Msg>) {
     },
     onEmit: { Selected: ({ value }) => props.onSelect(value) },
     view: (tabs) =>
-      tabs.root(h.div.class('ff-tabs', props.className).onMount(TabsBehaviour({}))).children(
-        tabs
-          .list(
-            h.div.class('ff-tabs-list').attrs({
-              'aria-label': props.label,
-              'data-size': props.size ?? 'default',
-              'data-radius': props.radius ?? 'rounded',
-            }),
-          )
-          .children(
-            props.items.map((item, index) => {
-              const collapse = !!props.activeLabel && !!item.icon;
-              const active = item.value === props.value;
-              const button = h.button
-                .key(item.value)
-                .class('ff-tab', item.className)
-                .attrs({
-                  'data-tab-value': item.value,
-                  'data-collapse-label': String(collapse),
-                  'aria-label': collapse ? item.label : undefined,
-                });
-              return tabs
-                .tab({
-                  element: props.tabElement ? props.tabElement(button, item.value, index) : button,
-                  value: item.value,
-                })
-                .children(
-                  item.icon
-                    ? h.span.class('ff-tab-icon').attr('aria-hidden', 'true').children(item.icon)
-                    : null,
-                  h.span
-                    .class('ff-tab-label-clip')
-                    .attr('aria-hidden', collapse && !active ? 'true' : undefined)
-                    .children(
-                      h.span
-                        .class('ff-tab-label')
-                        .children(
-                          h.span
-                            .class('ff-tab-label-sizer')
-                            .attr('aria-hidden', 'true')
-                            .children(item.label),
-                          h.span.class('ff-tab-label-text').children(item.label),
-                        ),
-                    ),
-                );
-            }),
-          ),
-        props.items.map((item, index) => {
-          const active = item.value === props.value;
-          const content = active
-            ? (props.panel?.(item.value, index) ?? item.content ?? null)
-            : null;
-          return tabs
-            .panel({ element: h.div.key(item.value).class('ff-tabs-panel'), value: item.value })
-            ?.attr('hidden', active && content !== null ? undefined : '')
-            .children(content);
-        }),
-      ),
+      tabs
+        .root(
+          h.div
+            .class(classes.root(props.className))
+            .attr('data-slot', 'tabs')
+            .onMount(TabsBehaviour({})),
+        )
+        .children(
+          tabs
+            .list(
+              h.div.class(classes.list).attrs({
+                'aria-label': props.label,
+                'data-size': props.size ?? 'default',
+                'data-radius': props.radius ?? 'rounded',
+              }),
+            )
+            .children(
+              props.items.map((item, index) => {
+                const collapse = !!props.activeLabel && !!item.icon;
+                const active = item.value === props.value;
+                const button = h.button
+                  .key(item.value)
+                  .class(classes.tab(props, collapse, item.className))
+                  .attrs({
+                    'data-tab-value': item.value,
+                    'data-collapse-label': String(collapse),
+                    'aria-label': collapse ? item.label : undefined,
+                  });
+                return tabs
+                  .tab({
+                    element: props.tabElement
+                      ? props.tabElement(button, item.value, index)
+                      : button,
+                    value: item.value,
+                  })
+                  .children(
+                    item.icon
+                      ? h.span
+                          .class(classes.icon(props, active))
+                          .attr('data-slot', 'tab-icon')
+                          .attr('aria-hidden', 'true')
+                          .children(item.icon)
+                      : null,
+                    h.span
+                      .class(collapse ? classes.clip : 'contents')
+                      .attr('data-slot', 'tab-label-clip')
+                      .attr('aria-hidden', collapse && !active ? 'true' : undefined)
+                      .children(
+                        h.span
+                          .class(classes.label(props))
+                          .attr('data-slot', 'tab-label')
+                          .children(
+                            h.span
+                              .class(classes.reserve)
+                              .attr('data-slot', 'tab-label-sizer')
+                              .style({ fontVariationSettings: classes.weight(true) })
+                              .attr('aria-hidden', 'true')
+                              .children(item.label),
+                            h.span
+                              .class(classes.text(active))
+                              .attr('data-slot', 'tab-label-text')
+                              .style({ fontVariationSettings: classes.weight(active) })
+                              .children(item.label),
+                          ),
+                      ),
+                  );
+              }),
+            ),
+          props.items.map((item, index) => {
+            const active = item.value === props.value;
+            const content = active
+              ? (props.panel?.(item.value, index) ?? item.content ?? null)
+              : null;
+            return tabs
+              .panel({ element: h.div.key(item.value).class('outline-none'), value: item.value })
+              ?.attr('hidden', active && content !== null ? undefined : '')
+              .children(content);
+          }),
+        ),
   });
 }

@@ -1,18 +1,17 @@
 import { shapeRadius } from '../shape';
 import { mountHover } from '../../../src/fluid-hover/engine';
 import { mountListFocus } from '../list-focus';
-import '../../../src/fluid-hover/styles.css';
 
 /** Hover on the menu's own rows, the focus ring and arrow, Home and End keys
  * that move focus without selecting. */
 export function mountSidebarMenu(element: HTMLElement, focusRing: boolean): () => void {
   const rows = () =>
-    [...element.querySelectorAll<HTMLElement>('.ff-sidebar-menu-button')].filter(
-      (row) => row.closest('.ff-sidebar-menu') === element,
+    [...element.querySelectorAll<HTMLElement>('[data-slot=sidebar-menu-button]')].filter(
+      (row) => row.closest('[data-slot=sidebar-menu]') === element,
     );
   const hover = mountHover(element, {
-    itemSelector: '.ff-sidebar-menu-button',
-    ownsItem: (item) => item.closest('.ff-sidebar-menu') === element,
+    itemSelector: '[data-slot=sidebar-menu-button]',
+    ownsItem: (item) => item.closest('[data-slot=sidebar-menu]') === element,
     nearest: true,
     axis: 'y',
     selectedAttribute: 'aria-current',

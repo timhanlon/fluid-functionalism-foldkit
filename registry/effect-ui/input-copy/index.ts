@@ -6,7 +6,7 @@ import { writeClipboard } from '../../shared/copy-button/clipboard';
 import { Icon } from '../icons';
 import { path, svg } from '../svg';
 import { Tooltip } from '../tooltip';
-import '../../shared/input-copy/styles.css';
+import * as classes from '../../shared/input-copy/classes';
 
 const Status = Schema.Literals(['idle', 'copied', 'error']);
 type Status = typeof Status.Type;
@@ -142,12 +142,15 @@ export const InputCopyNoDeps = InputCopyDef.make({
             ? 'Copy'
             : 'Copy to clipboard';
     const action = h.span
-      .class('ff-input-copy-action')
+      .class(classes.action(props, model))
+      .attr('data-slot', 'input-copy-action')
+      .style({ fontVariationSettings: classes.normal })
       .attr('aria-hidden', 'true')
       .children(
         h.span
           .key(`result-${model.visualRevision}`)
-          .class('ff-input-copy-glyph')
+          .class(classes.glyph(props, model))
+          .attr('data-slot', 'input-copy-glyph')
           .children(
             model.visualStatus === 'idle'
               ? Icon('copy', props.icons)
@@ -174,9 +177,13 @@ export const InputCopyNoDeps = InputCopyDef.make({
         props.variant === 'button'
           ? h.span
               .key(`label-${model.visualRevision}`)
-              .class('ff-input-copy-action-label')
+              .class(classes.actionLabel(model))
+              .attr('data-slot', 'input-copy-action-label')
               .children(
-                h.span.class('ff-input-copy-reserved').children('Copied'),
+                h.span
+                  .class(classes.reserved)
+                  .attr('data-slot', 'input-copy-reserved')
+                  .children('Copied'),
                 h.span(
                   model.visualStatus === 'copied'
                     ? 'Copied'
@@ -187,18 +194,24 @@ export const InputCopyNoDeps = InputCopyDef.make({
               )
           : null,
       );
-    const value = h.span.class('ff-input-copy-value').children(h.mark(props.value));
+    const value = h.span
+      .class(classes.value(props))
+      .attr('data-slot', 'input-copy-value')
+      .style({ fontVariationSettings: classes.normal })
+      .children(h.mark.class(classes.mark).children(props.value));
     const button = (element: ButtonElement<typeof InputCopyMessage.Type>) =>
       KitButton(h, {
         element: element
-          .class('ff-input-copy-button')
+          .class(classes.button(props))
+          .attr('data-slot', 'input-copy-button')
           .attr('aria-label', props.label ? `${statusLabel} ${props.label}` : statusLabel)
           .on('pointerdown', InputCopyMessage.PressedCopy()),
         props: { disabled: props.disabled },
         onPress: InputCopyMessage.ClickedCopy(),
       }).children(props.align === 'left' ? [action, value] : [value, action]);
     return h.div
-      .class('ff-input-copy', props.className)
+      .class(classes.root(props))
+      .attr('data-slot', 'input-copy')
       .attrs({
         'data-size': props.size ?? 'default',
         'data-radius': props.radius ?? 'rounded',
@@ -214,7 +227,12 @@ export const InputCopyNoDeps = InputCopyDef.make({
       .on('mouseleave', InputCopyMessage.LeftRow())
       .children(
         props.label
-          ? h.span.id(h.id('label')).class('ff-input-copy-label').children(props.label)
+          ? h.span
+              .id(h.id('label'))
+              .class(classes.label(props))
+              .attr('data-slot', 'input-copy-label')
+              .style({ fontVariationSettings: classes.normal })
+              .children(props.label)
           : null,
         props.variant === 'button'
           ? button(h.button)

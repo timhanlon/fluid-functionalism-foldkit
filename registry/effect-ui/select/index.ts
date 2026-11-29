@@ -1,12 +1,13 @@
+import * as popupStyle from '../../shared/popup/classes';
 import { Component, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Select as KitSelect } from '@effect/ui-kit';
 import { Schema } from 'effect';
 import { domMount } from '../dom-mount';
 import { PopupVisuals, RowContent } from '../popup';
-import { mountBackdropHover, mountSelectKeys } from '../../shared/select/behaviour';
+import * as classes from '../../shared/select/classes';
+import { mountSelectKeys } from '../../shared/select/behaviour';
 import { path, svg } from '../svg';
-import '../../shared/select/styles.css';
 
 export const SelectItem = Schema.Struct({
   value: Schema.String,
@@ -21,6 +22,8 @@ export const FluidSelectProps = Schema.Struct({
   id: Schema.optional(Schema.String),
   items: Schema.Array(SelectItem),
   value: Schema.optional(Schema.String),
+  defaultValue: Schema.optional(Schema.String),
+  required: Schema.optional(Schema.Boolean),
   label: Schema.String,
   placeholder: Schema.optional(Schema.String),
   disabled: Schema.optional(Schema.Boolean),
@@ -49,8 +52,6 @@ export const FluidSelectEvents = UiSchema.TaggedEnum({
 
 /** Arrows that skip disabled rows, as Radix and Foldkit do. */
 export const SelectKeys = domMount('SelectKeys', mountSelectKeys);
-/** The open trigger keeps its hover fill under the pointer, as upstream's. */
-export const BackdropHover = domMount('SelectBackdropHover', mountBackdropHover);
 
 const placementOf = (placement: string | undefined) => {
   const [side, align] = (placement ?? 'bottom-start').split('-');
@@ -65,26 +66,28 @@ const placementOf = (placement: string | undefined) => {
 export const FluidSelect = Html.component({
   name: 'FluidSelect',
   props: FluidSelectProps,
-  model: Schema.Struct({ open: Schema.Boolean }),
+  model: Schema.Struct({ open: Schema.Boolean, value: Schema.NullOr(Schema.String) }),
   message: FluidSelectMessage,
   events: FluidSelectEvents,
 }).make({
-  init: () => ({ open: false }),
+  init: ({ props }) => ({ open: false, value: props.defaultValue ?? null }),
   update: ($, message) =>
     FluidSelectMessage.match(message, {
       RequestedOpenSelect: () =>
         $.evolve({ open: true }).emit(FluidSelectEvents.OpenChanged({ open: true })),
       RequestedCloseSelect: () =>
         $.evolve({ open: false }).emit(FluidSelectEvents.OpenChanged({ open: false })),
-      PickedSelect: ({ value }) => $.emit(FluidSelectEvents.Picked({ value })),
+      PickedSelect: ({ value }) => $.evolve({ value }).emit(FluidSelectEvents.Picked({ value })),
     }),
   parts: (p, model) => {
     const props = p.props;
+    const value = props.value ?? (props.defaultValue === undefined ? null : model.value);
     return p.child(KitSelect, {
       props: {
         open: model.open,
         items: props.items.map(({ value, label, disabled }) => ({ value, label, disabled })),
-        value: props.value ?? null,
+        value,
+        required: props.required,
         disabled: props.disabled,
         readOnly: props.readOnly,
         name: props.name,
@@ -107,7 +110,7 @@ export const FluidSelect = Html.component({
           typeof value === 'string' ? FluidSelectMessage.PickedSelect({ value }) : undefined,
         Settled: () => undefined,
       },
-      parts: (select) => ({ ...select, popupId: p.id('popup') }),
+      parts: (select) => ({ ...select, value, open: model.open, popupId: p.id('popup') }),
     });
   },
 });
@@ -127,9 +130,10 @@ export interface SelectOptions<Msg> {
   readonly triggerTrailing?: View.Children<Msg, never>;
 }
 
-const chevron = <Msg>() =>
+const chevron = <Msg>(props: Parameters<typeof classes.chevron>[0]) =>
   svg<Msg>()
-    .class('ff-select-chevron')
+    .class(classes.chevron(props))
+    .attr('data-slot', 'select-chevron')
     .attrs({
       'aria-hidden': 'true',
       viewBox: '0 0 24 24',
@@ -143,14 +147,16 @@ const chevron = <Msg>() =>
 
 function layout<Msg>(h: Html.H<Msg>, select: SelectParts, options: SelectOptions<Msg>) {
   const { props } = options;
-  const selected = props.items.find((item) => item.value === props.value);
+  const selected = props.items.find((item) => item.value === select.value);
   const groups = [...new Set(props.items.map((item) => item.group ?? ''))];
   return h.div
-    .class('ff-select-field')
+    .class(classes.field)
+    .attr('data-slot', 'select-field')
     .onMount(SelectKeys({}))
     .children(
       h.div
-        .class('ff-select')
+        .class(classes.root)
+        .attr('data-slot', 'select')
         .attrs({
           'data-size': props.size ?? 'default',
           'data-radius': props.radius ?? 'rounded',
@@ -161,96 +167,117 @@ function layout<Msg>(h: Html.H<Msg>, select: SelectParts, options: SelectOptions
         .children(
           select
             .trigger(
-              h.button.class('ff-select-trigger').attrs({
-                'aria-label': props.label,
-                'data-placeholder': selected ? undefined : '',
-                'data-invalid': props.error ? '' : undefined,
-              }),
+              h.button
+                .class(classes.trigger(props))
+                .attr('data-slot', 'select-trigger')
+                .attrs({
+                  'data-state': select.open ? 'open' : 'closed',
+                  'aria-label': props.label,
+                  'data-placeholder': selected ? undefined : '',
+                  'data-invalid': props.error ? '' : undefined,
+                }),
             )
             .children(
               h.span
-                .class('ff-select-trigger-content')
+                .class(classes.contents(props))
+                .attr('data-slot', 'select-trigger-content')
                 .children(
                   options.icon
                     ? h.span
-                        .class('ff-select-icon')
+                        .class(classes.icon(props))
+                        .attr('data-slot', 'select-icon')
                         .attr('aria-hidden', 'true')
                         .children(options.icon)
                     : null,
                   h.span
-                    .class('ff-select-value')
+                    .class(classes.value)
+                    .attr('data-slot', 'select-value')
                     .children(
                       options.valueContent ?? selected?.label ?? props.placeholder ?? 'Select…',
                     ),
                   ...(options.triggerTrailing ?? []),
-                  chevron<Msg>(),
+                  chevron<Msg>(props),
                 ),
             ),
         ),
       select.backdrop(
-        h.div
-          .class('ff-popup-backdrop', 'ff-select-backdrop')
-          .attrs({
-            'aria-hidden': 'true',
-            'data-slot': 'popup-shield',
-            'data-shield-for': select.popupId,
-          })
-          .onMount(BackdropHover({})),
+        h.div.attr('data-popup-backdrop', '').class(popupStyle.shield).attrs({
+          'aria-hidden': 'true',
+          'data-slot': 'popup-shield',
+          'data-shield-for': select.popupId,
+        }),
       ) ?? null,
-      select.positioner(h.div.class('ff-popup-positioner')).children(
-        select
-          .popup(
-            h.div
-              .id(select.popupId)
-              .class('ff-popup')
-              .attrs({
-                'data-shield-key': select.popupId,
-                'aria-label': props.label,
-                'data-size': props.size ?? 'default',
-                'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
-              }),
-          )
-          .children(
-            h.div
-              .class('ff-popup-viewport', 'ff-scroll-fade')
-              .onMount(PopupVisuals({}))
-              .children(
-                groups.flatMap((group, index) => {
-                  const rows = props.items
-                    .filter((item) => (item.group ?? '') === group)
-                    .map((item) =>
-                      select
-                        .item({ element: h.div.class('ff-popup-row'), value: item.value })
-                        .children(
-                          RowContent(h, {
-                            label: item.label,
-                            icon: options.itemIcon?.(item),
-                            check: true,
-                          }),
-                        ),
-                    );
-                  return [
-                    index > 0
-                      ? select.separator(
-                          h.div.key(`separator-${group}`).class('ff-popup-separator'),
-                        )
-                      : null,
-                    select
-                      .group({ element: h.div.key(`group-${group}`), group })
-                      .children(
-                        group
-                          ? select
-                              .groupLabel({ element: h.div, group })
-                              .children(h.span.class('ff-popup-heading').children(group))
-                          : null,
-                        rows,
-                      ),
-                  ];
+      select
+        .positioner(h.div.attr('data-popup-positioner', '').class(popupStyle.positioner))
+        .children(
+          select
+            .popup(
+              h.div
+                .id(select.popupId)
+                .attr('data-popup', '')
+                .class(popupStyle.panel, classes.popup)
+                .attrs({
+                  'data-shield-key': select.popupId,
+                  'aria-label': props.label,
+                  'data-size': props.size ?? 'default',
+                  'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
                 }),
-              ),
-          ),
-      ),
-      props.error ? h.span.class('ff-select-error').children(props.error) : null,
+            )
+            .children(
+              h.div
+                .attr('data-popup-viewport', '')
+                .class(popupStyle.viewport, 'scroll-fade')
+                .onMount(PopupVisuals({}))
+                .children(
+                  groups.flatMap((group, index) => {
+                    const rows = props.items
+                      .filter((item) => (item.group ?? '') === group)
+                      .map((item) =>
+                        select
+                          .item({
+                            element: h.div.attr('data-popup-row', '').class(popupStyle.row),
+                            value: item.value,
+                          })
+                          .children(
+                            RowContent(h, {
+                              label: item.label,
+                              icon: options.itemIcon?.(item),
+                              check: true,
+                            }),
+                          ),
+                      );
+                    return [
+                      index > 0
+                        ? select.separator(
+                            h.div
+                              .key(`separator-${group}`)
+                              .attr('data-popup-separator', '')
+                              .class(popupStyle.separator),
+                          )
+                        : null,
+                      select
+                        .group({ element: h.div.key(`group-${group}`), group })
+                        .children(
+                          group
+                            ? select
+                                .groupLabel({ element: h.div, group })
+                                .children(
+                                  h.span
+                                    .attr('data-popup-heading', '')
+                                    .class(popupStyle.heading)
+                                    .children(group),
+                                )
+                            : null,
+                          rows,
+                        ),
+                    ];
+                  }),
+                ),
+            ),
+        ),
+      props.error
+        ? h.span.class(classes.error).attr('data-slot', 'select-error').children(props.error)
+        : null,
     );
 }
 

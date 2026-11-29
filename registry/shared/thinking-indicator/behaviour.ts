@@ -4,7 +4,7 @@ import { circleA, circleB, infinity, words } from './data';
 /** The cycling words and the morphing glyph; all aria-hidden. */
 export function mountThinkingIndicator(element: HTMLElement): () => void {
   const root = element,
-    current = root.querySelector<HTMLElement>('.ff-thinking-current');
+    current = root.querySelector<HTMLElement>('[data-thinking-word]');
   if (!current) return () => {};
   const reduce = matchMedia('(prefers-reduced-motion:reduce)');
   let index = 0,
@@ -25,7 +25,7 @@ export function mountThinkingIndicator(element: HTMLElement): () => void {
   const syncGlyph = () => {
     glyph?.stop();
     glyph = undefined;
-    const path = root.querySelector<SVGPathElement>('.ff-thinking-glyph path');
+    const path = root.querySelector<SVGPathElement>('svg path');
     if (!path) return;
     path.setAttribute('d', reduce.matches ? infinity : circleA);
     if (!reduce.matches)
@@ -37,8 +37,8 @@ export function mountThinkingIndicator(element: HTMLElement): () => void {
   };
   const cycle = () => {
     const old = current.cloneNode(true) as HTMLElement;
-    old.classList.remove('ff-thinking-current');
-    old.classList.add('ff-thinking-leaving');
+    old.removeAttribute('data-thinking-word');
+    old.setAttribute('data-thinking-leaving', '');
     current.parentElement?.append(old);
     leaving.add(old);
     const exit = animate(

@@ -1,8 +1,16 @@
+import * as dStyle from '../../shared/dropdown/classes';
+import * as popupStyle from '../../shared/popup/classes';
 import { Component, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Menu as KitMenu, type ButtonElement } from '@effect/ui-kit';
 import { Schema, type Scope } from 'effect';
-import { ButtonContent, buttonAttributes, type ButtonProps, type Variant } from '../button';
+import {
+  ButtonContent,
+  buttonClass,
+  buttonAttributes,
+  type ButtonProps,
+  type Variant,
+} from '../button';
 import { domMount } from '../dom-mount';
 import { PopupVisuals, RowContent } from '../popup';
 import { Icon } from '../icons';
@@ -11,7 +19,6 @@ import { mountSearchSpace } from '../../shared/dropdown/search-space';
 import { createCandidate } from '../../shared/options';
 import { path, svg } from '../svg';
 import { matches } from '../../shared/dropdown/matches';
-import '../../shared/dropdown/styles.css';
 
 export const DropdownItem = Schema.Struct({
   value: Schema.String,
@@ -218,6 +225,7 @@ export const FluidMenu = Html.component({
       },
       parts: (menu) => ({
         ...menu,
+        open: model.open,
         popupId: p.id('popup'),
         shown,
         query: model.query,
@@ -263,10 +271,11 @@ export interface DropdownOptions<Msg> {
   readonly contextArea?: (element: AreaElement<Msg>) => View.Content<Msg>;
   /** A fixed width for the root popup, in pixels. */
   readonly menuWidth?: number;
+  readonly popupClassName?: string;
   /** Extra attributes on the root popup, for a host's styling hooks. */
   readonly popupAttributes?: Readonly<Record<string, string>>;
   /** Draws the trigger on the menu's trigger builder, in place of the Fluid button. */
-  readonly trigger?: (element: ButtonElement<Msg>) => View.Content<Msg>;
+  readonly trigger?: (element: ButtonElement<Msg>, open: boolean) => View.Content<Msg>;
   readonly itemIcon?: (item: DropdownItem) => View.Content<Msg> | undefined;
   readonly itemLeading?: (item: DropdownItem, index: number) => View.Content<Msg> | undefined;
   readonly itemTrailing?: (item: DropdownItem) => View.Content<Msg> | undefined;
@@ -389,12 +398,15 @@ function submenuRow<Msg>(
         menu
           .item({
             element: submenu.submenuTrigger(
-              h.div.class('ff-popup-row').attrs({
-                'data-dropdown-index': String(index),
-                'data-dropdown-label': item.label,
-                'aria-label': item.label,
-                'data-submenu-trigger': '',
-              }),
+              h.div
+                .attr('data-popup-row', '')
+                .class(popupStyle.row)
+                .attrs({
+                  'data-dropdown-index': String(index),
+                  'data-dropdown-label': item.label,
+                  'aria-label': item.label,
+                  'data-submenu-trigger': '',
+                }),
             ),
             value: item.value,
           })
@@ -405,64 +417,72 @@ function submenuRow<Msg>(
               trailing: chevronRight<Msg>(),
             }),
           ),
-        submenu.positioner(h.div.class('ff-popup-positioner')).children(
-          submenu
-            .popup(
-              h.div.class('ff-popup', 'ff-dropdown-popup', 'ff-dropdown-submenu').attrs({
-                'data-shield-key': menu.popupId,
-                'data-size': props.size ?? 'default',
-                'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
-                'data-selection': selection.mode,
-                'data-surface-level': String(Math.min((props.surfaceLevel ?? 3) + 2, 8)),
-              }),
-            )
-            .children(
-              h.div
-                .class('ff-popup-viewport', 'ff-scroll-fade')
-                .onMount(PopupVisuals({}))
-                .children(
-                  kids.map((kid, kidIndex) => {
-                    const grandkids = kid.children;
-                    if (grandkids?.length)
-                      return submenuRow(
-                        h,
-                        submenu,
-                        options,
-                        strip(kid),
-                        kidIndex,
-                        grandkids,
-                        childTrail,
-                      );
-                    const checked = checkedOf(kid);
-                    const element = h.div
-                      .key(kid.value)
-                      .class('ff-popup-row')
-                      .attrs({
-                        'data-dropdown-index': String(kidIndex),
-                        'data-dropdown-label': kid.label,
-                        'aria-label': kid.label,
-                      });
-                    // A single pick closes the whole tree, as Foldkit's
-                    // does: a plain item, marked as a radio.
-                    const part =
-                      checked === undefined
-                        ? submenu.item({ element, value: kid.value })
-                        : selection.mode === 'single'
-                          ? submenu
-                              .item({ element, value: kid.value })
-                              .attrs({ role: 'menuitemradio', 'aria-checked': String(checked) })
-                          : submenu.checkboxItem({ element, value: kid.value, checked });
-                    return part.children(
-                      RowContent(h, {
-                        label: kid.label,
-                        icon: options.itemIcon?.(kid),
-                        check: checked !== undefined && props.checkmarks !== false,
-                      }),
-                    );
+        submenu
+          .positioner(h.div.attr('data-popup-positioner', '').class(popupStyle.positioner))
+          .children(
+            submenu
+              .popup(
+                h.div
+                  .attr('data-popup', '')
+                  .attr('data-dropdown-popup', '')
+                  .class(dStyle.menu(true))
+                  .attrs({
+                    'data-shield-key': menu.popupId,
+                    'data-size': props.size ?? 'default',
+                    'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
+                    'data-selection': selection.mode,
+                    'data-surface-level': String(Math.min((props.surfaceLevel ?? 3) + 2, 8)),
                   }),
-                ),
-            ),
-        ),
+              )
+              .children(
+                h.div
+                  .attr('data-popup-viewport', '')
+                  .class(popupStyle.viewport, 'scroll-fade')
+                  .onMount(PopupVisuals({}))
+                  .children(
+                    kids.map((kid, kidIndex) => {
+                      const grandkids = kid.children;
+                      if (grandkids?.length)
+                        return submenuRow(
+                          h,
+                          submenu,
+                          options,
+                          strip(kid),
+                          kidIndex,
+                          grandkids,
+                          childTrail,
+                        );
+                      const checked = checkedOf(kid);
+                      const element = h.div
+                        .key(kid.value)
+                        .attr('data-popup-row', '')
+                        .class(popupStyle.row)
+                        .attrs({
+                          'data-dropdown-index': String(kidIndex),
+                          'data-dropdown-label': kid.label,
+                          'aria-label': kid.label,
+                        });
+                      // A single pick closes the whole tree, as Foldkit's
+                      // does: a plain item, marked as a radio.
+                      const part =
+                        checked === undefined
+                          ? submenu.item({ element, value: kid.value })
+                          : selection.mode === 'single'
+                            ? submenu
+                                .item({ element, value: kid.value })
+                                .attrs({ role: 'menuitemradio', 'aria-checked': String(checked) })
+                            : submenu.checkboxItem({ element, value: kid.value, checked });
+                      return part.children(
+                        RowContent(h, {
+                          label: kid.label,
+                          icon: options.itemIcon?.(kid),
+                          check: checked !== undefined && props.checkmarks !== false,
+                        }),
+                      );
+                    }),
+                  ),
+              ),
+          ),
       ),
   });
 }
@@ -492,7 +512,8 @@ function layout<Msg>(
     const checked = checkedOf(item);
     const element = h.div
       .key(item.value)
-      .class('ff-popup-row')
+      .attr('data-popup-row', '')
+      .class(popupStyle.row)
       .attrs({
         'data-dropdown-index': String(index),
         'data-dropdown-label': item.label,
@@ -524,16 +545,18 @@ function layout<Msg>(
     return options.props.openOnHover ? menu.hoverTrigger(element) : element;
   };
   return h.div
-    .class(options.rootClassName ?? 'ff-dropdown')
+    .attr('data-dropdown', '')
+    .class(options.rootClassName ?? 'inline-flex')
     .onMount(MenuKeys({}))
     .children(
       h.div.class('contents').children(
         options.contextArea
           ? options.contextArea(menu.contextTrigger(h.div) as AreaElement<Msg>)
           : options.trigger
-            ? options.trigger(trigger())
+            ? options.trigger(trigger(), menu.open)
             : (() => {
                 const look: ButtonProps<Msg> = {
+                  active: menu.open,
                   children: props.label,
                   disabled: props.disabled,
                   size: props.size,
@@ -544,7 +567,7 @@ function layout<Msg>(
                   trailingIcon: options.chevron === false ? undefined : chevron<Msg>(),
                 };
                 return trigger()
-                  .class('ff-button', look.className)
+                  .class(buttonClass(look))
                   .attrs({
                     ...buttonAttributes(look),
                     type: 'button',
@@ -552,7 +575,10 @@ function layout<Msg>(
                   })
                   .style(options.hideTrigger ? { display: 'none' } : {})
                   .children(
-                    h.span.class('ff-dropdown-trigger-content').children(...ButtonContent(h, look)),
+                    h.span
+                      .attr('data-dropdown-trigger-content', '')
+                      .class(dStyle.triggerContent)
+                      .children(...ButtonContent(h, look)),
                   );
               })(),
       ),
@@ -560,7 +586,9 @@ function layout<Msg>(
         h.div
           // A pinned menu's shield lets presses through to the page, as
           // Foldkit's passthrough backdrop.
-          .class('ff-popup-backdrop', 'ff-dropdown-backdrop', props.pinned && 'pointer-events-none')
+          .attr('data-dropdown-backdrop', '')
+          .attr('data-popup-backdrop', '')
+          .class(popupStyle.shield, props.pinned && 'pointer-events-none')
           .attrs({
             'aria-hidden': 'true',
             'data-slot': 'popup-shield',
@@ -568,98 +596,119 @@ function layout<Msg>(
           })
           .style(props.pinned ? { pointerEvents: 'none' } : {}),
       ) ?? null,
-      menu.positioner(h.div.class('ff-popup-positioner')).children(
-        menu
-          .popup(
-            h.div
-              .class('ff-popup', 'ff-dropdown-popup')
-              .attrs({
-                'data-size': props.size ?? 'default',
-                'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
-                'data-selection': selection.mode,
-                'data-surface-level': String(props.surfaceLevel ?? 3),
-                'data-search-space': props.searchable ? '' : undefined,
-                'data-menu-pinned': props.pinned ? '' : undefined,
-                ...options.popupAttributes,
-              })
-              .style(options.menuWidth === undefined ? {} : { width: `${options.menuWidth}px` }),
-          )
-          .children(
-            options.header ?? null,
-            h.div
-              .class(
-                'ff-popup-viewport',
-                props.scrollFade !== false && !props.searchable && 'ff-scroll-fade',
-              )
-              .onMount(PopupVisuals({}))
-              .children(
-                props.searchable
-                  ? h.div
-                      .class('ff-dropdown-search')
-                      .onMount(SearchSpace({}))
-                      .children(
-                        options.searchIcon ?? Icon<Msg>('search', options.icons),
-                        menu.input(
-                          h.input.class('ff-dropdown-search-input').attrs({
-                            'aria-label': options.placeholder ?? 'Search…',
-                            placeholder: options.placeholder ?? 'Search…',
-                            autocorrect: 'off',
-                            spellcheck: 'false',
-                          }),
-                        ),
-                      )
-                  : null,
-                groups.flatMap((group, index) => {
-                  const label =
-                    shownItems.find((item) => (item.group ?? '') === group)?.groupLabel ?? group;
-                  return [
-                    index > 0
-                      ? menu.separator(h.div.key(`separator-${group}`).class('ff-popup-separator'))
-                      : null,
-                    menu
-                      .group({ element: h.div.key(`group-${group}`), group })
-                      .children(
-                        label
-                          ? menu
-                              .groupLabel({ element: h.div, group })
-                              .children(h.span.class('ff-popup-heading').children(label))
-                          : null,
-                        shownItems.filter((item) => (item.group ?? '') === group).map(row),
-                      ),
-                  ];
-                }),
-                menu.shown.create
-                  ? menu
-                      .item({
-                        element: h.div
-                          .key('create')
-                          .class('ff-popup-row')
-                          .attr(
-                            'aria-label',
-                            options.createLabel?.(menu.shown.create.label) ??
-                              `Create “${menu.shown.create.label}”`,
+      menu
+        .positioner(h.div.attr('data-popup-positioner', '').class(popupStyle.positioner))
+        .children(
+          menu
+            .popup(
+              h.div
+                .attr('data-popup', '')
+                .attr('data-dropdown-popup', '')
+                .class(dStyle.menu(false, options.popupClassName))
+                .attrs({
+                  'data-size': props.size ?? 'default',
+                  'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
+                  'data-selection': selection.mode,
+                  'data-surface-level': String(props.surfaceLevel ?? 3),
+                  'data-search-space': props.searchable ? '' : undefined,
+                  'data-menu-pinned': props.pinned ? '' : undefined,
+                  ...options.popupAttributes,
+                })
+                .style(options.menuWidth === undefined ? {} : { width: `${options.menuWidth}px` }),
+            )
+            .children(
+              options.header ?? null,
+              h.div
+                .attr('data-popup-viewport', '')
+                .class(
+                  popupStyle.viewport,
+                  props.scrollFade !== false && !props.searchable && 'scroll-fade',
+                )
+                .onMount(PopupVisuals({}))
+                .children(
+                  props.searchable
+                    ? h.div
+                        .attr('data-dropdown-search', '')
+                        .class(dStyle.search)
+                        .onMount(SearchSpace({}))
+                        .children(
+                          options.searchIcon ?? Icon<Msg>('search', options.icons),
+                          menu.input(
+                            h.input
+                              .attr('data-dropdown-search-input', '')
+                              .class(dStyle.input)
+                              .attrs({
+                                'aria-label': options.placeholder ?? 'Search…',
+                                placeholder: options.placeholder ?? 'Search…',
+                                autocorrect: 'off',
+                                spellcheck: 'false',
+                              }),
                           ),
-                        value: menu.shown.create.value,
-                      })
-                      .children(
-                        RowContent(h, {
-                          label:
-                            options.createLabel?.(menu.shown.create.label) ??
-                            `Create “${menu.shown.create.label}”`,
-                          icon: options.createIcon ?? plus<Msg>(),
-                        }),
-                      )
-                  : null,
-                props.searchable && !shownItems.length && !menu.shown.create
-                  ? h.div
-                      .class('ff-dropdown-empty')
-                      .attrs({ role: 'status', 'aria-live': 'polite' })
-                      .children(options.emptyLabel ?? 'No results')
-                  : null,
-              ),
-            options.footer ?? null,
-          ),
-      ),
+                        )
+                    : null,
+                  groups.flatMap((group, index) => {
+                    const label =
+                      shownItems.find((item) => (item.group ?? '') === group)?.groupLabel ?? group;
+                    return [
+                      index > 0
+                        ? menu.separator(
+                            h.div
+                              .key(`separator-${group}`)
+                              .attr('data-popup-separator', '')
+                              .class(popupStyle.separator),
+                          )
+                        : null,
+                      menu
+                        .group({ element: h.div.key(`group-${group}`), group })
+                        .children(
+                          label
+                            ? menu
+                                .groupLabel({ element: h.div, group })
+                                .children(
+                                  h.span
+                                    .attr('data-popup-heading', '')
+                                    .class(popupStyle.heading)
+                                    .children(label),
+                                )
+                            : null,
+                          shownItems.filter((item) => (item.group ?? '') === group).map(row),
+                        ),
+                    ];
+                  }),
+                  menu.shown.create
+                    ? menu
+                        .item({
+                          element: h.div
+                            .key('create')
+                            .attr('data-popup-row', '')
+                            .class(popupStyle.row)
+                            .attr(
+                              'aria-label',
+                              options.createLabel?.(menu.shown.create.label) ??
+                                `Create “${menu.shown.create.label}”`,
+                            ),
+                          value: menu.shown.create.value,
+                        })
+                        .children(
+                          RowContent(h, {
+                            label:
+                              options.createLabel?.(menu.shown.create.label) ??
+                              `Create “${menu.shown.create.label}”`,
+                            icon: options.createIcon ?? plus<Msg>(),
+                          }),
+                        )
+                    : null,
+                  props.searchable && !shownItems.length && !menu.shown.create
+                    ? h.div
+                        .attr('data-dropdown-empty', '')
+                        .class(dStyle.empty)
+                        .attrs({ role: 'status', 'aria-live': 'polite' })
+                        .children(options.emptyLabel ?? 'No results')
+                    : null,
+                ),
+              options.footer ?? null,
+            ),
+        ),
     );
 }
 

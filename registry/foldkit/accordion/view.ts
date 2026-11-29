@@ -3,7 +3,7 @@ import { Submodel } from 'foldkit';
 import type { Html } from 'foldkit/html';
 import { Message, type Model, type Options } from './state';
 import { AccordionRuntime } from './runtime';
-import '../../shared/accordion/styles.css';
+import * as classes from '../../shared/accordion/classes';
 
 export interface Props extends Options {
   readonly id: string;
@@ -20,7 +20,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   return h.div(
     [
       h.Id(props.id),
-      h.Class(`ff-accordion ${props.className ?? ''}`),
+      h.Class(classes.root(props)),
+      h.DataAttribute('slot', 'accordion'),
       h.DataAttribute('size', props.size ?? 'default'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.DataAttribute('accordion-highlight', highlight),
@@ -36,20 +37,25 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       return h.div(
         [
           h.Key(item.value),
-          h.Class('ff-accordion-item'),
+          h.Class(classes.item(props)),
+          h.DataAttribute('slot', 'accordion-item'),
           h.DataAttribute('accordion-item', ''),
           h.DataAttribute('accordion-highlight', highlight),
           h.DataAttribute('state', state),
         ],
         [
+          !props.grouped && highlight === 'item'
+            ? h.div([h.Class(classes.overlay(props, open)), h.AriaHidden(true)], [])
+            : null,
           h.div(
-            [h.Class('ff-accordion-heading')],
+            [h.Class(classes.heading), h.DataAttribute('slot', 'accordion-heading')],
             [
               h.button(
                 [
                   h.Type('button'),
                   h.Id(triggerId),
-                  h.Class('ff-accordion-trigger'),
+                  h.Class(classes.trigger(props)),
+                  h.DataAttribute('slot', 'accordion-trigger'),
                   h.Disabled(!!item.disabled),
                   h.Attribute('aria-expanded', String(open)),
                   h.Attribute('aria-controls', panelId),
@@ -67,20 +73,38 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                 ],
                 [
                   h.span(
-                    [h.Class('ff-accordion-label-grid')],
+                    [
+                      h.Class(classes.labelGrid(props)),
+                      h.DataAttribute('slot', 'accordion-label-grid'),
+                    ],
                     [
                       h.span(
-                        [h.Class('ff-accordion-label-ghost'), h.AriaHidden(true)],
+                        [
+                          h.Class(classes.ghost),
+                          h.DataAttribute('slot', 'accordion-label-ghost'),
+                          h.Style({ 'font-variation-settings': classes.semibold }),
+                          h.AriaHidden(true),
+                        ],
                         [item.label],
                       ),
                       h.span(
-                        [h.Class('ff-accordion-label'), h.DataAttribute('accordion-label', '')],
+                        [
+                          h.Class(classes.label(open)),
+                          h.DataAttribute('slot', 'accordion-label'),
+                          h.Style({
+                            'font-variation-settings': open ? classes.semibold : classes.normal,
+                          }),
+                          h.DataAttribute('accordion-label', ''),
+                        ],
                         [item.label],
                       ),
                     ],
                   ),
                   h.span(
-                    [h.Class('ff-accordion-chevron')],
+                    [
+                      h.Class(classes.chevron(props, open)),
+                      h.DataAttribute('slot', 'accordion-chevron'),
+                    ],
                     [
                       icon('chevron-right', props.icons, h, {
                         attributes: [h.Attribute('stroke-width', open ? '2' : '1.5')],
@@ -96,11 +120,17 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               h.Id(panelId),
               h.Role('region'),
               h.Attribute('aria-labelledby', triggerId),
-              h.Class('ff-accordion-panel'),
+              h.Class(classes.panel),
+              h.DataAttribute('slot', 'accordion-panel'),
               h.DataAttribute('accordion-panel', ''),
               h.DataAttribute('state', state),
             ],
-            [h.div([h.Class('ff-accordion-body')], [body])],
+            [
+              h.div(
+                [h.Class(classes.body(props)), h.DataAttribute('slot', 'accordion-body')],
+                [body],
+              ),
+            ],
           ),
         ],
       );

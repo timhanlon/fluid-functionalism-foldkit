@@ -1,12 +1,15 @@
 import type { ChildAttribute, Html, HtmlBuilder, TextareaAttribute } from 'foldkit/html';
-import '../../shared/input/styles.css';
-import '../../shared/textarea/styles.css';
+import { textareaClass, normalWeight } from '../../shared/textarea/classes';
 export interface Props<Message> {
-  readonly id: string;
-  readonly value: string;
+  readonly id?: string;
+  readonly value?: string;
+  readonly defaultValue?: string;
+  readonly rows?: number;
+  readonly cols?: number;
   readonly onInput?: (value: string) => Message;
   readonly placeholder?: string;
   readonly name?: string;
+  readonly className?: string;
   readonly ariaLabel?: string;
   readonly describedBy?: string;
   readonly disabled?: boolean;
@@ -20,10 +23,17 @@ export interface Props<Message> {
 }
 export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): Html {
   return h.textarea([
-    h.Id(props.id),
-    h.Class('ff-textarea'),
+    ...(props.id !== undefined ? [h.Id(props.id)] : []),
+    h.Class(textareaClass(props.size, props.radius, props.className)),
+    h.Style({ 'font-variation-settings': normalWeight }),
     h.DataAttribute('slot', 'textarea'),
-    h.Value(props.value),
+    ...(props.value !== undefined
+      ? [h.Value(props.value)]
+      : props.defaultValue !== undefined
+        ? [{ _tag: 'Prop' as const, key: 'defaultValue', value: props.defaultValue }]
+        : []),
+    ...(props.rows !== undefined ? [h.Rows(props.rows)] : []),
+    ...(props.cols !== undefined ? [h.Cols(props.cols)] : []),
     h.DataAttribute('size', props.size ?? 'default'),
     h.DataAttribute('radius', props.radius ?? 'rounded'),
     h.Disabled(!!props.disabled),

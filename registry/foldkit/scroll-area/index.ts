@@ -1,6 +1,6 @@
 import type { Attribute, Html, HtmlBuilder } from 'foldkit/html';
 import { ScrollArea } from './runtime';
-import '../../shared/scroll-area/styles.css';
+import * as classes from '../../shared/scroll-area/classes';
 export { mountScrollArea, ScrollArea as Mounted } from './runtime';
 export interface Props<Message> {
   readonly children: readonly (Html | string)[];
@@ -25,16 +25,24 @@ export function decoration<Message>(
   const bar = (axis: 'vertical' | 'horizontal') =>
     h.div(
       [
-        h.Class('ff-scrollbar'),
+        h.Class(classes.bar(axis)),
         h.DataAttribute('slot', 'scroll-area-scrollbar'),
         h.DataAttribute('orientation', axis),
         h.AriaHidden(true),
       ],
-      [h.div([h.Class('ff-scroll-thumb'), h.DataAttribute('slot', 'scroll-area-thumb')], [])],
+      [
+        h.div(
+          [
+            h.Class(classes.thumb(axis, props.radius)),
+            h.DataAttribute('slot', 'scroll-area-thumb'),
+          ],
+          [],
+        ),
+      ],
     );
   return {
     attributes: [
-      h.Class(`ff-scroll-area ${props.className ?? ''}`),
+      h.Class(classes.root(props.className)),
       h.DataAttribute('slot', 'scroll-area'),
       h.DataAttribute('scroll-orientation', orientation),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
@@ -43,7 +51,7 @@ export function decoration<Message>(
       ...(props.attributes ?? []),
     ],
     viewportAttributes: [
-      h.Class(`ff-scroll-viewport base-ui-disable-scrollbar ${props.viewportClassName ?? ''}`),
+      h.Class(classes.viewport(orientation, props.viewportClassName)),
       h.DataAttribute('slot', 'scroll-area-viewport'),
       h.Tabindex(props.viewportFocusable === false ? -1 : 0),
       ...(props.viewportFocusable === false || !props.label ? [] : [h.Role('region')]),
@@ -58,7 +66,12 @@ export function decoration<Message>(
 export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): Html {
   const parts = decoration(props, h);
   return h.div(parts.attributes, [
-    h.div(parts.viewportAttributes, [h.div([h.Class('ff-scroll-content')], props.children)]),
+    h.div(parts.viewportAttributes, [
+      h.div(
+        [h.Class(classes.content), h.DataAttribute('slot', 'scroll-area-content')],
+        props.children,
+      ),
+    ]),
     ...parts.tracks,
   ]);
 }

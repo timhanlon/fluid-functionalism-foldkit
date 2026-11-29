@@ -1,3 +1,5 @@
+import * as cpStyle from '../../shared/color-picker/classes';
+import * as popupStyle from '../../shared/popup/classes';
 import { Component, Mount, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Popover } from '@effect/ui-kit';
@@ -54,7 +56,8 @@ export const HoverSegments = Mount.make('HoverSegments', { args: {} }, (field: H
   Effect.acquireRelease(
     Effect.sync(() =>
       mountHover(field, {
-        itemSelector: '.ff-cp-segment',
+        itemSelector:
+          ':is([data-slot=color-picker-segment-open],[data-slot=color-picker-segment-remove])',
         axis: 'x',
         radius: () => `${shapeRadius(field.dataset.radius, 5, 17, 0)}px`,
       }),
@@ -118,14 +121,22 @@ export const ColorPickerPopover = Html.component({
     const level = Math.min((props.surfaceLevel ?? 3) + 2, 8);
     const label = (side: 'left' | 'right') =>
       props.triggerLabel && (props.triggerLabelPosition ?? 'left') === side
-        ? h.span.key(`label-${side}`).class('ff-cp-trigger-label').children(props.triggerLabel)
+        ? h.span
+            .key(`label-${side}`)
+            .attr('data-slot', 'color-picker-trigger-label')
+            .class(cpStyle.triggerLabel)
+            .children(props.triggerLabel)
         : null;
     const content = [
       label('left'),
       Tile(h, { color: tileColor, size: compact ? 16 : 20, radius: props.radius }).key('tile'),
       props.triggerShowValue === false
         ? null
-        : h.span.key('value').class('ff-cp-trigger-value').children(valueLabel),
+        : h.span
+            .key('value')
+            .attr('data-slot', 'color-picker-trigger-value')
+            .class(cpStyle.triggerValue)
+            .children(valueLabel),
       label('right'),
       h.slots.trailing,
     ];
@@ -147,7 +158,8 @@ export const ColorPickerPopover = Html.component({
       },
       view: (popover) =>
         h.div
-          .class('ff-cp-popover-root')
+          .attr('data-slot', 'color-picker-popover-root')
+          .class(cpStyle.popoverRoot)
           .attrs({
             'data-size': compact ? 'compact' : 'default',
             'data-radius': props.radius ?? 'rounded',
@@ -156,7 +168,8 @@ export const ColorPickerPopover = Html.component({
             props.triggerShowRemove
               ? h.div
                   .key('field')
-                  .class(`ff-cp-trigger-field ${props.triggerClassName ?? ''}`.trim())
+                  .attr('data-slot', 'color-picker-trigger-field')
+                  .class(cpStyle.triggerField(props.triggerClassName))
                   .attrs({
                     'data-slot': 'color-picker-trigger-field',
                     'data-radius': props.radius ?? 'rounded',
@@ -167,7 +180,8 @@ export const ColorPickerPopover = Html.component({
                       .trigger({
                         element: h.button
                           .id(`${props.id}-trigger`)
-                          .class('ff-cp-segment ff-cp-segment-open')
+                          .attr('data-slot', 'color-picker-segment-open')
+                          .class(cpStyle.segmentOpen)
                           .attrs({
                             'aria-haspopup': 'dialog',
                             'data-open': String(model.open),
@@ -175,12 +189,14 @@ export const ColorPickerPopover = Html.component({
                       })
                       .children(content),
                     h.button
-                      .class('ff-cp-segment ff-cp-segment-remove')
+                      .attr('data-slot', 'color-picker-segment-remove')
+                      .class(cpStyle.segmentRemove)
                       .attrs({ type: 'button', 'aria-label': 'Remove color' })
                       .on('click', M.ClickedRemove())
                       .children(
                         h.span
-                          .class('ff-cp-glyph')
+                          .attr('data-slot', 'color-picker-glyph')
+                          .class(cpStyle.removeGlyph)
                           .attr('aria-hidden', 'true')
                           .children(Icon<Msg>('x', props.icons)),
                       ),
@@ -190,43 +206,51 @@ export const ColorPickerPopover = Html.component({
                     element: h.button
                       .key('trigger')
                       .id(`${props.id}-trigger`)
-                      .class(`ff-cp-trigger ${props.triggerClassName ?? ''}`.trim())
+                      .attr('data-slot', 'color-picker-trigger')
+                      .class(cpStyle.trigger(props.triggerClassName))
                       .attrs({ 'aria-haspopup': 'dialog', 'data-open': String(model.open) }),
                   })
                   .children(content),
-            popover.portal(h.dialog.key('portal').class('ff-popup-portal'))?.children(
-              popover.positioner(h.div.class('ff-popup-positioner')).children(
-                popover
-                  .popup(
-                    h.div.class('ff-popup ff-cp-popover').attrs({
-                      role: 'dialog',
-                      'aria-label': props.triggerLabel || 'Color picker',
-                    }),
-                  )
-                  .children(
-                    ColorPicker(h, {
-                      key: `panel-${model.openGeneration}`,
-                      props: {
-                        id: `${props.id}-panel`,
-                        value,
-                        defaultFormat: props.defaultFormat,
-                        format: props.format,
-                        swatches: props.swatches,
-                        hideEyedropper: props.hideEyedropper,
-                        size: props.size,
-                        radius: props.radius,
-                        icons: props.icons,
-                        surface: `bg-surface-${level} shadow-surface-3`,
-                        portalMenu: false,
-                      },
-                      onEmit: {
-                        ValueChanged: ({ value, parsed }) => M.ChangedPanelValue({ value, parsed }),
-                        FormatChanged: ({ format, value, parsed }) =>
-                          M.ChangedPanelFormat({ format, value, parsed }),
-                      },
-                    }),
-                  ),
-              ),
+            popover.portal(h.dialog.key('portal'))?.children(
+              popover
+                .positioner(h.div.attr('data-popup-positioner', '').class(popupStyle.positioner))
+                .children(
+                  popover
+                    .popup(
+                      h.div
+                        .attr('data-popup', '')
+                        .attr('data-slot', 'color-picker-popover')
+                        .class(popupStyle.panel, cpStyle.popover)
+                        .attrs({
+                          role: 'dialog',
+                          'aria-label': props.triggerLabel || 'Color picker',
+                        }),
+                    )
+                    .children(
+                      ColorPicker(h, {
+                        key: `panel-${model.openGeneration}`,
+                        props: {
+                          id: `${props.id}-panel`,
+                          value,
+                          defaultFormat: props.defaultFormat,
+                          format: props.format,
+                          swatches: props.swatches,
+                          hideEyedropper: props.hideEyedropper,
+                          size: props.size,
+                          radius: props.radius,
+                          icons: props.icons,
+                          surface: `bg-surface-${level} shadow-surface-3`,
+                          portalMenu: false,
+                        },
+                        onEmit: {
+                          ValueChanged: ({ value, parsed }) =>
+                            M.ChangedPanelValue({ value, parsed }),
+                          FormatChanged: ({ format, value, parsed }) =>
+                            M.ChangedPanelFormat({ format, value, parsed }),
+                        },
+                      }),
+                    ),
+                ),
             ) ?? null,
           ),
     });

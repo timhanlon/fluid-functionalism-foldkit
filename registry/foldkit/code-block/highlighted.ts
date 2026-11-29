@@ -1,8 +1,9 @@
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
 import { Mounted, Wanted } from './runtime';
-import '../../shared/code-block/highlighted.css';
+import * as codeStyle from '../../shared/code-block/classes';
 export interface HighlightProps<Message> {
   readonly code: string;
+  readonly language?: 'typescript' | 'tsx';
   readonly minHeight?: string;
   readonly attributes?: readonly (Attribute<Message> | ChildAttribute)[];
 }
@@ -14,9 +15,11 @@ export function highlighted<Message>(
 ): Html {
   return h.div(
     [
-      h.Class('ff-code-highlight'),
+      h.DataAttribute('slot', 'code-highlight'),
+      h.Class(codeStyle.highlight),
       h.DataAttribute('source', props.code),
-      h.Style({ '--ff-code-min-height': props.minHeight ?? '120px' }),
+      h.DataAttribute('language', props.language ?? 'typescript'),
+      h.Style({ '--code-min-height': props.minHeight ?? '120px' }),
       h.OnMount(Mounted()),
       ...(props.attributes ?? []),
     ],

@@ -48,7 +48,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   return h.div(
     [
       h.Key(`tree:${model.id}:${model.lifetime}`),
-      h.Class('ff-dropdown-tree'),
+      h.Class('inline-flex'),
+      h.DataAttribute('dropdown-tree', ''),
       h.OnUnmount(
         Message.Unmounted({
           lifetime: model.lifetime,

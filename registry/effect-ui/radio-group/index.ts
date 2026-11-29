@@ -2,12 +2,14 @@ import type { Html } from '@effect/ui/html';
 import { RadioGroup as KitRadioGroup } from '@effect/ui-kit';
 import { domMount } from '../dom-mount';
 import { mountRadioGroup } from '../../shared/radio-group/behaviour';
-import '../../shared/radio-group/styles.css';
+import * as classes from '../../shared/radio-group/classes';
 
 export interface RadioItem {
   readonly value: string;
   readonly label: string;
   readonly disabled?: boolean;
+  readonly className?: string;
+  readonly attributes?: Readonly<Record<string, string>>;
 }
 export interface RadioGroupProps<Msg> {
   readonly items: readonly RadioItem[];
@@ -41,7 +43,7 @@ export function RadioGroup<Msg>(h: Html.H<Msg>, props: RadioGroupProps<Msg>) {
       radioGroup
         .root(
           h.div
-            .class('ff-radio-group')
+            .class(classes.groupClass)
             .attrs({
               'aria-label': props.label,
               'aria-orientation': 'vertical',
@@ -53,18 +55,35 @@ export function RadioGroup<Msg>(h: Html.H<Msg>, props: RadioGroupProps<Msg>) {
         .children(
           props.items.map((item) =>
             radioGroup
-              .radio({ element: h.button.key(item.value).class('ff-radio'), value: item.value })
+              .radio({
+                element: h.button
+                  .key(item.value)
+                  .attrs(item.attributes ?? {})
+                  .class(classes.row(props, item.className)),
+                value: item.value,
+              })
               .children(
                 h.span
-                  .class('ff-radio-glyph')
+                  .class(classes.glyph(props))
                   .attr('aria-hidden', 'true')
-                  .children(h.span.class('ff-radio-border'), h.span.class('ff-radio-dot')),
-                h.span
-                  .class('ff-radio-label')
                   .children(
-                    h.span.class('ff-radio-sizer').attr('aria-hidden', 'true').children(item.label),
-                    h.span.class('ff-radio-text').children(item.label),
+                    h.span.class(classes.border(item.value === props.value)),
+                    h.span
+                      .class(classes.dot)
+                      .attr('data-slot', 'radio-dot')
+                      .children(h.span.class(classes.dotFill(props))),
                   ),
+                h.span.class(classes.label(props)).children(
+                  h.span
+                    .class(classes.sizer)
+                    .style({ fontVariationSettings: classes.semibold })
+                    .attr('aria-hidden', 'true')
+                    .children(item.label),
+                  h.span
+                    .class(classes.text(item.value === props.value))
+                    .style({ fontVariationSettings: classes.weight(item.value === props.value) })
+                    .children(item.label),
+                ),
               ),
           ),
         ),

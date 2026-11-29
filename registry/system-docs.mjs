@@ -34,7 +34,6 @@ import { Mount } from 'foldkit';
 import { defineMessageUnion } from 'foldkit/message';
 import type { HtmlBuilder } from 'foldkit/html';
 import { mountHover } from './fluid/fluid-hover/engine';
-import './fluid/fluid-hover/styles.css';
 export const Message = defineMessageUnion({ CompletedHover: {} });
 const Hovered = Mount.define('Example.Hover', { messages: [Message.CompletedHover],
   execute: ({element}) => Effect.acquireRelease(
@@ -48,7 +47,7 @@ export type Message = typeof Message.Type;
 export const init = () => ({ model: {} });
 export const update = (model: Model) => ({ model });
 export const view = (_model: Model, h: HtmlBuilder<Message>) => ({ title: 'Hover',
-  body: h.div([h.Class('ff-hover-scope'), h.Style({ display: 'flex', flexDirection: 'column', width: '240px' }), h.OnMount(Hovered())], ['One','Two','Three'].map(label => h.button([h.DataAttribute('item',''), h.Style({ position: 'relative', zIndex: '1', padding: '8px', background: 'transparent' })], [label]))),
+  body: h.div([h.Class('relative isolate'), h.Style({ display: 'flex', flexDirection: 'column', width: '240px' }), h.OnMount(Hovered())], ['One','Two','Three'].map(label => h.button([h.DataAttribute('item',''), h.Style({ position: 'relative', zIndex: '1', padding: '8px', background: 'transparent' })], [label]))),
 });`,
   );
   const references = {

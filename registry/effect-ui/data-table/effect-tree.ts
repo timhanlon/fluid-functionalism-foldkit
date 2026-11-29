@@ -9,7 +9,7 @@ import { Button } from '../button';
 import { Icon } from '../icons';
 import { Tooltip } from '../tooltip';
 import { DataTableMessage as M, type EffectProps } from './effect-model';
-import '../../shared/data-table/tree.css';
+import * as style from '../../shared/data-table/classes';
 
 type Msg = typeof M.Type;
 
@@ -24,7 +24,8 @@ export function TreeCell<T>(
   const guide = (part: string) =>
     h.span
       .key(`guide-${part}`)
-      .class(`ff-data-table-tree-guide ff-data-table-tree-guide-${part}`)
+      .attr('data-guide', part)
+      .class(style.treeGuide(part, row.subRows.length > 0, continues))
       .attrs({
         'aria-hidden': 'true',
         'data-continues': String(continues),
@@ -41,27 +42,35 @@ export function TreeCell<T>(
             element,
             label: `${action} ${count} ${count === 1 ? 'sub-row' : 'sub-rows'}`,
             children: h.span
-              .class('ff-data-table-expander-chevron')
+              .attr('data-slot', 'data-table-expander-chevron')
+              .class(style.expanderChevron)
               .attr('data-expanded', String(expanded))
               .children(Icon<Msg>('chevron-right', props.icons)),
             variant: 'ghost',
             size: 'icon-compact',
             radius: props.radius,
-            className: 'ff-data-table-expander',
+            className: `relative z-[1] flex size-6 shrink-0 items-center justify-center text-muted-foreground outline-none transition-colors duration-80 hover:bg-hover hover:text-foreground [&_svg]:stroke-[1.75] ${props.radius === 'sharp' ? 'rounded-[1px]' : 'rounded-[4px]'}`,
             onPress: M.ReportedTable({ action: { _tag: 'RowExpanded', rowId: row.id } }),
             // After the Fluid button's own attributes: the row keeps the tab stop.
           }).attrs({ tabindex: '-1', 'aria-expanded': String(expanded) }),
       })
-    : h.span.class('ff-data-table-expander-space').attr('aria-hidden', 'true');
+    : h.span
+        .attr('data-slot', 'data-table-expander-space')
+        .class(style.expanderSpace)
+        .attr('aria-hidden', 'true');
   return [
     row.depth > 0 ? guide('above') : null,
     row.subRows.length && (expanded || (row.depth > 0 && continues)) ? guide('below') : null,
     h.div
       .key('tree')
-      .class('ff-data-table-tree')
+      .attr('data-slot', 'data-table-tree')
+      .class(style.tree)
       .children(
-        h.span.class('ff-data-table-expander-slot').children(toggle),
-        h.span.class('ff-data-table-tree-value').children(content),
+        h.span
+          .attr('data-slot', 'data-table-expander-slot')
+          .class(style.expanderSlot)
+          .children(toggle),
+        h.span.attr('data-slot', 'data-table-tree-value').class(style.treeValue).children(content),
       ),
   ];
 }

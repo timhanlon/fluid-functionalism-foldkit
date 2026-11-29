@@ -2,10 +2,9 @@ import { shapeRadius } from '../shape';
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { mountHover } from '../../../src/fluid-hover/engine';
 import { mountListFocus } from '../list-focus';
-import '../../../src/fluid-hover/styles.css';
 
 /** Fluid's tab hover, focus ring and collapsing icon-tab labels, on the
- * `.ff-tabs-list` element. `skipDisabled` moves arrow, Home and End focus
+ * `[role=tablist]` element. `skipDisabled` moves arrow, Home and End focus
  * past disabled tabs, as Radix and Foldkit's primitive do, for a primitive
  * that stops on them. */
 export function mountTabs(
@@ -13,12 +12,12 @@ export function mountTabs(
   options: { readonly skipDisabled?: boolean } = {},
 ): () => void {
   const tabs = () =>
-    [...root.querySelectorAll<HTMLElement>('.ff-tab')].filter(
-      (tab) => tab.closest('.ff-tabs-list') === root,
+    [...root.querySelectorAll<HTMLElement>('[role=tab]')].filter(
+      (tab) => tab.closest('[role=tablist]') === root,
     );
   const hover = mountHover(root, {
-    itemSelector: '.ff-tab',
-    ownsItem: (tab) => tab.closest('.ff-tabs-list') === root,
+    itemSelector: '[role=tab]',
+    ownsItem: (tab) => tab.closest('[role=tablist]') === root,
     axis: 'x',
     tabs: true,
     nearest: false,
@@ -35,8 +34,8 @@ export function mountTabs(
   const sync = () => {
     for (const tab of tabs()) {
       if (tab.dataset.collapseLabel !== 'true') continue;
-      const clip = tab.querySelector<HTMLElement>('.ff-tab-label-clip'),
-        label = clip?.querySelector<HTMLElement>('.ff-tab-label');
+      const clip = tab.querySelector<HTMLElement>('[data-slot=tab-label-clip]'),
+        label = clip?.querySelector<HTMLElement>('[data-slot=tab-label]');
       if (!clip || !label) continue;
       const shown = tab.getAttribute('aria-selected') === 'true',
         width = label.offsetWidth,
@@ -77,7 +76,7 @@ export function mountTabs(
     attributeFilter: ['aria-selected', 'data-size', 'data-radius'],
   });
   const resize = new ResizeObserver(sync);
-  for (const label of root.querySelectorAll('.ff-tab-label')) resize.observe(label);
+  for (const label of root.querySelectorAll('[data-slot=tab-label]')) resize.observe(label);
   const keys = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const all = tabs();

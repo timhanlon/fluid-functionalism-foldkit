@@ -1,3 +1,4 @@
+import * as popupStyle from '../../shared/popup/classes';
 import { Command, Mount, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Positioning } from '@effect/ui-kit';
@@ -7,7 +8,7 @@ import { ScrollArea } from '../scroll-area';
 import { mountTimeInput, mountTimeList } from '../../shared/date-picker/behaviour';
 import { formatDuration, formatTime, type TimeSlot } from '../../shared/date-picker/time';
 import * as Edit from '../../shared/date-picker/time-field-state';
-import '../../shared/date-picker/styles.css';
+import * as dateStyle from '../../shared/date-picker/classes';
 
 /** The input's focus, leaving and Escape handling. */
 export const RunTimeInput = Mount.makeStream(
@@ -220,168 +221,195 @@ export const TimeField = Html.component({
       },
     );
     const shown = model.presence !== 'closed';
-    return h.span.class('ff-time-field-host').children(
-      h.span
-        .key('field')
-        .id(anchorId)
-        .class('ff-date-picker-time')
-        .attrs({
-          'data-slot': 'date-picker-time',
-          'data-datepicker-segment': '',
-          'data-editing': editing,
-        })
-        .onMount(
-          RunTimeInput({ listId }).pipe(
-            Mount.map((insideList) => edited(Edit.make.Blurred(insideList))),
-          ),
-        )
-        .children(
-          h.span
-            .class('ff-date-picker-icon')
-            .attr('aria-hidden', 'true')
-            .children(Icon<Msg>(props.icon, props.icons)),
-          h.span.class('ff-time-input-grid').children(
-            [text || props.placeholder, ...widest].map((value) =>
-              h.span.class('ff-time-input-sizer').attr('aria-hidden', 'true').children(value),
+    return h.span
+      .attr('data-slot', 'time-field-host')
+      .class(dateStyle.timeFieldHost)
+      .children(
+        h.span
+          .key('field')
+          .id(anchorId)
+          .class(dateStyle.time)
+          .attrs({
+            'data-slot': 'date-picker-time',
+            'data-datepicker-segment': '',
+            'data-editing': editing,
+          })
+          .onMount(
+            RunTimeInput({ listId }).pipe(
+              Mount.map((insideList) => edited(Edit.make.Blurred(insideList))),
             ),
-            h.input
-              .id(`${props.id}-input`)
-              .attrs({
-                type: 'text',
-                inputmode: 'text',
-                size: '1',
-                role: 'combobox',
-                'aria-label': props.label,
-                'aria-expanded': String(model.edit.isOpen),
-                'aria-autocomplete': 'list',
-                'aria-controls': model.edit.isOpen ? listId : undefined,
-                'aria-activedescendant':
-                  model.edit.isOpen && active !== undefined ? `${listId}-${active}` : undefined,
-                autocomplete: 'off',
-                spellcheck: 'false',
-                placeholder: props.placeholder,
-              })
-              .disabled(!!props.disabled)
-              .value(text)
-              .on('focus', edited(Edit.make.Opened()))
-              .on('click', edited(Edit.make.Opened()))
-              .on('input', ({ value }) => edited(Edit.make.Changed(value)))
-              .on(
-                'keydown',
-                ({ key }) =>
-                  Edit.handlesKey(model.edit, key) ? edited(Edit.make.PressedKey(key)) : undefined,
-                { preventDefault: true },
-              ),
-          ),
-          props.duration
-            ? h.span
-                .key('suffix')
-                .class('ff-time-suffix')
-                .attr('data-editing', editing)
-                .children(
+          )
+          .children(
+            h.span
+              .attr('data-slot', 'date-picker-icon')
+              .class(dateStyle.icon)
+              .attr('aria-hidden', 'true')
+              .children(Icon<Msg>(props.icon, props.icons)),
+            h.span
+              .attr('data-slot', 'time-input-grid')
+              .class(dateStyle.timeInputGrid)
+              .children(
+                [text || props.placeholder, ...widest].map((value) =>
                   h.span
-                    .class('ff-date-picker-duration')
-                    .attr('data-slot', 'date-picker-duration')
-                    .children(props.duration),
-                )
-            : null,
-        ),
-      shown
-        ? h.div
-            .key('shield')
-            .class('ff-popup-backdrop')
-            .attrs({
-              'aria-hidden': 'true',
-              'data-slot': 'popup-shield',
-              'data-shield-for': panelId,
-              'data-shield-anchor': props.liveAnchorId ?? anchorId,
-            })
-        : null,
-      shown
-        ? h.div
-            .key('positioner')
-            .class('ff-popup-positioner')
-            .popover('manual', true)
-            .attr('style', Positioning.positionerStyle(args.positionMethod))
-            .onMount(
-              Positioning.TrackPosition(args).pipe(
-                Mount.map((placement) => M.ChangedTimePlacement({ placement })),
-              ),
-            )
-            .children(
-              h.div
-                .id(panelId)
-                .class('ff-popup ff-time-popup')
-                .attrs({
-                  'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
-                  'data-open': String(model.edit.isOpen),
-                  'data-size': props.size ?? 'default',
-                  'data-placement': model.side,
-                  'data-transition': model.presence === 'open' ? undefined : '',
-                  'data-closed':
-                    model.presence === 'entering' || model.presence === 'leaving' ? '' : undefined,
-                  'data-leave': model.presence === 'leaving' ? '' : undefined,
-                })
-                .children(
-                  ScrollArea(h, {
-                    className: 'ff-time-scroll',
-                    viewportClassName: 'ff-time-viewport ff-scroll-fade',
-                    // Focus stays in the input; the list sits beside it in
-                    // the Tab order, so its viewport takes none.
-                    viewportFocusable: false,
-                    children: [
-                      h.div
-                        .id(listId)
-                        .class('ff-time-list')
-                        .attrs({
-                          role: 'listbox',
-                          'aria-label': props.label,
-                          'data-duration': String(
-                            props.slots.some((slot) => slot.duration !== undefined),
-                          ),
-                          'data-active-index': active === undefined ? '' : String(active),
-                          'data-open-target': Option.isSome(model.openTarget)
-                            ? String(model.openTarget.value)
-                            : '',
-                          'data-scroll-generation': String(model.edit.scrollGeneration),
-                          'data-scroll-center': String(model.edit.scrollCenter),
-                        })
-                        .onMount(RunTimeList({ anchorId }).pipe(Mount.map(edited)))
-                        .children(
-                          props.slots.map((slot, index) =>
-                            h.div
-                              .key(String(slot.minutes))
-                              .id(`${listId}-${index}`)
-                              .class('ff-time-option')
-                              .attrs({
-                                role: 'option',
-                                'aria-selected': String(index === selected),
-                                'data-active': String(index === active),
-                              })
-                              .on('click', edited(Edit.make.Picked(index)))
-                              .children(
-                                h.span.class('ff-time-option-label').children(
-                                  [labels[index]!, ...widest].map((value) =>
-                                    h.span
-                                      .class('ff-time-option-sizer')
-                                      .attr('aria-hidden', 'true')
-                                      .children(value),
-                                  ),
-                                  h.span.children(labels[index]!),
-                                ),
-                                slot.duration === undefined
-                                  ? null
-                                  : h.span
-                                      .class('ff-time-option-duration')
-                                      .children(formatDuration(slot.duration)),
-                              ),
-                          ),
-                        ),
-                    ],
-                  }),
+                    .attr('data-slot', 'time-input-sizer')
+                    .class(dateStyle.timeInputSizer)
+                    .attr('aria-hidden', 'true')
+                    .children(value),
                 ),
-            )
-        : null,
-    );
+                h.input
+                  .id(`${props.id}-input`)
+                  .attrs({
+                    type: 'text',
+                    inputmode: 'text',
+                    size: '1',
+                    role: 'combobox',
+                    'aria-label': props.label,
+                    'aria-expanded': String(model.edit.isOpen),
+                    'aria-autocomplete': 'list',
+                    'aria-controls': model.edit.isOpen ? listId : undefined,
+                    'aria-activedescendant':
+                      model.edit.isOpen && active !== undefined ? `${listId}-${active}` : undefined,
+                    autocomplete: 'off',
+                    spellcheck: 'false',
+                    placeholder: props.placeholder,
+                  })
+                  .disabled(!!props.disabled)
+                  .value(text)
+                  .on('focus', edited(Edit.make.Opened()))
+                  .on('click', edited(Edit.make.Opened()))
+                  .on('input', ({ value }) => edited(Edit.make.Changed(value)))
+                  .on(
+                    'keydown',
+                    ({ key }) =>
+                      Edit.handlesKey(model.edit, key)
+                        ? edited(Edit.make.PressedKey(key))
+                        : undefined,
+                    { preventDefault: true },
+                  ),
+              ),
+            props.duration
+              ? h.span
+                  .key('suffix')
+                  .attr('data-slot', 'time-suffix')
+                  .class(dateStyle.timeSuffix)
+                  .attr('data-editing', editing)
+                  .children(
+                    h.span
+                      .class(dateStyle.duration)
+                      .attr('data-slot', 'date-picker-duration')
+                      .children(props.duration),
+                  )
+              : null,
+          ),
+        shown
+          ? h.div
+              .key('shield')
+              .attr('data-popup-backdrop', '')
+              .class(popupStyle.shield)
+              .attrs({
+                'aria-hidden': 'true',
+                'data-slot': 'popup-shield',
+                'data-shield-for': panelId,
+                'data-shield-anchor': props.liveAnchorId ?? anchorId,
+              })
+          : null,
+        shown
+          ? h.div
+              .key('positioner')
+              .attr('data-popup-positioner', '')
+              .class(popupStyle.positioner)
+              .popover('manual', true)
+              .attr('style', Positioning.positionerStyle(args.positionMethod))
+              .onMount(
+                Positioning.TrackPosition(args).pipe(
+                  Mount.map((placement) => M.ChangedTimePlacement({ placement })),
+                ),
+              )
+              .children(
+                h.div
+                  .id(panelId)
+                  .attr('data-popup', '')
+                  .attr('data-slot', 'time-popup')
+                  .class(`${popupStyle.panel} ${dateStyle.timePopup}`)
+                  .attrs({
+                    'data-radius': props.radius === 'sharp' ? 'sharp' : 'rounded',
+                    'data-open': String(model.edit.isOpen),
+                    'data-size': props.size ?? 'default',
+                    'data-placement': model.side,
+                    'data-transition': model.presence === 'open' ? undefined : '',
+                    'data-closed':
+                      model.presence === 'entering' || model.presence === 'leaving'
+                        ? ''
+                        : undefined,
+                    'data-leave': model.presence === 'leaving' ? '' : undefined,
+                  })
+                  .children(
+                    ScrollArea(h, {
+                      className: dateStyle.timeScroll,
+                      viewportClassName: dateStyle.timeViewport,
+                      // Focus stays in the input; the list sits beside it in
+                      // the Tab order, so its viewport takes none.
+                      viewportFocusable: false,
+                      children: [
+                        h.div
+                          .id(listId)
+                          .attr('data-slot', 'time-list')
+                          .class(dateStyle.timeList)
+                          .attrs({
+                            role: 'listbox',
+                            'aria-label': props.label,
+                            'data-duration': String(
+                              props.slots.some((slot) => slot.duration !== undefined),
+                            ),
+                            'data-active-index': active === undefined ? '' : String(active),
+                            'data-open-target': Option.isSome(model.openTarget)
+                              ? String(model.openTarget.value)
+                              : '',
+                            'data-scroll-generation': String(model.edit.scrollGeneration),
+                            'data-scroll-center': String(model.edit.scrollCenter),
+                          })
+                          .onMount(RunTimeList({ anchorId }).pipe(Mount.map(edited)))
+                          .children(
+                            props.slots.map((slot, index) =>
+                              h.div
+                                .key(String(slot.minutes))
+                                .id(`${listId}-${index}`)
+                                .attr('data-slot', 'time-option')
+                                .class(dateStyle.timeOption)
+                                .attrs({
+                                  role: 'option',
+                                  'aria-selected': String(index === selected),
+                                  'data-active': String(index === active),
+                                })
+                                .on('click', edited(Edit.make.Picked(index)))
+                                .children(
+                                  h.span
+                                    .attr('data-slot', 'time-option-label')
+                                    .class(dateStyle.timeOptionLabel)
+                                    .children(
+                                      [labels[index]!, ...widest].map((value) =>
+                                        h.span
+                                          .attr('data-slot', 'time-option-sizer')
+                                          .class(dateStyle.timeOptionSizer)
+                                          .attr('aria-hidden', 'true')
+                                          .children(value),
+                                      ),
+                                      h.span.children(labels[index]!),
+                                    ),
+                                  slot.duration === undefined
+                                    ? null
+                                    : h.span
+                                        .attr('data-slot', 'time-option-duration')
+                                        .class(dateStyle.timeOptionDuration)
+                                        .children(formatDuration(slot.duration)),
+                                ),
+                            ),
+                          ),
+                      ],
+                    }),
+                  ),
+              )
+          : null,
+      );
   },
 });

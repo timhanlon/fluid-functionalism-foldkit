@@ -3,7 +3,7 @@ import { Effect } from 'effect';
 import { Mount } from 'foldkit';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 import { mountCheckboxGroup } from '../../shared/checkbox-group/behaviour';
-import '../../shared/checkbox/styles.css';
+import { groupClass } from '../../shared/checkbox-group/classes';
 
 const Mounted = defineSilentMount('CheckboxGroup.Mount', {
   execute: ({ element }) =>
@@ -21,7 +21,8 @@ export interface Props {
 export function view<Message>(props: Props, h: HtmlBuilder<Message>): Html {
   return h.div(
     [
-      h.Class('ff-checkbox-group'),
+      h.Class(groupClass),
+      h.DataAttribute('slot', 'checkbox-group'),
       h.Role('group'),
       h.AriaLabel(props.label),
       h.DataAttribute('size', props.size ?? 'default'),

@@ -35,6 +35,7 @@ export const Model = Schema.Struct({
   table: TableStateSchema,
   fittedWidths: Schema.Record(Schema.String, Schema.Number),
   sizingFromSkeleton: Schema.Boolean,
+  mountedRows: Schema.Array(Schema.String),
   menus: Schema.Record(Schema.String, Dropdown.Model),
   tooltips: Schema.Record(Schema.String, Tooltip.Model),
   selects: Schema.Record(Schema.String, Select.Model),
@@ -133,6 +134,7 @@ export const Message = defineMessageUnion({
   ColumnPinned: { columnId: Schema.String, side: Schema.Literals(['left', 'right', 'none']) },
   ColumnMoved: { columnId: Schema.String, direction: Schema.Literals([-1, 1]) },
   ColumnResized: { columnId: Schema.String, width: Schema.Number },
+  RowsAdmitted: { ids: Schema.Array(Schema.String) },
   ColumnsMeasured: {
     generation: Schema.Number,
     size: Schema.optionalKey(Schema.Literals(['default', 'compact'])),
@@ -203,6 +205,7 @@ export function init<T>(options: Options<T> & { readonly id: string }): Model {
     table: engine(options).initialState,
     fittedWidths: {},
     sizingFromSkeleton: false,
+    mountedRows: [],
     menus: {},
     tooltips: {},
     selects: {},
@@ -508,7 +511,7 @@ export function update<T>(
             }),
           ),
         ),
-        ...(out
+        ...(out && out._tag !== 'RequestedInputValue'
           ? {
               outMessage: OutMessage.CellEdited({
                 rowId: message.rowId,
@@ -628,6 +631,8 @@ export function update<T>(
     case 'ColumnMoved':
       T.moveColumn(table, message.columnId, message.direction);
       break;
+    case 'RowsAdmitted':
+      return { model: { ...model, mountedRows: message.ids } };
     case 'ColumnsMeasured': {
       const measured = T.measureColumns(table, props, model, message);
       if (!measured) return { model };

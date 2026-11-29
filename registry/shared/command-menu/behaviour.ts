@@ -13,9 +13,9 @@ export function mountCommandMenu(
   hovered: (index: number) => void,
 ): () => void {
   const root = element,
-    frame = root.querySelector<HTMLElement>('.ff-command-frame'),
-    column = root.querySelector<HTMLElement>('.ff-command-column'),
-    list = root.querySelector<HTMLElement>('.ff-command-list'),
+    frame = root.querySelector<HTMLElement>('[data-slot=command-menu-frame]'),
+    column = root.querySelector<HTMLElement>('[data-slot=command-menu-column]'),
+    list = root.querySelector<HTMLElement>('[data-slot=command-menu-list]'),
     viewport = list?.closest<HTMLElement>('[data-slot=scroll-area-viewport]');
   if (!frame || !column || !list || !viewport) return () => {};
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

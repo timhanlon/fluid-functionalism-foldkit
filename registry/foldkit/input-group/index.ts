@@ -3,7 +3,7 @@ import { Effect } from 'effect';
 import { Mount } from 'foldkit';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 import { mountHover } from '../../../src/fluid-hover/engine';
-import '../../shared/input-field/styles.css';
+import { group } from '../../shared/input-field/classes';
 
 const Mounted = defineSilentMount('InputGroup.Mount', {
   execute: ({ element }) =>
@@ -15,7 +15,7 @@ const Mounted = defineSilentMount('InputGroup.Mount', {
               axis: 'y',
               nearest: false,
               renderHighlight: false,
-              ownsItem: (item) => item.closest('.ff-input-group') === element,
+              ownsItem: (item) => item.closest('[data-slot=input-group]') === element,
             }).dispose
           : () => {},
       ),
@@ -33,7 +33,8 @@ export interface Props {
 export function view<Message>(props: Props, h: HtmlBuilder<Message>): Html {
   return h.div(
     [
-      h.Class(`ff-input-group ${props.className ?? ''}`),
+      h.Class(group(props.className)),
+      h.DataAttribute('slot', 'input-group'),
       h.DataAttribute('size', props.size ?? 'default'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.OnMount(Mounted()),

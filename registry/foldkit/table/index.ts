@@ -2,8 +2,7 @@ import type { Attribute, Html, HtmlBuilder } from 'foldkit/html';
 import { Mounted } from './runtime';
 import { FrameSurface, type HighlightFrame } from './frame';
 import { MarkerStore, type HoverMarker } from './marker';
-import '../../../src/fluid-hover/styles.css';
-import '../../shared/table/styles.css';
+import * as tableStyle from '../../shared/table/classes';
 export { TABLE_HIGHLIGHT_EVENT } from '../../shared/table/highlight-runtime';
 export type { HighlightFrame } from './frame';
 export type { HoverMarker } from './marker';
@@ -45,7 +44,8 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
   const store = MarkerStore.withMessage(h);
   return surface(
     [
-      h.Class('ff-table'),
+      h.DataAttribute('table-root', ''),
+      h.Class(tableStyle.root),
       surface.FfTableHighlightFrame(props.onHighlightFrame),
       h.DataAttribute('size', props.size ?? 'default'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
@@ -66,12 +66,17 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
     ],
     [
       h.table(
-        [h.Class(`ff-table-element ${props.className ?? ''}`), ...(props.attributes ?? [])],
+        [
+          h.DataAttribute('slot', 'table-element'),
+          h.Class(tableStyle.element(props.className)),
+          ...(props.attributes ?? []),
+        ],
         props.children,
       ),
       store(
         [
-          h.Class('ff-table-markers'),
+          h.DataAttribute('slot', 'table-markers'),
+          h.Class('hidden'),
           store.FfTableMarkerRender({}),
           h.Style({ display: 'none' }),
           h.AriaHidden(true),
@@ -87,7 +92,15 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
           ),
         ),
       ),
-      h.div([h.Class('ff-table-marker-carrier'), h.AriaHidden(true), h.Inert(true)], []),
+      h.div(
+        [
+          h.DataAttribute('slot', 'table-marker-carrier'),
+          h.Class(tableStyle.markerCarrier),
+          h.AriaHidden(true),
+          h.Inert(true),
+        ],
+        [],
+      ),
     ],
   );
 }
@@ -106,7 +119,8 @@ export interface RowProps<Message> extends Children<Message> {
 export function row<Message>(props: RowProps<Message>, h: HtmlBuilder<Message>): Html {
   return h.tr(
     [
-      h.Class(`ff-table-row ${props.className ?? ''}`),
+      h.DataAttribute('slot', 'table-row'),
+      h.Class(tableStyle.row(props.className)),
       ...(props.keepRule ? [h.DataAttribute('keep-rule', '')] : []),
       ...(props.index === undefined
         ? []
@@ -123,7 +137,8 @@ export interface HeadProps<Message> extends Children<Message> {
 export function head<Message>(props: HeadProps<Message>, h: HtmlBuilder<Message>): Html {
   return h.th(
     [
-      h.Class(`ff-table-head ${props.className ?? ''}`),
+      h.DataAttribute('slot', 'table-head'),
+      h.Class(tableStyle.head(props.className)),
       ...(props.hoverIndex === undefined
         ? []
         : [h.DataAttribute('head-hover', String(props.hoverIndex))]),
@@ -134,7 +149,11 @@ export function head<Message>(props: HeadProps<Message>, h: HtmlBuilder<Message>
 }
 export function cell<Message>(props: Children<Message>, h: HtmlBuilder<Message>): Html {
   return h.td(
-    [h.Class(`ff-table-cell ${props.className ?? ''}`), ...(props.attributes ?? [])],
+    [
+      h.DataAttribute('slot', 'table-cell'),
+      h.Class(tableStyle.cell(props.className)),
+      ...(props.attributes ?? []),
+    ],
     props.children,
   );
 }
@@ -165,21 +184,44 @@ export function empty<Message>(props: EmptyProps<Message>, h: HtmlBuilder<Messag
     ],
     [
       h.td(
-        [h.Class('ff-table-empty-cell'), h.Attribute('colspan', String(props.columns))],
+        [
+          h.DataAttribute('slot', 'table-empty-cell'),
+          h.Class(tableStyle.emptyCell),
+          h.Attribute('colspan', String(props.columns)),
+        ],
         [
           h.div(
-            [h.Class('ff-table-empty'), h.Style({ '--table-empty-rows': String(props.rows ?? 3) })],
+            [
+              h.DataAttribute('slot', 'table-empty-content'),
+              h.Class(tableStyle.empty),
+              h.Style({ '--table-empty-rows': String(props.rows ?? 3) }),
+            ],
             [
               props.title === undefined
                 ? null
-                : h.span([h.Class('ff-table-empty-title')], [props.title]),
+                : h.span(
+                    [h.DataAttribute('slot', 'table-empty-title'), h.Class(tableStyle.emptyTitle)],
+                    [props.title],
+                  ),
               props.description === undefined
                 ? null
-                : h.span([h.Class('ff-table-empty-description')], [props.description]),
+                : h.span(
+                    [
+                      h.DataAttribute('slot', 'table-empty-description'),
+                      h.Class(tableStyle.emptyDescription),
+                    ],
+                    [props.description],
+                  ),
               ...(props.children ?? []),
               props.action === undefined
                 ? null
-                : h.div([h.Class('ff-table-empty-action')], [props.action]),
+                : h.div(
+                    [
+                      h.DataAttribute('slot', 'table-empty-action'),
+                      h.Class(tableStyle.emptyAction),
+                    ],
+                    [props.action],
+                  ),
             ],
           ),
         ],

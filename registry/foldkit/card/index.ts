@@ -1,9 +1,10 @@
+import * as classes from '../../shared/card/classes';
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
 import { icon } from '../icons';
 import { Mounted } from './runtime';
 import { columns, dividers } from '../../shared/card/layout';
 import { image, type ImageProps } from './parts';
-import '../../shared/card/styles.css';
+
 export * from './parts';
 export type Orientation = 'card' | 'inline';
 export type Border = 'none' | 'outlined';
@@ -67,7 +68,8 @@ function render<Message>(
     !!group && !group.separated,
   );
   const overlayAttrs = [
-    h.Class('ff-card-overlay'),
+    h.DataAttribute('slot', 'card-overlay'),
+    h.Class(classes.overlay),
     ...(props.label ? [h.AriaLabel(props.label)] : []),
     ...(props.onClick !== undefined ? [h.OnClick(props.onClick)] : []),
   ];
@@ -90,12 +92,14 @@ function render<Message>(
   const rest = [...(props.leading ? [props.leading] : []), ...props.children];
   const body = [
     ...(props.image ? [image(props.image, h)] : []),
-    ...(inlineImage ? [h.div([h.Class('ff-card-inline-image-body')], rest)] : rest),
+    ...(inlineImage
+      ? [h.div([h.Class(classes.inlineImageBody(props.size === 'compact'))], rest)]
+      : rest),
   ];
   return h.div(
     [
       h.Key(props.key ?? String(group?.index ?? 'card')),
-      h.Class('ff-card'),
+      h.Class(classes.root(props, group, clickable)),
       h.DataAttribute('slot', 'card'),
       h.DataAttribute('card-index', String(group?.index ?? 0)),
       h.DataAttribute('orientation', orientation),
@@ -120,16 +124,26 @@ function render<Message>(
       ...(props.attributes ?? []),
     ],
     [
-      props.selected ? h.span([h.Class('ff-card-selected'), h.AriaHidden(true)], []) : null,
-      h.span([h.Class('ff-card-divider-bottom'), h.AriaHidden(true)], []),
-      h.span([h.Class('ff-card-divider-right'), h.AriaHidden(true)], []),
+      props.selected
+        ? h.span(
+            [
+              h.DataAttribute('slot', 'card-selected'),
+              h.Class(classes.selected(props.radius)),
+              h.AriaHidden(true),
+            ],
+            [],
+          )
+        : null,
+      h.span([h.Class(classes.dividerBottom), h.AriaHidden(true)], []),
+      h.span([h.Class(classes.dividerRight), h.AriaHidden(true)], []),
       overlay,
       ...body,
       props.dismissible
         ? h.button(
             [
               h.Type('button'),
-              h.Class('ff-card-dismiss'),
+              h.DataAttribute('slot', 'card-dismiss'),
+              h.Class(classes.dismiss(props)),
               h.AriaLabel('Dismiss'),
               ...(props.onDismiss !== undefined ? [h.OnClick(props.onDismiss)] : []),
             ],
@@ -146,7 +160,7 @@ export function group<Message>(props: GroupProps<Message>, h: HtmlBuilder<Messag
     selected = props.cards.findIndex((card) => card.selected);
   return h.div(
     [
-      h.Class('ff-card-group'),
+      h.Class(classes.group(props)),
       h.DataAttribute('slot', 'card-group'),
       h.DataAttribute('orientation', props.orientation ?? 'card'),
       h.DataAttribute('columns', String(width)),

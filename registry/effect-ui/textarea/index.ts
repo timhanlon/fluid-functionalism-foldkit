@@ -1,13 +1,16 @@
 import type { Html } from '@effect/ui/html';
-import '../../shared/input/styles.css';
-import '../../shared/textarea/styles.css';
+import { textareaClass, normalWeight } from '../../shared/textarea/classes';
 
 export interface TextareaProps<Msg> {
-  readonly id: string;
-  readonly value: string;
+  readonly id?: string;
+  readonly value?: string;
+  readonly defaultValue?: string;
+  readonly rows?: number;
+  readonly cols?: number;
   readonly onInput?: (value: string) => Msg;
   readonly placeholder?: string;
   readonly name?: string;
+  readonly className?: string;
   readonly ariaLabel?: string;
   readonly describedBy?: string;
   readonly disabled?: boolean;
@@ -21,9 +24,12 @@ export interface TextareaProps<Msg> {
 
 export function Textarea<Msg>(h: Html.H<Msg>, props: TextareaProps<Msg>) {
   const textarea = h.textarea
-    .id(props.id)
-    .class('ff-textarea')
+    .class(textareaClass(props.size, props.radius, props.className))
+    .style({ fontVariationSettings: normalWeight })
     .attrs({
+      id: props.id,
+      rows: props.rows === undefined ? undefined : String(props.rows),
+      cols: props.cols === undefined ? undefined : String(props.cols),
       'data-slot': 'textarea',
       'data-size': props.size ?? 'default',
       'data-radius': props.radius ?? 'rounded',
@@ -36,10 +42,11 @@ export function Textarea<Msg>(h: Html.H<Msg>, props: TextareaProps<Msg>) {
       required: props.required ? '' : undefined,
       maxlength: props.maxLength === undefined ? undefined : String(props.maxLength),
     })
-    .value(props.value)
     .disabled(!!props.disabled);
   const { onInput } = props;
+  const control =
+    props.value !== undefined ? textarea.value(props.value) : textarea.children(props.defaultValue);
   return onInput && !props.disabled && !props.readOnly
-    ? textarea.on('input', ({ value }) => onInput(value))
-    : textarea;
+    ? control.on('input', ({ value }) => onInput(value))
+    : control;
 }

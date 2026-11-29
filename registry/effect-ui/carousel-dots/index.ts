@@ -2,7 +2,7 @@ import { Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Effect, Queue, Stream } from 'effect';
 import { mountCarouselDots } from '../../shared/carousel-dots/behaviour';
-import '../../shared/carousel-dots/styles.css';
+import { rootClass, dotClasses, trackStyle, fillStyle } from '../../shared/carousel-dots/classes';
 
 export interface Autoplay {
   readonly duration?: number;
@@ -11,6 +11,7 @@ export interface Autoplay {
 }
 export type ChangeSource = 'manual' | 'autoplay';
 export interface CarouselDotsProps<Msg> {
+  readonly className?: string;
   readonly count: number;
   readonly value: number;
   readonly onValueChange: (value: number, source: ChangeSource) => Msg;
@@ -34,10 +35,11 @@ export const DotsClock = Mount.makeStream('DotsClock', { args: {} }, (root: HTML
 );
 
 export function CarouselDots<Msg>(h: Html.H<Msg>, props: CarouselDotsProps<Msg>) {
+  const classes = dotClasses(props.radius);
   const playback = typeof props.autoplay === 'object' ? props.autoplay : {};
   const count = Number.isFinite(props.count) ? Math.max(0, Math.floor(props.count)) : 0;
   return h.div
-    .class('ff-carousel-dots')
+    .class(rootClass(props.className))
     .attrs({
       role: 'group',
       'aria-label': props.label ?? 'Slides',
@@ -55,7 +57,7 @@ export function CarouselDots<Msg>(h: Html.H<Msg>, props: CarouselDotsProps<Msg>)
       Array.from({ length: count }, (_, index) =>
         h.button
           .key(String(index))
-          .class('ff-carousel-dot')
+          .class(classes.button)
           .attrs({
             type: 'button',
             'aria-label': props.getLabel?.(index) ?? `Go to slide ${index + 1}`,
@@ -64,9 +66,17 @@ export function CarouselDots<Msg>(h: Html.H<Msg>, props: CarouselDotsProps<Msg>)
           .on('click', props.onValueChange(index, 'manual'))
           .children(
             h.span
-              .class('ff-carousel-track')
+              .class(classes.track)
+              .style(trackStyle(index === props.value))
               .attr('aria-hidden', 'true')
-              .children(index === props.value ? h.span.class('ff-carousel-fill') : null),
+              .children(
+                index === props.value
+                  ? h.span
+                      .class(classes.fill)
+                      .attr('aria-hidden', 'true')
+                      .style(fillStyle(props.progress ?? (props.autoplay ? 0 : 1)))
+                  : null,
+              ),
           ),
       ),
     );

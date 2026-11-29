@@ -14,7 +14,8 @@ export function view<M>(model: Model, props: Props<M>, h: HtmlBuilder<M>): Html 
     [
       h.Id(model.id),
       h.Key(`${model.id}:${model.lifetime}`),
-      h.Class(`ff-tooltip-group ${props.className ?? ''}`),
+      h.Class(`contents ${props.className ?? ''}`),
+      h.DataAttribute('slot', 'tooltip-group'),
       h.DataAttribute('tooltip-group-side', model.side ?? 'none'),
       h.DataAttribute('tooltip-group-lifetime', String(model.lifetime)),
       h.OnMount(Mount.mapMessage(GroupMounted({ lifetime: model.lifetime }), props.toMessage)),

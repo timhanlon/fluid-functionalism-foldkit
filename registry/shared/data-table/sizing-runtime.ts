@@ -39,7 +39,7 @@ export function mountColumnSizing(
     const value = root.dataset.columnSizing;
     return value ? JSON.parse(value) : undefined;
   };
-  const own = (node: Element) => node.closest('.ff-data-table') === root;
+  const own = (node: Element) => node.closest('[data-ff-table]') === root;
   const apply = (current: SizingConfig) => {
     if (!live || !viewport?.clientWidth || !natural.length) return;
     const widths = fitColumns(natural, viewport.clientWidth);
@@ -48,15 +48,28 @@ export function mountColumnSizing(
   };
   const read = (fonts = false) => {
     const current = config();
+    if (!live || !current) return;
+    // The page's first row owns the widest-label sizers for its date editors.
+    let dateWidth = 0;
+    for (const label of root.querySelectorAll<HTMLElement>(
+      'tbody [data-date-lead] [data-slot=date-picker-trigger] > span',
+    )) {
+      if (own(label)) dateWidth = Math.max(dateWidth, label.getBoundingClientRect().width);
+    }
+    const dateSize = dateWidth > 0 ? `${Math.ceil(dateWidth * 100) / 100}px` : '';
+    if (root.style.getPropertyValue('--ff-date-w') !== dateSize) {
+      if (dateSize) root.style.setProperty('--ff-date-w', dateSize);
+      else root.style.removeProperty('--ff-date-w');
+    }
     if (
-      !live ||
-      !current ||
       document.fonts?.status === 'loading' ||
       (current.resize && current.seeded && !(current.guessed && !current.loading))
     )
       return;
-    const table = [...root.querySelectorAll<HTMLTableElement>('.ff-data-table-element')].find(own);
-    const nextViewport = table?.closest<HTMLElement>('.ff-data-table-scroll') ?? null;
+    const table = [...root.querySelectorAll<HTMLTableElement>('[data-table-root] > table')].find(
+      own,
+    );
+    const nextViewport = table?.closest<HTMLElement>('[data-table-root]') ?? null;
     if (!table || !nextViewport) return;
     if (viewport !== nextViewport) {
       if (viewport) resize.unobserve(viewport);
@@ -118,8 +131,10 @@ export function mountColumnSizing(
             }
           }
           if (definition.texts) {
-            const sample = cells.find((cell) => cell.querySelector('.ff-data-table-tree-value'));
-            const value = sample?.querySelector<HTMLElement>('.ff-data-table-tree-value');
+            const sample = cells.find((cell) =>
+              cell.querySelector('[data-slot="data-table-tree-value"]'),
+            );
+            const value = sample?.querySelector<HTMLElement>('[data-slot="data-table-tree-value"]');
             if (sample && value) {
               const sampleCss = getComputedStyle(sample);
               const sizer = document.createElement('span');
@@ -144,7 +159,7 @@ export function mountColumnSizing(
               }
             }
           }
-          if (cells.some((cell) => cell.querySelector('.ff-date-picker')))
+          if (cells.some((cell) => cell.querySelector('[data-slot="date-picker"]')))
             floor = Math.max(floor, Math.ceil(Math.min(content, 240)));
           return {
             id,

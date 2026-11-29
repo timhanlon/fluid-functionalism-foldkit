@@ -3,9 +3,17 @@ import { domMount } from '../dom-mount';
 import { path, svg } from '../svg';
 import { mountThinkingIndicator } from '../../shared/thinking-indicator/behaviour';
 import { circleA, words } from '../../shared/thinking-indicator/data';
-import '../../shared/thinking-indicator/styles.css';
+import {
+  rootClass,
+  glyphClass,
+  labelsClass,
+  labelStyle,
+  reserveClass,
+  wordClass,
+} from '../../shared/thinking-indicator/classes';
 
 export interface ThinkingIndicatorProps {
+  readonly className?: string;
   readonly showIcon?: boolean;
   readonly size?: 'default' | 'compact';
 }
@@ -16,7 +24,7 @@ export const ThinkingMotion = domMount('ThinkingMotion', mountThinkingIndicator)
 export function ThinkingIndicator<Msg>(h: Html.H<Msg>, props: ThinkingIndicatorProps = {}) {
   const compact = props.size === 'compact';
   return h.div
-    .class('ff-thinking-indicator')
+    .class(rootClass(props.className))
     .attrs({ role: 'status', 'data-size': props.size ?? 'default' })
     .onMount(ThinkingMotion({}))
     .children(
@@ -24,7 +32,7 @@ export function ThinkingIndicator<Msg>(h: Html.H<Msg>, props: ThinkingIndicatorP
       props.showIcon === false
         ? null
         : svg<Msg>()
-            .class('ff-thinking-glyph')
+            .class(glyphClass)
             .attrs({
               width: compact ? '18' : '20',
               height: compact ? '18' : '20',
@@ -38,11 +46,12 @@ export function ThinkingIndicator<Msg>(h: Html.H<Msg>, props: ThinkingIndicatorP
             })
             .children(path<Msg>().attr('d', circleA)),
       h.span
-        .class('ff-thinking-labels')
+        .class(labelsClass(compact))
+        .style(labelStyle)
         .attr('aria-hidden', 'true')
         .children(
-          h.span.class('ff-thinking-reserve', 'ff-thinking-shimmer').children('Moonwalking'),
-          h.span.class('ff-thinking-current', 'ff-thinking-shimmer').children(words[0]),
+          h.span.class(reserveClass).children('Moonwalking'),
+          h.span.class(wordClass).attr('data-thinking-word', '').children(words[0]),
         ),
     );
 }

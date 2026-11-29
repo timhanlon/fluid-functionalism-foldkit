@@ -8,7 +8,7 @@ import { Effect, Schema, Stream } from 'effect';
 import {
   autoScroll,
   focusDraggable,
-  holdDragStyles,
+  mountDragShield,
   resolveDropTarget,
   resolveKeyboardMove,
 } from '../../shared/drag-and-drop/dom';
@@ -107,16 +107,17 @@ export function dragSubscriptions<Msg>(
               documentEvents('pointerup').pipe(
                 Stream.map(() => toMessage({ _tag: 'ReleasedPointer' })),
               ),
-            ).pipe(
-              Stream.merge(
-                Stream.callback<Msg>(() =>
-                  Effect.acquireRelease(Effect.sync(holdDragStyles), (release) =>
-                    Effect.sync(release),
-                  ).pipe(Effect.andThen(Effect.never)),
-                ),
-              ),
             )
           : Stream.empty,
+    ),
+    Subscription.make(`${key}-shield`, dragging && pointerActive(model), (active) =>
+      active
+        ? Stream.callback<Msg>(() =>
+            Effect.acquireRelease(Effect.sync(mountDragShield), (release) =>
+              Effect.sync(release),
+            ).pipe(Effect.andThen(Effect.never)),
+          )
+        : Stream.empty,
     ),
     Subscription.make(`${key}-escape`, dragActive(model), (active) =>
       active

@@ -1,6 +1,6 @@
 import { shapeRadius } from '../shape';
 import { animate, type AnimationPlaybackControls } from 'motion';
-import './styles.css';
+import { focusRingClass } from './classes';
 
 export function mountListFocus(
   root: HTMLElement,
@@ -8,7 +8,8 @@ export function mountListFocus(
   radius: () => number = () => shapeRadius(root.dataset.radius, 10, 22, 3),
 ): () => void {
   const ring = document.createElement('div');
-  ring.className = 'ff-list-focus';
+  ring.className = focusRingClass(root.dataset.radius);
+  ring.dataset.listFocus = '';
   ring.setAttribute('aria-hidden', 'true');
   ring.hidden = true;
   root.append(ring);

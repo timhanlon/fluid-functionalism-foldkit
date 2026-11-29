@@ -2,7 +2,7 @@ import { RadioGroup as Primitive } from '@foldkit/ui';
 import { Option } from 'effect';
 import { Submodel } from 'foldkit';
 import { Mounted } from './runtime';
-import '../../shared/radio-group/styles.css';
+import * as classes from '../../shared/radio-group/classes';
 
 const behavior = Primitive.create();
 export const Model = Primitive.Model;
@@ -16,6 +16,8 @@ export interface Item {
   readonly value: string;
   readonly label: string;
   readonly disabled?: boolean;
+  readonly className?: string;
+  readonly attributes?: Readonly<Record<string, string>>;
 }
 export interface Props {
   readonly items: readonly Item[];
@@ -44,32 +46,51 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         h.div(
           [
             ...group,
-            h.Class('ff-radio-group'),
+            h.Class(classes.groupClass),
             h.DataAttribute('size', props.size ?? 'default'),
             h.DataAttribute('radius', props.radius ?? 'rounded'),
             h.OnMount(Mounted()),
           ],
           [
-            ...options.map((option) =>
+            ...options.map((option, index) =>
               h.button(
-                [...option.option, h.Class('ff-radio'), h.Disabled(option.isDisabled)],
+                [
+                  ...Object.entries(props.items[index]?.attributes ?? {}).map(([name, value]) =>
+                    h.Attribute(name, value),
+                  ),
+                  ...option.option,
+                  h.Class(classes.row(props, props.items[index]?.className)),
+                  h.Disabled(option.isDisabled),
+                ],
                 [
                   h.span(
-                    [h.Class('ff-radio-glyph'), h.AriaHidden(true)],
+                    [h.Class(classes.glyph(props)), h.AriaHidden(true)],
                     [
-                      h.span([h.Class('ff-radio-border')], []),
-                      h.span([h.Class('ff-radio-dot')], []),
+                      h.span([h.Class(classes.border(option.value === props.value))], []),
+                      h.span(
+                        [h.Class(classes.dot), h.DataAttribute('slot', 'radio-dot')],
+                        [h.span([h.Class(classes.dotFill(props))], [])],
+                      ),
                     ],
                   ),
                   h.span(
-                    [...option.label, h.Class('ff-radio-label')],
+                    [...option.label, h.Class(classes.label(props))],
                     [
                       h.span(
-                        [h.Class('ff-radio-sizer'), h.AriaHidden(true)],
+                        [
+                          h.Class(classes.sizer),
+                          h.Style({ 'font-variation-settings': classes.semibold }),
+                          h.AriaHidden(true),
+                        ],
                         [props.items[option.index]?.label ?? option.value],
                       ),
                       h.span(
-                        [h.Class('ff-radio-text')],
+                        [
+                          h.Class(classes.text(option.value === props.value)),
+                          h.Style({
+                            'font-variation-settings': classes.weight(option.value === props.value),
+                          }),
+                        ],
                         [props.items[option.index]?.label ?? option.value],
                       ),
                     ],

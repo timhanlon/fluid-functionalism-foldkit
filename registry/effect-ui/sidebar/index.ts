@@ -1,3 +1,5 @@
+import * as sidebarStyle from '../../shared/sidebar/classes';
+import { shortcut, shortcutRow } from '../../shared/tooltip/classes';
 import { Component, Mount, Subscription, UiSchema, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import type { ButtonElement } from '@effect/ui-kit';
@@ -22,7 +24,6 @@ import {
   SIDEBAR_WIDTH_MOBILE,
 } from '../../shared/sidebar/constants';
 import { RunCollapse } from './menu';
-import '../../shared/sidebar/styles.css';
 
 export * from '../../shared/sidebar/constants';
 export * from './menu';
@@ -216,11 +217,11 @@ const shortcutKey = (side: Side) =>
   side === 'right' ? SIDEBAR_KEYBOARD_SHORTCUT_RIGHT : SIDEBAR_KEYBOARD_SHORTCUT;
 /** The keystroke chip on the tooltips' inverted surface. */
 export const ShortcutChip = <Msg>(h: Html.H<Msg>, key: string) =>
-  KeyCaps(h, { keys: key, tone: 'inverted', className: 'ff-tooltip-shortcut' });
+  KeyCaps(h, { keys: key, tone: 'inverted', className: shortcut });
 /** A tooltip line with a trailing keystroke chip (trigger, header actions). */
 export const WithShortcut = <Msg>(h: Html.H<Msg>, label: string, key: string) => [
   h.span
-    .class('ff-tooltip-shortcut-row')
+    .class(shortcutRow)
     .children(
       h.span.class('[text-box:trim-both_cap_alphabetic]').children(label),
       ShortcutChip(h, key),
@@ -259,7 +260,13 @@ export const SidebarWrapper = <Msg>(
         'data-shortcut': shortcut ?? '',
         'data-breakpoint': String(props.mobileBreakpoint ?? 768),
       })
-      .class(cn('group/sidebar-wrapper relative flex w-full', props.className ?? 'min-h-svh'))
+      .class(
+        cn(
+          sidebarStyle.provider,
+          'group/sidebar-wrapper relative flex w-full',
+          props.className ?? 'min-h-svh',
+        ),
+      )
       .style({
         '--sidebar-width': sidebar.width,
         '--sidebar-width-mobile': props.widthMobile ?? SIDEBAR_WIDTH_MOBILE,
@@ -658,6 +665,7 @@ export function SidebarTrigger<Msg>(
             })
             .class(
               cn(
+                sidebarStyle.triggerGlyph,
                 'group relative isolate inline-flex items-center justify-center outline-none cursor-pointer select-none whitespace-nowrap disabled:not-aria-busy:opacity-50 disabled:pointer-events-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] text-muted-foreground hover:text-foreground p-0',
                 compact ? 'h-7 w-7' : 'h-9 w-9',
                 shapeClass(props.radius, 'rounded-lg', 'rounded-full'),
@@ -808,7 +816,7 @@ export function SidebarGroup<
                 )
                 .children(
                   h.span
-                    .class('inline-flex ff-sidebar-chevron')
+                    .class(`inline-flex ${sidebarStyle.chevron}`)
                     .attr('data-open', String(open))
                     .style(glyphSize(props))
                     .children(Icon<Msg>('chevron-right', props.icons)),
@@ -881,9 +889,7 @@ export function SidebarContent<Msg, C extends View.Children<Msg>>(
       .children(
         h.div
           .attr('data-sidebar', 'content')
-          .class(
-            cn('ff-scroll-fade flex min-h-0 w-full flex-1 flex-col overflow-y-auto', className),
-          )
+          .class(cn('scroll-fade flex min-h-0 w-full flex-1 flex-col overflow-y-auto', className))
           .children(children),
       );
   return ScrollArea(h, {
@@ -894,7 +900,7 @@ export function SidebarContent<Msg, C extends View.Children<Msg>>(
         .children(children),
     ],
     className: cn('scroll-divider min-h-0 w-full flex-1', className),
-    viewportClassName: 'ff-scroll-fade [&>div]:!block [&>div]:!min-w-0',
+    viewportClassName: 'scroll-fade [&>div]:!block [&>div]:!min-w-0',
     radius: look.radius,
   });
 }

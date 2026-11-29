@@ -1,7 +1,7 @@
+import * as style from './classes';
 import { mountDropLine } from './drop-line';
 // Fluid Functionalism f801409, registry/default/data-table.tsx rowGhost.
 import { copyVisual } from './visual-copy';
-import './ghost.css';
 import { type Point, copyTheme, trackPoint } from './ghost-surface';
 
 /** The SDK owns pointer state, collision, dropping and cancellation. This
@@ -15,8 +15,8 @@ export function mountRowGhost(
    * Effect UI port, whose renderer owns the node). */
   mode: 'move' | 'top-layer' = 'move',
 ): () => void {
-  const root = host.parentElement?.closest<HTMLElement>('.ff-data-table');
-  const viewport = root?.querySelector<HTMLElement>('.ff-data-table-scroll');
+  const root = host.parentElement?.closest<HTMLElement>('[data-ff-table]');
+  const viewport = root?.querySelector<HTMLElement>('[data-table-root]');
   const table = viewport?.querySelector<HTMLTableElement>(':scope > table');
   const source = root
     ?.querySelector<HTMLElement>(`[data-draggable-id="${CSS.escape(itemId)}"]`)
@@ -65,10 +65,12 @@ export function mountRowGhost(
     else runs.push([item]);
   }
   const slot = doc.createElement('div');
-  slot.className = 'ff-data-table-row-copy';
+  slot.dataset.slot = 'data-table-row-copy';
+  slot.className = style.rowCopy;
   const blocks = runs.map((run) => {
     const block = doc.createElement('div');
-    block.className = 'ff-data-table-drag-block';
+    block.dataset.slot = 'data-table-drag-block';
+    block.className = style.dragBlock;
     Object.assign(block.style, {
       top: `${run[0]!.top}px`,
       height: `${run.reduce((sum, item) => sum + item.height, 0)}px`,
@@ -105,9 +107,9 @@ export function mountRowGhost(
         );
       });
       row
-        .querySelectorAll<HTMLElement>('.ff-checkbox-item')
+        .querySelectorAll<HTMLElement>('[data-slot=checkbox-item]')
         .forEach((node) => node.style.setProperty('opacity', '1', 'important'));
-      row.querySelectorAll<HTMLElement>('.ff-data-table-row-handle').forEach((node) => {
+      row.querySelectorAll<HTMLElement>('[data-row-handle]').forEach((node) => {
         node.style.display = from === source ? 'flex' : 'none';
         node.style.setProperty('opacity', '1', 'important');
       });
@@ -121,7 +123,8 @@ export function mountRowGhost(
   host.append(slot);
   if (cut) {
     const count = doc.createElement('span');
-    count.className = 'ff-data-table-drag-count';
+    count.dataset.slot = 'data-table-drag-count';
+    count.className = style.dragCount;
     count.textContent = `${rowIds.length} rows`;
     host.append(count);
   }

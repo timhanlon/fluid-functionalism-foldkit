@@ -1,3 +1,4 @@
+import * as dStyle from '../../shared/dropdown/classes';
 import { Input } from '@foldkit/ui';
 import { Mount, Submodel } from 'foldkit';
 import { childAttributes, type Html, type ChildAttribute } from 'foldkit/html';
@@ -27,7 +28,7 @@ export interface Props extends Omit<
 }
 export const view = Submodel.defineView<Model, Message, Props>((model, props, h) => {
   const header = h.div(
-    [h.Class('ff-dropdown-search')],
+    [h.Class(dStyle.search), h.DataAttribute('dropdown-search', '')],
     [
       props.searchIcon ?? icon('search', props.icons, h),
       Input.view(
@@ -41,7 +42,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               ...input,
               h.Role('searchbox'),
               h.AriaLabel(props.placeholder ?? 'Search…'),
-              h.Class('ff-dropdown-search-input'),
+              h.Class(dStyle.input),
+              h.DataAttribute('dropdown-search-input', ''),
               h.Autocomplete('off'),
               h.Autocorrect('off'),
               h.Spellcheck(false),
@@ -118,7 +120,12 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         items.length
           ? null
           : h.div(
-              [h.Class('ff-dropdown-empty'), h.Role('status'), h.Attribute('aria-live', 'polite')],
+              [
+                h.Class(dStyle.empty),
+                h.DataAttribute('dropdown-empty', ''),
+                h.Role('status'),
+                h.Attribute('aria-live', 'polite'),
+              ],
               [props.emptyLabel ?? 'No results'],
             ),
     },

@@ -4,7 +4,13 @@ import { Effect, Schema } from 'effect';
 import { Button, type Variant } from '../button';
 import { Icon } from '../icons';
 import { writeClipboard } from '../../shared/copy-button/clipboard';
-import '../../shared/copy-button/styles.css';
+import {
+  announcementClass,
+  copyButtonClass,
+  copyIconClass,
+  glyphClass,
+  iconStyle,
+} from '../../shared/copy-button/classes';
 
 export const CopyButtonMessage = UiSchema.TaggedEnum({
   ClickedCopy: {},
@@ -18,7 +24,7 @@ export const CopyButtonEvents = UiSchema.TaggedEnum({ Copied: {} });
 export class WriteClipboard extends Command.Service<WriteClipboard>()('copy/WriteClipboard', {
   args: { text: Schema.String },
   success: CopyButtonMessage,
-  mode: 'switch',
+  mode: 'concurrent',
 }) {
   static readonly layer = this.toLayer(
     Effect.succeed(({ text }: { readonly text: string }) =>
@@ -72,19 +78,20 @@ export const CopyButtonNoDeps = Html.component({
     Button(h, {
       children: [
         h.props.label ?? 'Copy prompt',
-        model.copied ? h.span.class('ff-copy-announcement').children('Copied') : null,
+        model.copied ? h.span.class(announcementClass).children('Copied') : null,
       ],
       onPress: CopyButtonMessage.ClickedCopy(),
       size: h.props.size,
       radius: h.props.radius,
       variant: h.props.variant as Variant | undefined,
-      className: `ff-copy-button ${h.props.className ?? ''}`.trim(),
+      className: copyButtonClass(h.props.className),
       leadingIcon: h.span
-        .class('ff-copy-icon')
+        .class(copyIconClass)
+        .style(iconStyle(h.props.size))
         .attrs({ 'data-copied': String(model.copied), 'aria-hidden': 'true' })
         .children(
-          h.span.class('ff-copy-glyph').children(Icon('copy', h.props.icons)),
-          h.span.class('ff-copy-check').children(Icon('check', h.props.icons)),
+          h.span.class(glyphClass(!model.copied)).children(Icon('copy', h.props.icons)),
+          h.span.class(glyphClass(model.copied)).children(Icon('check', h.props.icons)),
         ),
     }).attr('aria-live', 'polite'),
 });

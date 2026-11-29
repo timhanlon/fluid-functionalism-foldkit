@@ -1,3 +1,4 @@
+import * as calStyle from './classes';
 import { animate, type AnimationPlaybackControls } from 'motion';
 
 interface Panel {
@@ -77,11 +78,15 @@ export function mountMonthMotion(root: HTMLElement): () => void {
   };
   const read = (): readonly Panel[] => {
     const slots = [
-      ...root.querySelectorAll<HTMLElement>('.ff-calendar-strip > .ff-calendar-month'),
+      ...root.querySelectorAll<HTMLElement>(
+        '[data-slot=calendar-strip] > [data-slot=calendar-month]',
+      ),
     ];
     return slots.flatMap((slot) => {
-      const caption = slot.querySelector<HTMLElement>('.ff-calendar-caption-text'),
-        weeks = slot.querySelector<HTMLElement>('.ff-calendar-weeks > .ff-calendar-weeks-panel');
+      const caption = slot.querySelector<HTMLElement>('[data-slot=calendar-caption-text]'),
+        weeks = slot.querySelector<HTMLElement>(
+          '[data-slot=calendar-weeks] > [data-slot=calendar-weeks-panel]',
+        );
       if (!caption || !weeks) return [];
       return [
         {
@@ -117,8 +122,8 @@ export function mountMonthMotion(root: HTMLElement): () => void {
     }
   };
   const masks = () => {
-    const strip = root.querySelector<HTMLElement>('.ff-calendar-strip'),
-      row = root.querySelector<HTMLElement>('.ff-calendar-sticky-weekdays');
+    const strip = root.querySelector<HTMLElement>('[data-slot=calendar-strip]'),
+      row = root.querySelector<HTMLElement>('[data-slot=calendar-sticky-weekdays]');
     if (strip && row) {
       // Convert the viewport distance back into local CSS pixels when the
       // surrounding preview is scaled.
@@ -134,18 +139,20 @@ export function mountMonthMotion(root: HTMLElement): () => void {
     if (wasComplete && !complete) {
       for (const part of rangeParts) {
         const cell = root.querySelector<HTMLElement>(
-          `.ff-calendar-weeks-panel > .ff-calendar-days > .ff-calendar-week > [data-day="${part.day}"][data-hidden="false"]`,
+          `[data-slot=calendar-weeks-panel] > [data-slot=calendar-days] > [data-slot=calendar-week] > [data-day="${part.day}"][data-hidden="false"]`,
         );
         if (!cell) continue;
         const ghost = document.createElement('span');
-        ghost.className = 'ff-calendar-range-ghost';
+        ghost.dataset.slot = 'calendar-range-ghost';
+        ghost.className = calStyle.rangeGhost;
         ghost.setAttribute('data-calendar-outgoing', '');
         ghost.setAttribute('data-slot', 'calendar-range-ghost');
         ghost.setAttribute('aria-hidden', 'true');
         if (part.band) ghost.append(part.band.cloneNode(true));
         if (part.end) {
           const end = document.createElement('span');
-          end.className = 'ff-calendar-ghost-end';
+          end.dataset.slot = 'calendar-ghost-end';
+          end.className = calStyle.ghostEnd;
           ghost.append(end);
         }
         cell.append(ghost);
@@ -158,11 +165,11 @@ export function mountMonthMotion(root: HTMLElement): () => void {
     if (complete)
       rangeParts = [
         ...root.querySelectorAll<HTMLElement>(
-          '.ff-calendar-weeks-panel > .ff-calendar-days > .ff-calendar-week > .ff-calendar-cell[data-hidden="false"]',
+          '[data-slot=calendar-weeks-panel] > [data-slot=calendar-days] > [data-slot=calendar-week] > [data-slot=calendar-cell][data-hidden="false"]',
         ),
       ].flatMap((cell) => {
-        const band = cell.querySelector<HTMLElement>(':scope > .ff-calendar-band'),
-          end = !!cell.querySelector('.ff-calendar-day[data-selected="true"]');
+        const band = cell.querySelector<HTMLElement>(':scope > [data-slot=calendar-range-band]'),
+          end = !!cell.querySelector('[data-slot=calendar-day][data-selected="true"]');
         return band || end
           ? [
               {
@@ -184,7 +191,7 @@ export function mountMonthMotion(root: HTMLElement): () => void {
         single = root.dataset.numberMonths !== '2',
         spring = { type: 'spring' as const, duration: 0.16, bounce: 0 };
       for (const node of [...leaving])
-        if (!node.classList.contains('ff-calendar-range-ghost')) remove(node);
+        if (!node.matches('[data-slot=calendar-range-ghost]')) remove(node);
       current.forEach((panel, index) => {
         const previous = panels[index]!;
         const distance = reduced.matches ? 0 : previous.stride * (single ? 1 / 3 : 1);
@@ -195,7 +202,9 @@ export function mountMonthMotion(root: HTMLElement): () => void {
             old = previous[part];
           if (incoming === old) continue;
           const holder = panel.slot.querySelector<HTMLElement>(
-            part === 'caption' ? '.ff-calendar-caption-outgoing' : '.ff-calendar-weeks-outgoing',
+            part === 'caption'
+              ? '[data-slot=calendar-caption-outgoing]'
+              : '[data-slot=calendar-weeks-outgoing]',
           );
           // A month leaving one slot may also be entering another. Only its
           // incoming instance paints, so the shared carousel path stays solid.

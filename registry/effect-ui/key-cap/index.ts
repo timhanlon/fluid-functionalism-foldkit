@@ -1,8 +1,8 @@
 import type { Html } from '@effect/ui/html';
 import { splitKeys } from '../../shared/key-cap/keys';
-import '../../shared/key-cap/styles.css';
+import { capClass, capsClass, type Tone } from '../../shared/key-cap/classes';
 export { splitKeys };
-export type Tone = 'default' | 'inverted';
+export type { Tone };
 export interface KeyCapProps {
   readonly tone?: Tone;
   readonly className?: string;
@@ -10,9 +10,10 @@ export interface KeyCapProps {
 
 /** One key. A lone non-alphanumeric character renders as a glyph. */
 export function KeyCap<Msg>(h: Html.H<Msg>, key: string, props: KeyCapProps = {}) {
+  const glyph = !/[a-z0-9]/i.test(key);
   return h.kbd
-    .class('ff-key-cap', props.className)
-    .attrs({ 'data-tone': props.tone ?? 'default', 'data-glyph': String(!/[a-z0-9]/i.test(key)) })
+    .class(capClass(props.tone ?? 'default', glyph, props.className))
+    .attrs({ 'data-tone': props.tone ?? 'default', 'data-glyph': String(glyph) })
     .children(key);
 }
 
@@ -23,7 +24,7 @@ export function KeyCaps<Msg>(
 ) {
   const keys = typeof props.keys === 'string' ? splitKeys(props.keys) : props.keys;
   return h.span
-    .class('ff-key-caps', props.className)
+    .class(capsClass(props.className))
     .children(
       keys.map((key, index) => KeyCap(h, key, { tone: props.tone }).key(`${key}-${index}`)),
     );

@@ -1,3 +1,5 @@
+import * as popupStyle from '../../shared/popup/classes';
+import { weightClass } from '../../shared/icons/classes';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 import * as KeyCap from '../key-cap';
 import { Leading } from './leading';
@@ -17,24 +19,59 @@ export function rowContent<Message>(
 ): Html {
   return h.span(
     [
-      h.Class('ff-popup-row-content'),
+      h.Class(popupStyle.content),
+      h.DataAttribute('popup-row-content', ''),
       ...(props.destructive ? [h.DataAttribute('destructive', '')] : []),
     ],
     [
       props.leading
-        ? h.span([h.Class('ff-popup-row-leading'), h.OnMount(Leading())], [props.leading])
+        ? h.span(
+            [
+              h.Class(popupStyle.leading),
+              h.DataAttribute('popup-row-leading', ''),
+              h.OnMount(Leading()),
+            ],
+            [props.leading],
+          )
         : null,
-      props.icon ? h.span([h.Class('ff-popup-row-icon'), h.AriaHidden(true)], [props.icon]) : null,
-      h.span([h.Class('ff-popup-row-label')], [props.label]),
+      props.icon
+        ? h.span(
+            [
+              h.Class(`${popupStyle.icon(props.destructive)} ${weightClass.popupIcon}`),
+              h.DataAttribute('popup-row-icon', ''),
+              h.AriaHidden(true),
+            ],
+            [props.icon],
+          )
+        : null,
+      h.span(
+        [h.Class(popupStyle.label), h.DataAttribute('popup-row-label', '')],
+        [
+          h.span(
+            [
+              h.Class(popupStyle.reserve),
+              h.DataAttribute('label', props.label),
+              h.AriaHidden(true),
+              h.Style({ 'font-variation-settings': "'wght' 550, 'opsz' 18" }),
+            ],
+            [],
+          ),
+          h.span([h.Class(popupStyle.visible(props.destructive))], [props.label]),
+        ],
+      ),
       props.trailing
         ? h.span(
-            [h.Class('ff-popup-row-icon ff-popup-row-trailing'), h.AriaHidden(true)],
+            [
+              h.Class(`${popupStyle.icon()} ${weightClass.popupIcon}`),
+              h.DataAttribute('popup-row-icon', ''),
+              h.AriaHidden(true),
+            ],
             [props.trailing],
           )
         : null,
       props.check
         ? h.span(
-            [h.Class('ff-popup-row-check'), h.AriaHidden(true)],
+            [h.Class(popupStyle.check), h.DataAttribute('popup-row-check', ''), h.AriaHidden(true)],
             [
               h.svg(
                 [

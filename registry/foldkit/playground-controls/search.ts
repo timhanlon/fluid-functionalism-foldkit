@@ -1,3 +1,4 @@
+import * as playStyle from '../../shared/playground-controls/classes';
 import { defineSilentMountWithArgs } from '../silent-mount';
 import { Effect, Option, Queue, Schema, Stream } from 'effect';
 import { Command, Dom, Mount, type Update } from 'foldkit';
@@ -79,7 +80,7 @@ export interface Props<P> {
 export function view<P>(props: Props<P>, id: string, icons: string, h: HtmlBuilder<P>) {
   const send = props.toMessage;
   return h.div(
-    [h.Class('ff-playground-search'), h.Hidden(props.model.total < 8)],
+    [h.Class(playStyle.search), h.Hidden(props.model.total < 8)],
     [
       icon('search', icons, h, { className: 'size-4 shrink-0 [stroke-width:1.5]' }),
       Input.view(
@@ -109,7 +110,7 @@ export function view<P>(props: Props<P>, id: string, icons: string, h: HtmlBuild
         ? h.button(
             [
               h.Type('button'),
-              h.Class('ff-playground-search-clear'),
+              h.Class(playStyle.searchClear),
               h.AriaLabel('Clear the search'),
               h.OnClick(send(Message.Cleared({ id }))),
             ],

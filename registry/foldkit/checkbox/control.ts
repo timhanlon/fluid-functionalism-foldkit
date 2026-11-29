@@ -1,7 +1,7 @@
+import * as classes from '../../shared/checkbox/classes';
 import { Checkbox as Primitive } from '@foldkit/ui';
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
 import { Mounted } from './control-runtime';
-import '../../shared/checkbox/control.css';
 export interface Props<Message> {
   readonly id: string;
   readonly checked: boolean;
@@ -34,7 +34,8 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
           [
             ...checkbox,
             h.Id(props.id),
-            h.Class('ff-checkbox-control'),
+            h.Class(classes.control(props)),
+            h.DataAttribute('state', classes.state(props)),
             h.DataAttribute('slot', 'checkbox'),
             h.DataAttribute('size', props.size ?? 'default'),
             h.DataAttribute('radius', props.radius ?? 'rounded'),
@@ -48,7 +49,8 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
           [
             h.svg(
               [
-                h.Class('ff-checkbox-control-check'),
+                h.Class(classes.check(props, true)),
+                h.DataAttribute('slot', 'checkbox-control-check'),
                 h.ViewBox('0 0 24 24'),
                 h.Fill('none'),
                 h.Stroke('currentColor'),
@@ -68,12 +70,13 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
         );
         if (!props.name && !props.required) return control;
         return h.span(
-          [h.Class('ff-checkbox-control-root')],
+          [h.Class('contents'), h.DataAttribute('slot', 'checkbox-control-root')],
           [
             control,
             h.input([
               h.Type('checkbox'),
-              h.Class('ff-checkbox-form-mirror'),
+              h.Class('sr-only'),
+              h.DataAttribute('slot', 'checkbox-form-mirror'),
               h.AriaHidden(true),
               h.Tabindex(-1),
               h.Checked(props.checked),

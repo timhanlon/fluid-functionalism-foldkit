@@ -1,3 +1,5 @@
+import * as chipStyle from '../../shared/filter-chips/classes';
+import * as dStyle from '../../shared/dropdown/classes';
 import { FilterChip, FilterChips as ChipBar } from '../filter-chips';
 // The Effect UI DataTable's filter chips, as the Foldkit parts.ts draws them:
 // one chip per column filter with its operator menu and value controls, the
@@ -57,13 +59,20 @@ function SegmentMenu<T>(
     items: options.items,
     chevron: false,
     selection: options.selection,
+    popupClassName: options.kind === 'operator' ? 'w-36' : 'w-48',
     popupAttributes: { 'data-table-filter-menu': options.kind },
     itemLeading: options.itemLeading,
     trigger: (element) =>
       element
-        .class('ff-data-table-filter-segment', options.className ?? '')
+        .attr('data-slot', 'data-table-filter-segment')
+        .class(chipStyle.segment, options.className ?? '')
         .attrs({ 'aria-label': options.label, ...options.triggerAttributes })
-        .children(h.span.class('ff-dropdown-trigger-content').children(...options.content)),
+        .children(
+          h.span
+            .attr('data-dropdown-trigger-content', '')
+            .class(dStyle.triggerContent)
+            .children(...options.content),
+        ),
   });
 }
 
@@ -124,7 +133,8 @@ function Chip<T>(
       })),
       h.label
         .key('value')
-        .class('ff-data-table-filter-segment')
+        .attr('data-slot', 'data-table-filter-segment')
+        .class(chipStyle.segment)
         .attr('hidden', current.op === 'is empty' || current.op === 'is not empty' ? '' : undefined)
         .children(
           field(
@@ -138,10 +148,11 @@ function Chip<T>(
     ];
   } else if (filter.kind === 'number') {
     controls = [
-      h.span.key('from').class('ff-data-table-filter-word').children('from'),
+      h.span.key('from').class(chipStyle.word).children('from'),
       h.label
         .key('range')
-        .class('ff-data-table-filter-segment')
+        .attr('data-slot', 'data-table-filter-segment')
+        .class(chipStyle.segment)
         .children(
           field(
             'Min',
@@ -149,7 +160,7 @@ function Chip<T>(
             (value) => changed(id, { ...filter, min: value === '' ? undefined : Number(value) }),
             'number',
           ),
-          h.span.class('ff-data-table-filter-range-connector').children('to'),
+          h.span.class(chipStyle.connector).children('to'),
           field(
             'Max',
             filter.max === undefined ? '' : String(filter.max),
@@ -225,7 +236,7 @@ function Chip<T>(
     const valueLabel = `${label} ${word} ${picked.length ? picked.map((option) => option.label).join(', ') : 'any'}`;
     const dot = (color: Color) =>
       h.span
-        .class('ff-data-table-filter-dot')
+        .class(chipStyle.dot)
         .attr('aria-hidden', 'true')
         .style({ background: color === 'gray' ? 'var(--muted-foreground)' : colors[color] });
     const items = options.map((option) => ({
@@ -249,7 +260,7 @@ function Chip<T>(
       SegmentMenu(h, model, props, `filter-options-${id}`, {
         label: valueLabel,
         kind: 'options',
-        className: 'ff-data-table-filter-values',
+        className: chipStyle.values,
         triggerAttributes: { 'data-empty': String(!picked.length) },
         items,
         selection: {
@@ -268,11 +279,11 @@ function Chip<T>(
             : picked.length === 1
               ? [
                   picked[0]!.color ? dot(picked[0]!.color) : null,
-                  h.span.class('ff-data-table-filter-value-text').children(picked[0]!.label),
+                  h.span.class(chipStyle.valueText).children(picked[0]!.label),
                 ]
               : [
                   h.span
-                    .class('ff-data-table-filter-dots')
+                    .class(chipStyle.dots)
                     .children(
                       ...picked
                         .slice(0, 4)

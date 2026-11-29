@@ -7,10 +7,30 @@ export function trackCursor(element: Element): () => void {
   let offset = 0;
   let axis: string | null = null;
   let forced = false;
+  let placedPanel: HTMLElement | null = null;
+  const snapToRail = () => {
+    const panel = placedPanel;
+    if (!panel || !forced || axis !== 'y' || !panel.style.top.endsWith('px')) return;
+    // The kit centres an integer offsetHeight. Radix centres the measured surface
+    // and snaps its origin to a device pixel.
+    const top = parseFloat(panel.style.top);
+    const centered = top + (panel.offsetHeight - panel.getBoundingClientRect().height) / 2;
+    const dpr = document.defaultView!.devicePixelRatio;
+    const snapped = Math.round(centered * dpr) / dpr;
+    if (snapped !== top) panel.style.top = `${snapped}px`;
+  };
+  const placement = new Observer(snapToRail);
   const apply = () => {
     const panel = document.getElementById(element.getAttribute('data-tooltip-follow-panel') ?? '');
+    const pinned = forced && axis === 'y' ? panel : null;
+    if (placedPanel !== pinned) {
+      placement.disconnect();
+      placedPanel = pinned;
+      if (pinned) placement.observe(pinned, { attributes: true, attributeFilter: ['style'] });
+    }
     if (panel)
       panel.style.translate = axis === 'x' ? `${offset}px 0` : axis === 'y' ? `0 ${offset}px` : '';
+    snapToRail();
   };
   const appear = new Observer(apply);
   const sync = () => {
@@ -46,6 +66,7 @@ export function trackCursor(element: Element): () => void {
   return () => {
     appear.disconnect();
     props.disconnect();
+    placement.disconnect();
     element.removeEventListener('pointermove', move as EventListener);
   };
 }

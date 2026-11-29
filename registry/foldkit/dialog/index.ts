@@ -4,7 +4,7 @@ import { childAttributes, type ChildAttribute, type Html } from 'foldkit/html';
 import * as Button from '../button';
 import { icon } from '../icons';
 import { DialogPortal } from './portal';
-import '../../shared/dialog/styles.css';
+import * as styles from '../../shared/dialog/classes';
 
 export { Model, Message, type OutMessage } from '@foldkit/ui/dialog';
 export const init = (config: Omit<Primitive.InitConfig, 'isAnimated'>): Primitive.Model =>
@@ -34,6 +34,8 @@ export interface Props {
   readonly showCloseButton?: boolean;
   readonly hideHeader?: boolean;
   readonly className?: string;
+  /** ID of a positioned element to contain the dialog and its backdrop. */
+  readonly container?: string;
   readonly renderTrigger?: (attributes: readonly ChildAttribute[]) => Html;
   readonly renderContent?: (slots: Slots) => Html;
   readonly renderFooter?: (slots: Slots) => Html;
@@ -80,21 +82,37 @@ export const view = Submodel.defineView<Primitive.Model, Primitive.Message, Prop
                   h,
                 );
           return h.div(
-            [h.Class('ff-dialog-root')],
+            [h.DataAttribute('slot', 'dialog-root'), h.Class('contents')],
             [
               trigger,
               h.div(
-                [h.Class('ff-dialog-portal'), h.OnMount(DialogPortal())],
+                [
+                  h.DataAttribute('slot', 'dialog-portal'),
+                  h.Class('contents'),
+                  h.OnMount(DialogPortal(props.container ? { container: props.container } : {})),
+                ],
                 [
                   h.dialog(
-                    [...dialog, h.Class('ff-dialog')],
+                    [
+                      ...dialog,
+                      h.DataAttribute('slot', 'dialog'),
+                      h.Class(styles.dialog + (props.container ? ' absolute!' : '')),
+                    ],
                     isVisible
                       ? [
-                          h.div([...backdrop, h.Class('ff-dialog-backdrop')], []),
+                          h.div(
+                            [
+                              ...backdrop,
+                              h.DataAttribute('slot', 'dialog-backdrop'),
+                              h.Class(styles.backdrop(false)),
+                            ],
+                            [],
+                          ),
                           h.div(
                             [
                               ...panel,
-                              h.Class(`ff-dialog-panel ${props.className ?? ''}`),
+                              h.DataAttribute('slot', 'dialog-content'),
+                              h.Class(styles.panel(props, false)),
                               h.Tabindex(-1),
                               h.DataAttribute('width', props.width ?? 'sm'),
                               h.DataAttribute('size', props.size ?? 'default'),
@@ -109,18 +127,23 @@ export const view = Submodel.defineView<Primitive.Model, Primitive.Message, Prop
                             ],
                             [
                               h.div(
+                                [h.Class(styles.header(props.hideHeader))],
                                 [
-                                  h.Class(
-                                    props.hideHeader
-                                      ? 'ff-dialog-header ff-dialog-header-hidden'
-                                      : 'ff-dialog-header',
+                                  h.h2(
+                                    [
+                                      ...title,
+                                      h.DataAttribute('slot', 'dialog-title'),
+                                      h.Class(styles.title(props)),
+                                    ],
+                                    [props.title],
                                   ),
-                                ],
-                                [
-                                  h.h2([...title, h.Class('ff-dialog-title')], [props.title]),
                                   props.description
                                     ? h.p(
-                                        [...description, h.Class('ff-dialog-description')],
+                                        [
+                                          ...description,
+                                          h.DataAttribute('slot', 'dialog-description'),
+                                          h.Class(styles.description(props)),
+                                        ],
                                         [props.description],
                                       )
                                     : null,
@@ -128,7 +151,13 @@ export const view = Submodel.defineView<Primitive.Model, Primitive.Message, Prop
                               ),
                               props.renderContent?.(slots) ?? null,
                               props.renderFooter
-                                ? h.div([h.Class('ff-dialog-footer')], [props.renderFooter(slots)])
+                                ? h.div(
+                                    [
+                                      h.DataAttribute('slot', 'dialog-footer'),
+                                      h.Class(styles.footer),
+                                    ],
+                                    [props.renderFooter(slots)],
+                                  )
                                 : null,
                               props.showCloseButton !== false
                                 ? Button.view(
@@ -138,7 +167,7 @@ export const view = Submodel.defineView<Primitive.Model, Primitive.Message, Prop
                                       variant: 'ghost',
                                       size: 'icon-compact',
                                       radius: props.radius,
-                                      className: 'ff-dialog-close',
+                                      className: styles.close,
                                       attributes: closeButton,
                                     },
                                     h,

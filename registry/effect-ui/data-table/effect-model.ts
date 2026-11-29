@@ -38,6 +38,7 @@ export const DataTableModel = Schema.Struct({
   table: TableStateSchema,
   fittedWidths: Schema.Record(Schema.String, Schema.Number),
   sizingFromSkeleton: Schema.Boolean,
+  mountedRows: Schema.Array(Schema.String),
   columnLines: Schema.Record(Schema.String, Lines),
   filtersHidden: Schema.Boolean,
   searchOpen: Schema.Boolean,
@@ -183,6 +184,7 @@ export function initModel<T>(props: EffectProps<T>, id: string): DataTableModel 
     table: engine(props).initialState,
     fittedWidths: {},
     sizingFromSkeleton: false,
+    mountedRows: [],
     columnLines: {},
     filtersHidden: props.filtersHidden ?? false,
     searchOpen: false,
@@ -303,6 +305,8 @@ export function apply<T>(model: DataTableModel, props: EffectProps<T>, act: Tabl
     case 'ColumnMoved':
       T.moveColumn(table, act.columnId, act.direction);
       break;
+    case 'RowsAdmitted':
+      return { model: { ...model, mountedRows: act.ids } };
     case 'ColumnsMeasured': {
       const measured = T.measureColumns(table, props, model, act);
       if (!measured) return { model };

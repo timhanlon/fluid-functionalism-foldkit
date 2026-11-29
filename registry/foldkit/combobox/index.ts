@@ -1,10 +1,11 @@
+import * as styles from '../../shared/combobox/classes';
 import { Combobox as Primitive } from '@foldkit/ui';
 import { Option } from 'effect';
 import { Submodel } from 'foldkit';
 import { Model, Message, matches } from './state';
 import { fieldInputs, type CommonProps, type ItemData } from './field';
 import { creation, creationItem } from './creation';
-import '../../shared/combobox/styles.css';
+
 import { itemValue, itemLabel } from '../../shared/combobox/item';
 export {
   Model,
@@ -15,6 +16,7 @@ export {
   matches,
   defaultFilter,
   type Filter,
+  type InitConfig,
 } from './state';
 export * as Multi from './multi';
 export type { Item, ItemData } from './field';
@@ -25,21 +27,21 @@ const behavior = Primitive.create<string>();
 /** Bind consumer item metadata once, keeping the view's filter typed like update's. */
 export const create = <Data extends ItemData = ItemData>() => ({
   view: Submodel.defineView<Model, Message, Props<Data>>((model, props, h) => {
-    const selected = props.items.find((item) => itemValue(item) === props.value);
-    const display = model.editing
-      ? model.combo.inputValue
-      : selected === undefined
-        ? ''
-        : itemLabel(selected);
+    const value = props.value ?? model.uncontrolledValue;
+    const selected = props.items.find((item) => itemValue(item) === value);
+    const query = props.inputValue ?? model.query;
+    const display =
+      props.inputValue ??
+      (model.editing ? model.combo.inputValue : selected === undefined ? '' : itemLabel(selected));
     // The primitive owns the input Value. Appending another Value attribute makes
     // Foldkit replay both after a patch, resetting the native text selection.
     const combo =
       model.combo.inputValue === display ? model.combo : { ...model.combo, inputValue: display };
-    const create = creation(props.items, model.query, props.creatable);
+    const create = creation(props.items, query, props.creatable);
     const rows = [
       ...matches(
         props.items,
-        model.query,
+        query,
         props.filter,
         selected === undefined ? undefined : itemLabel(selected),
       ),
@@ -48,7 +50,8 @@ export const create = <Data extends ItemData = ItemData>() => ({
     return h.div(
       [
         h.Key(`single:${model.combo.id}`),
-        h.Class('ff-combobox-field'),
+        h.Class(styles.field),
+        h.DataAttribute('slot', 'combobox-field'),
         h.Attribute('data-combobox-lifetime', String(model.lifetime)),
         h.OnUnmount(Message.Unmounted({ lifetime: model.lifetime })),
       ],
@@ -67,7 +70,7 @@ export const create = <Data extends ItemData = ItemData>() => ({
                 combo,
                 display,
                 resting: selected === undefined ? '' : itemLabel(selected),
-                hasSelection: !!props.value,
+                hasSelection: !!value,
               },
               props,
               rows,
@@ -78,11 +81,18 @@ export const create = <Data extends ItemData = ItemData>() => ({
                 focus: Message.FocusRequested({ lifetime: model.lifetime }),
               },
             ),
-            maybeSelectedValue: Option.fromUndefinedOr(props.value),
+            maybeSelectedValue: Option.fromUndefinedOr(value),
           },
         }),
         props.error
-          ? h.span([h.Id(`${model.combo.id}-error`), h.Class('ff-combobox-error')], [props.error])
+          ? h.span(
+              [
+                h.Id(`${model.combo.id}-error`),
+                h.Class(styles.error),
+                h.DataAttribute('slot', 'combobox-error'),
+              ],
+              [props.error],
+            )
           : null,
       ],
     );

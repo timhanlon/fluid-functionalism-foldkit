@@ -1,3 +1,4 @@
+import * as calStyle from '../../shared/calendar/classes';
 import { Option } from 'effect';
 import { Submodel } from 'foldkit';
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
@@ -33,7 +34,7 @@ import {
   type Options,
 } from './state';
 import { Mounted } from './runtime';
-import '../../shared/calendar/styles.css';
+
 export interface Props extends Options {
   readonly size?: 'default' | 'compact';
   readonly radius?: 'rounded' | 'pill' | 'sharp';
@@ -95,8 +96,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
       Message.NavigationTooltip({ key, message });
     return h.div(
       [
-        h.Class('ff-calendar-nav'),
         h.DataAttribute('slot', 'calendar-nav'),
+        h.Class(calStyle.nav(twoUp, directions[0] ?? 1, !!props.showWeekNumber)),
         h.DataAttribute('calendar-inert', ''),
       ],
       [
@@ -106,7 +107,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             toMessage,
             children: directions.map((direction) =>
               h.span(
-                [h.Class('ff-calendar-nav-slot')],
+                [h.DataAttribute('slot', 'calendar-nav-slot'), h.Class(calStyle.navSlot)],
                 [
                   Tooltip.Group.tip(
                     group,
@@ -127,19 +128,20 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                                 : (customLabels?.nextMonth ?? 'Go to the Next Month'),
                             disabled: !navigationTarget(model, props, direction),
                             onClick: Message.Navigate({ direction }),
-                            className: 'ff-calendar-nav-button',
+                            className:
+                              'relative z-[1] size-[min(var(--calendar-col),var(--cell-size))] p-0 [&>span:first-child]:bg-transparent! [&>span:first-child]:shadow-none! active:[&>span:first-child]:bg-active!',
                             attributes: [
                               ...attributes,
                               h.DataAttribute('calendar-nav', direction < 0 ? 'previous' : 'next'),
                             ],
                             children: [
-                              h.span(
-                                [
-                                  h.Class('ff-calendar-nav-chevron'),
-                                  h.DataAttribute('direction', String(direction)),
-                                ],
-                                [icon('chevron-right', props.icons, h)],
-                              ),
+                              icon('chevron-right', props.icons, h, {
+                                className: calStyle.navChevron(
+                                  direction,
+                                  stacked,
+                                  props.dir === 'rtl',
+                                ),
+                              }),
                             ],
                           },
                           h,
@@ -160,7 +162,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   const weekdays = (grid: (typeof grids)[number], visual = false) =>
     h.div(
       [
-        h.Class('ff-calendar-weekdays'),
+        h.DataAttribute('slot', 'calendar-weekdays'),
+        h.Class(calStyle.weekdays),
         h.DataAttribute('calendar-inert', ''),
         ...(visual ? [h.AriaHidden(true)] : [h.Role('row')]),
       ],
@@ -168,7 +171,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         props.showWeekNumber
           ? h.span(
               [
-                h.Class('ff-calendar-week-number'),
+                h.DataAttribute('slot', 'calendar-week-number'),
+                h.Class(calStyle.weekNumber),
                 ...(visual
                   ? []
                   : [
@@ -182,7 +186,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         ...grid.weeks[0]!.days.map((date) =>
           h.span(
             [
-              h.Class('ff-calendar-weekday'),
+              h.DataAttribute('slot', 'calendar-weekday'),
+              h.Class(calStyle.weekday),
               ...(visual
                 ? []
                 : [
@@ -238,7 +243,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     return h.div(
       [
         h.Key(key(date)),
-        h.Class('ff-calendar-cell'),
+        h.DataAttribute('slot', 'calendar-cell'),
+        h.Class(calStyle.cell),
         h.Role('gridcell'),
         h.AriaSelected(selected),
         h.DataAttribute('day', key(date)),
@@ -250,8 +256,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         slice
           ? h.span(
               [
-                h.Class('ff-calendar-band'),
                 h.DataAttribute('slot', 'calendar-range-band'),
+                h.Class(calStyle.band),
                 h.AriaHidden(true),
                 h.Style({
                   left: slice.left,
@@ -270,7 +276,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
           : h.button(
               [
                 h.Id(dayId(model.id, date)),
-                h.Class('ff-calendar-day'),
+                h.DataAttribute('slot', 'calendar-day'),
+                h.Class(calStyle.day),
                 h.Type('button'),
                 h.Disabled(rules.disabled),
                 h.AriaLabel(
@@ -302,15 +309,15 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               ],
               [
                 h.span(
-                  [h.Class('ff-calendar-number')],
+                  [h.DataAttribute('slot', 'calendar-number'), h.Class(calStyle.number)],
                   [formatters?.day?.(toNative(date)) ?? String(date.day)],
                 ),
                 showDetail
                   ? h.span(
                       [
                         h.Id(detailId),
-                        h.Class('ff-calendar-day-detail'),
                         h.DataAttribute('slot', 'calendar-day-detail'),
+                        h.Class(calStyle.dayDetail),
                       ],
                       [typeof detail === 'function' ? detail(h) : String(detail)],
                     )
@@ -318,8 +325,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                 today && !showDetail
                   ? h.span(
                       [
-                        h.Class('ff-calendar-today-dot'),
                         h.DataAttribute('slot', 'calendar-today-dot'),
+                        h.Class(calStyle.todayDot),
                         h.AriaHidden(true),
                       ],
                       [],
@@ -336,16 +343,16 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     return h.div(
       [
         h.Key(`slot-${index}`),
-        h.Class('ff-calendar-month'),
         h.DataAttribute('slot', 'calendar-month'),
+        h.Class(calStyle.month),
         h.DataAttribute('month', key(grid.month)),
         h.DataAttribute('display-index', String(index)),
       ],
       [
         h.div(
           [
-            h.Class('ff-calendar-caption'),
             h.DataAttribute('slot', 'calendar-caption'),
+            h.Class(calStyle.caption),
             h.DataAttribute('calendar-inert', ''),
           ],
           [
@@ -353,25 +360,39 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
               ? nav([-1])
               : null,
             h.span(
-              [h.Class('ff-calendar-caption-layer')],
+              [h.DataAttribute('slot', 'calendar-caption-layer'), h.Class(calStyle.captionLayer)],
               [
                 h.span(
-                  [h.Class('ff-calendar-caption-inner')],
+                  [
+                    h.DataAttribute('slot', 'calendar-caption-inner'),
+                    h.Class(calStyle.captionInner),
+                  ],
                   [
                     h.span(
-                      [h.Class('ff-calendar-caption-clip')],
+                      [
+                        h.DataAttribute('slot', 'calendar-caption-clip'),
+                        h.Class(calStyle.captionClip),
+                      ],
                       [
                         h.span(
                           [
                             h.Key(key(grid.month)),
                             h.Id(captionId),
-                            h.Class('ff-calendar-caption-text'),
+                            h.DataAttribute('slot', 'calendar-caption-text'),
+                            h.Class(calStyle.captionText),
                             h.Role('status'),
                             h.AriaLive('polite'),
                           ],
                           [name],
                         ),
-                        h.span([h.Class('ff-calendar-caption-outgoing'), h.AriaHidden(true)], []),
+                        h.span(
+                          [
+                            h.DataAttribute('slot', 'calendar-caption-outgoing'),
+                            h.Class(calStyle.captionOutgoing),
+                            h.AriaHidden(true),
+                          ],
+                          [],
+                        ),
                       ],
                     ),
                   ],
@@ -389,8 +410,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         ),
         h.div(
           [
-            h.Class('ff-calendar-grid'),
             h.DataAttribute('slot', 'calendar-grid'),
+            h.Class(calStyle.grid),
             h.Role('grid'),
             h.AriaLabel(customLabels?.month?.(toNative(grid.month)) ?? name),
             h.AriaLabelledBy(captionId),
@@ -398,17 +419,30 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
           ],
           [
             h.div(
-              [h.Class('ff-calendar-weeks'), h.DataAttribute('slot', 'calendar-weeks')],
+              [
+                h.DataAttribute('slot', 'calendar-weeks'),
+                h.Class(calStyle.weeks),
+                h.DataAttribute('slot', 'calendar-weeks'),
+              ],
               [
                 h.div(
-                  [h.Key(key(grid.month)), h.Class('ff-calendar-weeks-panel'), h.Role('rowgroup')],
+                  [
+                    h.Key(key(grid.month)),
+                    h.DataAttribute('slot', 'calendar-weeks-panel'),
+                    h.Class(calStyle.weeksPanel),
+                    h.Role('rowgroup'),
+                  ],
                   [
                     stacked
-                      ? h.div([h.Class('ff-calendar-sr-only')], [weekdays(grid)])
+                      ? h.div(
+                          [h.DataAttribute('slot', 'calendar-sr-only'), h.Class(calStyle.srOnly)],
+                          [weekdays(grid)],
+                        )
                       : weekdays(grid),
                     h.div(
                       [
-                        h.Class('ff-calendar-days'),
+                        h.DataAttribute('slot', 'calendar-days'),
+                        h.Class(calStyle.days),
                         ...(twoUp && !props.fill
                           ? [
                               h.Style({
@@ -419,12 +453,18 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                       ],
                       grid.weeks.map((week) =>
                         h.div(
-                          [h.Key(key(week.days[0]!)), h.Class('ff-calendar-week'), h.Role('row')],
+                          [
+                            h.Key(key(week.days[0]!)),
+                            h.DataAttribute('slot', 'calendar-week'),
+                            h.Class(calStyle.week),
+                            h.Role('row'),
+                          ],
                           [
                             props.showWeekNumber
                               ? h.div(
                                   [
-                                    h.Class('ff-calendar-week-number'),
+                                    h.DataAttribute('slot', 'calendar-week-number'),
+                                    h.Class(calStyle.weekNumber),
                                     h.DataAttribute('calendar-inert', ''),
                                     h.Role('rowheader'),
                                     h.AriaLabel(
@@ -441,7 +481,14 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
                     ),
                   ],
                 ),
-                h.div([h.Class('ff-calendar-weeks-outgoing'), h.AriaHidden(true)], []),
+                h.div(
+                  [
+                    h.DataAttribute('slot', 'calendar-weeks-outgoing'),
+                    h.Class(calStyle.weeksOutgoing),
+                    h.AriaHidden(true),
+                  ],
+                  [],
+                ),
               ],
             ),
           ],
@@ -452,8 +499,8 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   return h.div(
     [
       h.Id(model.id),
-      h.Class('ff-calendar'),
       h.DataAttribute('slot', 'calendar-root'),
+      h.Class(calStyle.root),
       h.DataAttribute('size', props.size ?? 'default'),
       h.DataAttribute('radius', props.radius ?? 'rounded'),
       h.DataAttribute('number-months', String(count)),
@@ -496,23 +543,54 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
     ],
     [
       h.div(
-        [h.Class('ff-calendar-body'), h.DataAttribute('slot', 'calendar')],
+        [
+          h.DataAttribute('slot', 'calendar'),
+          h.Class(calStyle.body),
+          h.DataAttribute('slot', 'calendar'),
+        ],
         [
           h.div(
-            [h.Class('ff-calendar-months'), h.DataAttribute('slot', 'calendar-months')],
+            [
+              h.DataAttribute('slot', 'calendar-months'),
+              h.Class(calStyle.months),
+              h.DataAttribute('slot', 'calendar-months'),
+            ],
             [
               stacked && grids[0]
                 ? h.div(
-                    [h.Class('ff-calendar-sticky-weekdays'), h.DataAttribute('calendar-inert', '')],
+                    [
+                      h.DataAttribute('slot', 'calendar-sticky-weekdays'),
+                      h.Class(calStyle.stickyWeekdays),
+                      h.DataAttribute('calendar-inert', ''),
+                    ],
                     [weekdays(grids[0], true)],
                   )
                 : null,
               stacked && !props.hideNavigation && !props.disableNavigation
-                ? h.div([h.Class('ff-calendar-stacked-nav')], [nav([-1, 1])])
+                ? h.div(
+                    [h.DataAttribute('slot', 'calendar-stacked-nav'), h.Class(calStyle.stackedNav)],
+                    [nav([-1, 1])],
+                  )
                 : null,
               h.div(
-                [h.Class('ff-calendar-strip')],
-                [h.div([h.Class('ff-calendar-hover-layers'), h.AriaHidden(true)], []), ...rendered],
+                [
+                  h.DataAttribute('slot', 'calendar-strip'),
+                  h.Class(calStyle.strip),
+                  ...(stacked && !props.hideNavigation && !props.disableNavigation
+                    ? [h.Style(calStyle.stackedMask)]
+                    : []),
+                ],
+                [
+                  h.div(
+                    [
+                      h.DataAttribute('slot', 'calendar-hover-layers'),
+                      h.Class(calStyle.hoverLayers),
+                      h.AriaHidden(true),
+                    ],
+                    [],
+                  ),
+                  ...rendered,
+                ],
               ),
             ],
           ),

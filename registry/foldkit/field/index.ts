@@ -1,7 +1,7 @@
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html';
 import { icon } from '../icons';
 import { Mounted } from './runtime';
-import '../../shared/field/styles.css';
+import * as classes from '../../shared/field/classes';
 export type Orientation = 'vertical' | 'horizontal' | 'responsive';
 export interface Parts<Message> {
   readonly children?: readonly (Html | string | null)[];
@@ -21,7 +21,7 @@ const sizeAttributes = <Message>(props: Parts<Message>, h: HtmlBuilder<Message>)
 export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): Html {
   return h.div(
     [
-      h.Class('ff-field'),
+      h.Class(classes.root(props)),
       h.DataAttribute('slot', 'field'),
       h.DataAttribute('orientation', props.orientation ?? 'vertical'),
       h.DataAttribute('invalid', String(!!props.invalid)),
@@ -36,7 +36,7 @@ export function view<Message>(props: Props<Message>, h: HtmlBuilder<Message>): H
 export function group<Message>(props: Parts<Message>, h: HtmlBuilder<Message>): Html {
   return h.div(
     [
-      h.Class('ff-field-group'),
+      h.Class(classes.group),
       h.DataAttribute('slot', 'field-group'),
       ...sizeAttributes(props, h),
       ...(props.attributes ?? []),
@@ -50,7 +50,7 @@ export function set<Message>(
 ): Html {
   return h.fieldset(
     [
-      h.Class('ff-field-set'),
+      h.Class(classes.set),
       h.DataAttribute('slot', 'field-set'),
       h.Disabled(!!props.disabled),
       ...sizeAttributes(props, h),
@@ -65,7 +65,10 @@ export function legend<Message>(
 ): Html {
   return h.legend(
     [
-      h.Class('ff-field-legend'),
+      h.Class(classes.legend(props)),
+      h.Style({
+        'font-variation-settings': props.variant === 'label' ? classes.normal : classes.semibold,
+      }),
       h.DataAttribute('slot', 'field-legend'),
       h.DataAttribute('variant', props.variant ?? 'legend'),
       ...sizeAttributes(props, h),
@@ -80,7 +83,8 @@ export function label<Message>(
 ): Html {
   return h.label(
     [
-      h.Class('ff-field-label'),
+      h.Class(classes.label(props)),
+      h.Style({ 'font-variation-settings': classes.normal }),
       h.DataAttribute('slot', 'field-label'),
       ...sizeAttributes(props, h),
       ...(props.htmlFor ? [h.For(props.htmlFor), h.Id(`${props.htmlFor}-label`)] : []),
@@ -92,7 +96,7 @@ export function label<Message>(
 export function content<Message>(props: Parts<Message>, h: HtmlBuilder<Message>): Html {
   return h.div(
     [
-      h.Class('ff-field-content'),
+      h.Class(classes.content),
       h.DataAttribute('slot', 'field-content'),
       ...sizeAttributes(props, h),
       ...(props.attributes ?? []),
@@ -103,7 +107,8 @@ export function content<Message>(props: Parts<Message>, h: HtmlBuilder<Message>)
 export function title<Message>(props: Parts<Message>, h: HtmlBuilder<Message>): Html {
   return h.div(
     [
-      h.Class('ff-field-title'),
+      h.Class(classes.title(props)),
+      h.Style({ 'font-variation-settings': classes.normal }),
       h.DataAttribute('slot', 'field-title'),
       ...sizeAttributes(props, h),
       ...(props.attributes ?? []),
@@ -118,7 +123,8 @@ export function description<Message>(
   return h.p(
     [
       h.Id(props.id),
-      h.Class('ff-field-description'),
+      h.Class(classes.description(props)),
+      h.Style({ 'font-variation-settings': classes.normal }),
       h.DataAttribute('slot', 'field-description'),
       ...sizeAttributes(props, h),
       ...(props.attributes ?? []),
@@ -144,7 +150,8 @@ export function error<Message>(
   return h.div(
     [
       h.Id(props.id),
-      h.Class('ff-field-error'),
+      h.Class(classes.error(props)),
+      h.Style({ 'font-variation-settings': classes.normal }),
       h.DataAttribute('slot', 'field-error'),
       h.Role('alert'),
       ...sizeAttributes(props, h),
@@ -152,17 +159,17 @@ export function error<Message>(
     ],
     [
       h.span(
-        [h.Class('ff-field-error-icon'), h.AriaHidden(true)],
+        [h.Class(classes.errorIcon(props)), h.AriaHidden(true)],
         [icon('circle-alert', props.icons, h)],
       ),
       h.div(
-        [h.Class('ff-field-error-content')],
+        [h.Class('min-w-0')],
         props.children?.length
           ? props.children
           : messages.length > 1
             ? [
                 h.ul(
-                  [],
+                  [h.Class('m-0 flex list-none flex-col gap-1 p-0')],
                   messages.map((message) => h.li([], [message])),
                 ),
               ]
@@ -174,14 +181,22 @@ export function error<Message>(
 export function separator<Message>(props: Parts<Message>, h: HtmlBuilder<Message>): Html {
   return h.div(
     [
-      h.Class('ff-field-separator'),
+      h.Class(classes.separator),
       h.DataAttribute('slot', 'field-separator'),
       ...sizeAttributes(props, h),
       ...(props.attributes ?? []),
     ],
     [
-      h.div([h.Class('ff-field-separator-line'), h.AriaHidden(true)], []),
-      props.children?.length ? h.span([h.Class('ff-field-separator-text')], props.children) : null,
+      h.div([h.Class(classes.line), h.AriaHidden(true)], []),
+      props.children?.length
+        ? h.span(
+            [
+              h.Class(classes.separatorText(props)),
+              h.Style({ 'font-variation-settings': classes.normal }),
+            ],
+            props.children,
+          )
+        : null,
     ],
   );
 }

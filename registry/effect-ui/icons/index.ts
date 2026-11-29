@@ -1,7 +1,7 @@
 import type { Definitions, IconName } from '../../shared/icons/data';
 import { iconDefinitions, phosphorRegular, untitled } from '../../shared/icons/catalog';
 import { circle, ellipse, g, line, path, polygon, polyline, rect, svg } from '../svg';
-import '../../shared/icons/styles.css';
+import { lightClass, regularClass, svgWeightClass } from '../../shared/icons/classes';
 export { iconLibraries, type IconLibrary, type IconName } from '../../shared/icons/catalog';
 
 const shapes = { path, circle, rect, line, polyline, polygon, ellipse };
@@ -20,6 +20,7 @@ export function Icon<Msg = never>(
   const filled = set === 'Phosphor';
   const root = svg<Msg>()
     .attrs({
+      ...(filled ? { 'data-icon-library': 'phosphor' } : {}),
       viewBox: filled ? '0 0 256 256' : '0 0 24 24',
       fill: 'none',
       stroke: 'currentColor',
@@ -28,15 +29,19 @@ export function Icon<Msg = never>(
       'stroke-linejoin': 'round',
       'aria-hidden': 'true',
     })
-    .class(filled && 'ff-icon-phosphor', options.className);
+    .class(filled && svgWeightClass, options.className);
   if (!filled) return root.children(geometry<Msg>(definitions[name]));
   const weight = (className: string, nodes: Definitions[IconName]) =>
     g<Msg>()
       .class(className)
-      .attrs({ fill: 'currentColor', stroke: 'none' })
+      .attrs({
+        fill: 'currentColor',
+        stroke: 'none',
+        ...(className === regularClass ? { display: 'none', 'data-icon-weight': 'regular' } : {}),
+      })
       .children(geometry<Msg>(nodes));
   return root.children(
-    weight('ff-icon-light', definitions[name]),
-    weight('ff-icon-regular', phosphorRegular[name]),
+    weight(lightClass, definitions[name]),
+    weight(regularClass, phosphorRegular[name]),
   );
 }

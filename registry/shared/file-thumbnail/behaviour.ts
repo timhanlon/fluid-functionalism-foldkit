@@ -1,3 +1,4 @@
+import { imageClass } from './classes';
 import { retainObjectUrl } from './object-urls';
 import { renderPdfFirstPage } from './pdf';
 import { attachmentName, attachmentType, type Attachment } from './types';
@@ -10,8 +11,10 @@ export function thumbnailPreview(element: Element): { sync(): void; dispose(): v
   const none = { sync() {}, dispose() {} };
   if (!(element instanceof HTMLElement)) return none;
   const root: Host = element,
-    output = root.querySelector<HTMLElement>('.ff-thumbnail-preview');
+    output = root.querySelector<HTMLElement>('[data-thumbnail-preview]');
   if (!output) return none;
+  const loading = root.querySelector<HTMLElement>('[data-thumbnail-loading]');
+  const fallback = root.querySelector<HTMLElement>('[data-thumbnail-fallback]');
   let current: Attachment | undefined,
     size = 0,
     request = 0,
@@ -26,10 +29,13 @@ export function thumbnailPreview(element: Element): { sync(): void; dispose(): v
     onError?: () => void,
   ) => {
     root.dataset.previewState = state;
+    if (loading) loading.hidden = state !== 'loading';
+    if (fallback) fallback.hidden = state !== 'failed' && state !== 'file';
     if (url) {
       let img = output.querySelector('img');
       if (!img) {
         img = document.createElement('img');
+        img.className = imageClass;
         output.replaceChildren(img);
       }
       img.onerror = onError ?? null;

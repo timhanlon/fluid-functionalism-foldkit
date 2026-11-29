@@ -7,9 +7,9 @@ export function mountPlaygroundControls(
   element: HTMLElement,
   { previewId, observePreview }: { readonly previewId: string; readonly observePreview: boolean },
 ): () => void {
-  const rows = element.querySelector<HTMLElement>('.ff-playground-rows') ?? element;
+  const rows = element.querySelector<HTMLElement>('[data-slot=playground-rows]') ?? element;
   const hover = mountHover(rows, {
-    itemSelector: '.ff-playground-field .ff-select-trigger,.ff-playground-switch',
+    itemSelector: '[data-slot=select-trigger],[role=switch]',
     nearest: true,
     axis: 'y',
     keyboardNavigation: false,
@@ -65,9 +65,9 @@ function apply(rows: HTMLElement, query: string) {
       section = element.textContent?.toLowerCase() ?? '';
       continue;
     }
-    const controls = element.matches('.ff-playground-switch')
+    const controls = element.matches('[role=switch]')
       ? [element]
-      : [...element.querySelectorAll<HTMLElement>('.ff-select-trigger,.ff-playground-switch')];
+      : [...element.querySelectorAll<HTMLElement>('[data-slot=select-trigger],[role=switch]')];
     if (!controls.length) {
       extras.push({ element, divider });
       divider = null;
@@ -77,8 +77,8 @@ function apply(rows: HTMLElement, query: string) {
     const text = [
       element.querySelector(':scope > span')?.textContent,
       ...controls.map((control) =>
-        control.matches('.ff-playground-switch')
-          ? control.querySelector('.ff-switch-label')?.textContent
+        control.matches('[role=switch]')
+          ? control.querySelector('[data-slot=switch-label]')?.textContent
           : control.textContent,
       ),
     ]
@@ -107,7 +107,7 @@ export function mountPlaygroundSearch(
   element: HTMLElement,
   counted: (query: string, total: number, shown: number) => void,
 ): () => void {
-  const rows = element.querySelector<HTMLElement>('.ff-playground-rows');
+  const rows = element.querySelector<HTMLElement>('[data-slot=playground-rows]');
   const input = element.querySelector<HTMLInputElement>('[data-play-search]');
   if (!rows) return () => {};
   let last = '';

@@ -1,8 +1,8 @@
+import * as style from './classes';
 import { mountDropLine } from './drop-line';
 // Fluid Functionalism f801409, registry/default/data-table.tsx header copy.
 import { copyTheme, trackPoint } from './ghost-surface';
 import { copyVisual } from './visual-copy';
-import './ghost.css';
 
 export function mountColumnGhost(
   host: HTMLElement,
@@ -12,8 +12,8 @@ export function mountColumnGhost(
    * Effect UI port, whose renderer owns the node). */
   mode: 'move' | 'top-layer' = 'move',
 ): () => void {
-  const root = host.parentElement?.closest<HTMLElement>('.ff-data-table');
-  const viewport = root?.querySelector<HTMLElement>('.ff-data-table-scroll');
+  const root = host.parentElement?.closest<HTMLElement>('[data-ff-table]');
+  const viewport = root?.querySelector<HTMLElement>('[data-table-root]');
   const table = viewport?.querySelector<HTMLTableElement>(':scope > table');
   const head = root
     ?.querySelector<HTMLElement>(`[data-draggable-id="${CSS.escape(itemId)}"]`)
@@ -29,7 +29,8 @@ export function mountColumnGhost(
     height: `${rect.height}px`,
   });
   const block = doc.createElement('div');
-  block.className = 'ff-data-table-drag-block ff-data-table-column-copy';
+  block.dataset.slot = 'data-table-drag-block';
+  block.className = style.dragBlock + ' inset-y-0';
   const copy = doc.createElement('table');
   copy.className = table.className;
   Object.assign(copy.style, {
