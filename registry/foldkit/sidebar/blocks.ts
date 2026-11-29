@@ -13,7 +13,7 @@ import type { Model } from './state';
  * the user footer and the inset topbar. Class strings are the registry's. */
 const semibold = "'wght' 550, 'opsz' 18";
 
-export const workspaceTile = <P>(letter: string, kit: Kit<P>) =>
+export const workspaceTile = <P>(letter: Html | string, kit: Kit<P>, className = '') =>
   kit.h.span(
     [
       kit.h.DataAttribute('sidebar', 'workspace-tile'),
@@ -22,6 +22,7 @@ export const workspaceTile = <P>(letter: string, kit: Kit<P>) =>
         cn(
           'flex size-5 shrink-0 items-center justify-center bg-foreground text-[length:var(--fs-micro-compact,10px)] leading-[var(--lh-micro-compact,12px)] text-background',
           shapeClass(kit.radius, 'rounded-md', 'rounded-full'),
+          className,
         ),
       ),
       kit.h.Style({ fontVariationSettings: semibold }),
@@ -30,14 +31,15 @@ export const workspaceTile = <P>(letter: string, kit: Kit<P>) =>
   );
 
 export interface WorkspaceHeaderProps<P> {
-  readonly name: string;
+  readonly name: string | Html;
   readonly tile: Html;
+  readonly checkedIndex?: number;
   /** The switcher: the row becomes a menu button with a chevron. */
   readonly menu?: {
     readonly onClick?: P;
     readonly attributes?: readonly Attribute<P>[];
     /** The switcher's dropdown, given the row's button to render as its trigger. */
-    readonly render?: Render<P>;
+    readonly render?: (...args: [...Parameters<Render<P>>, checkedIndex?: number]) => Html;
   };
 }
 /** The header's brand row. While the collapsed rail peeks, the tile fades
@@ -90,11 +92,12 @@ export function workspaceHeader<P>(
       [h.Class('relative flex h-8 items-center pl-8 pr-2')],
       [peekTrigger('absolute left-1 top-1/2 -translate-y-1/2'), tileSlot, name],
     );
-  return menu(
+  const switcher = props.menu;
+  return menu<P>(
     [
       {
         key: 'workspace',
-        label: props.name,
+        label: typeof props.name === 'string' ? props.name : 'Workspace',
         ariaLabel: 'Switch workspace',
         className: 'pl-8',
         before: [peekTrigger('absolute left-1 top-1/2 z-20 -translate-y-1/2')],
@@ -115,7 +118,12 @@ export function workspaceHeader<P>(
           ...(props.menu.attributes ?? []),
         ],
         ...(props.menu.onClick !== undefined ? { onClick: props.menu.onClick } : {}),
-        ...(props.menu.render ? { renderButton: props.menu.render } : {}),
+        ...(props.menu.render
+          ? {
+              renderButton: (attributes, content) =>
+                switcher.render?.(attributes, content, props.checkedIndex) ?? null,
+            }
+          : {}),
       },
     ],
     { label: 'Workspace', className: '@container' },
@@ -127,7 +135,11 @@ export function workspaceHeader<P>(
  * a shortcut chip that shows on hover or focus. */
 export function searchField<P>(
   kit: Kit<P>,
-  props: { readonly placeholder?: string; readonly shortcut?: string | null } = {},
+  props: {
+    readonly placeholder?: string;
+    readonly shortcut?: string | null;
+    readonly attributes?: readonly Attribute<P>[];
+  } = {},
 ): Html {
   const { h } = kit;
   const shortcut = props.shortcut === undefined ? '⌘K' : props.shortcut;
@@ -144,7 +156,11 @@ export function searchField<P>(
         [icon('search', kit.icons, h)],
       ),
       input(
-        [h.Placeholder(props.placeholder ?? 'Search…'), h.AriaLabel('Search')],
+        [
+          h.Placeholder(props.placeholder ?? 'Search…'),
+          h.AriaLabel('Search'),
+          ...(props.attributes ?? []),
+        ],
         kit,
         'pl-8 pr-12',
       ),
@@ -166,42 +182,52 @@ export function searchField<P>(
 export function userFooter<P>(
   kit: Kit<P>,
   props: {
-    readonly name?: string;
-    readonly avatar?: string;
+    readonly name?: string | Html;
+    readonly avatar?: string | Html;
+    readonly disabled?: boolean;
+    readonly className?: string;
     readonly onClick?: P;
     readonly attributes?: readonly Attribute<P>[];
     /** The user menu, given the row's button to render as its trigger. */
     readonly render?: Render<P>;
+    readonly menu?: Render<P>;
   } = {},
 ): Html {
   const { h } = kit;
+  const render = props.menu ?? props.render;
   return menu(
     [
       {
         key: 'user',
-        label: props.name ?? 'Micka Touillaud',
+        label: typeof props.name === 'string' ? props.name : 'User',
         ariaLabel: 'Open user menu',
         attributes: [
           h.AriaHasPopup('menu'),
-          ...(props.render ? [] : [h.AriaExpanded(false)]),
+          ...(props.disabled ? [h.Disabled(true)] : []),
+          ...(render ? [] : [h.AriaExpanded(false)]),
           ...(props.attributes ?? []),
         ],
         ...(props.onClick !== undefined ? { onClick: props.onClick } : {}),
-        ...(props.render ? { renderButton: props.render } : {}),
+        ...(render ? { renderButton: render } : {}),
         content: [
-          h.img([
-            h.Src(props.avatar ?? '/micka-48.webp'),
-            ...(props.avatar === undefined
-              ? [h.Attribute('srcset', '/micka-32.webp 1x, /micka-48.webp 2x')]
-              : []),
-            h.Alt(''),
-            h.Attribute('width', '20'),
-            h.Attribute('height', '20'),
-            h.DataAttribute('guide-img', 'true'),
-            h.Class(
-              '-ml-0.5 -mr-0.5 size-5 shrink-0 rounded-full outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10',
-            ),
-          ]),
+          typeof props.avatar === 'string' || props.avatar === undefined
+            ? h.img([
+                h.Src(props.avatar ?? '/micka-48.webp'),
+                ...(props.avatar === undefined
+                  ? [h.Attribute('srcset', '/micka-32.webp 1x, /micka-48.webp 2x')]
+                  : []),
+                h.Alt(''),
+                h.Attribute('width', '20'),
+                h.Attribute('height', '20'),
+                h.DataAttribute('guide-img', 'true'),
+                h.Class(
+                  '-ml-0.5 -mr-0.5 size-5 shrink-0 rounded-full outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10',
+                ),
+              ])
+            : h.span(
+                [h.Class('-ml-0.5 -mr-0.5 flex size-5 shrink-0 items-center justify-center')],
+                [props.avatar],
+              ),
           h.span(
             [h.Class('min-w-0 truncate text-[13px] text-foreground')],
             [props.name ?? 'Micka Touillaud'],
@@ -218,7 +244,7 @@ export function userFooter<P>(
         ],
       },
     ],
-    { label: 'User' },
+    { label: 'User', className: props.className },
     kit,
   );
 }

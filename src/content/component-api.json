@@ -6368,7 +6368,7 @@
         {
           "name": "name",
           "optional": false,
-          "type": "string",
+          "type": "string | Html",
           "description": ""
         },
         {
@@ -6378,9 +6378,15 @@
           "description": ""
         },
         {
+          "name": "checkedIndex",
+          "optional": true,
+          "type": "number",
+          "description": ""
+        },
+        {
           "name": "menu",
           "optional": true,
-          "type": "{ readonly onClick?: P; readonly attributes?: readonly Attribute<P>[]; /** The switcher's dropdown, given the row's button to render as its trigger. */ readonly render?: Render<P>; }",
+          "type": "{ readonly onClick?: P; readonly attributes?: readonly Attribute<P>[]; /** The switcher's dropdown, given the row's button to render as its trigger. */ readonly render?: (...args: [...Parameters<Render<P>>, checkedIndex?: number]) => Html; }",
           "description": "The switcher: the row becomes a menu button with a chevron."
         }
       ]

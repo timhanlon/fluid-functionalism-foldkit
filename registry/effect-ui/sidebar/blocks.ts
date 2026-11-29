@@ -25,20 +25,27 @@ export { CALLOUT_STACK, meshAt, stackCards } from '../../shared/sidebar/callout-
  * the user footer and the inset topbar. Class strings are the registry's. */
 const semibold = "'wght' 550, 'opsz' 18";
 
-export const WorkspaceTile = <Msg>(h: Html.H<Msg>, letter: string, look: SidebarLook = {}) =>
+export const WorkspaceTile = <Msg>(
+  h: Html.H<Msg>,
+  letter: string | View.Content<Msg, never>,
+  look: SidebarLook = {},
+  className = '',
+) =>
   h.span
     .attrs({ 'data-sidebar': 'workspace-tile', 'data-radius': look.radius ?? 'rounded' })
     .class(
       cn(
         'flex size-5 shrink-0 items-center justify-center bg-foreground text-[length:var(--fs-micro-compact,10px)] leading-[var(--lh-micro-compact,12px)] text-background',
         shapeClass(look.radius, 'rounded-md', 'rounded-full'),
+        className,
       ),
     )
     .style({ fontVariationSettings: semibold })
     .children(letter);
 
 export interface WorkspaceHeaderProps<Msg> extends SidebarLook {
-  readonly name: string;
+  readonly name: string | View.Content<Msg, never>;
+  readonly checkedIndex?: number;
   readonly tile: View.Content<Msg, never>;
   /** The switcher: the row becomes a menu button with a chevron. */
   readonly menu?: {
@@ -47,6 +54,7 @@ export interface WorkspaceHeaderProps<Msg> extends SidebarLook {
     readonly render?: (
       decorate: Decorate<Msg>,
       children: View.Children<Msg, never>,
+      checkedIndex?: number,
     ) => View.Content<Msg, Scope.Scope>;
   };
 }
@@ -98,7 +106,7 @@ export function WorkspaceHeader<Msg>(
     [
       {
         key: 'workspace',
-        label: props.name,
+        label: typeof props.name === 'string' ? props.name : 'Workspace',
         ariaLabel: 'Switch workspace',
         className: 'pl-8',
         before: [peekTrigger('absolute left-1 top-1/2 z-20 -translate-y-1/2')],
@@ -116,7 +124,7 @@ export function WorkspaceHeader<Msg>(
           const popup = (element: Parameters<Decorate<Msg>>[0]) =>
             decorate(element).attr('aria-haspopup', 'menu');
           return switcher.render
-            ? switcher.render(popup, children)
+            ? switcher.render(popup, children, props.checkedIndex)
             : popup(h.button as never)
                 .attrs({ type: 'button', 'aria-expanded': 'false' })
                 .children(children);
@@ -134,9 +142,14 @@ export function SearchField<Msg>(
   props: SidebarLook & {
     readonly placeholder?: string;
     readonly shortcut?: string | null;
+    readonly input?: (field: ReturnType<typeof SidebarInput<Msg>>) => View.Content<Msg, never>;
   } = {},
 ) {
   const shortcut = props.shortcut === undefined ? '⌘K' : props.shortcut;
+  const field = SidebarInput(h, props, 'pl-8 pr-12').attrs({
+    placeholder: props.placeholder ?? 'Search…',
+    'aria-label': 'Search',
+  });
   return h.div.class('group/search relative').children(
     h.span
       .class(
@@ -144,10 +157,7 @@ export function SearchField<Msg>(
       )
       .style(glyphSize(props))
       .children(Icon<Msg>('search', props.icons)),
-    SidebarInput(h, props, 'pl-8 pr-12').attrs({
-      placeholder: props.placeholder ?? 'Search…',
-      'aria-label': 'Search',
-    }),
+    props.input ? props.input(field) : field,
     shortcut
       ? KeyCaps(h, {
           keys: shortcut,
@@ -162,8 +172,14 @@ export function SearchField<Msg>(
 export function UserFooter<Msg>(
   h: Html.H<Msg>,
   props: SidebarLook & {
-    readonly name?: string;
-    readonly avatar?: string;
+    readonly name?: string | View.Content<Msg, never>;
+    readonly avatar?: string | View.Content<Msg, never>;
+    readonly disabled?: boolean;
+    readonly className?: string;
+    readonly menu?: (
+      decorate: Decorate<Msg>,
+      children: View.Children<Msg, never>,
+    ) => View.Content<Msg, Scope.Scope>;
     readonly onClick?: Msg;
     /** The user menu, given the row's button to draw as its trigger. */
     readonly render?: (
@@ -173,36 +189,46 @@ export function UserFooter<Msg>(
   } = {},
 ) {
   const name = props.name ?? 'Micka Touillaud';
+  const render = props.menu ?? props.render;
   return SidebarMenu(
     h,
     [
       {
         key: 'user',
-        label: name,
+        label: typeof name === 'string' ? name : 'User',
         ariaLabel: 'Open user menu',
         ...(props.onClick !== undefined ? { onClick: props.onClick } : {}),
         renderButton: (decorate, children) => {
           const popup = (element: Parameters<Decorate<Msg>>[0]) =>
             decorate(element).attr('aria-haspopup', 'menu');
-          return props.render
-            ? props.render(popup, children)
+          return render
+            ? render(popup, children)
             : popup(h.button as never)
-                .attrs({ type: 'button', 'aria-expanded': 'false' })
+                .attrs({
+                  type: 'button',
+                  'aria-expanded': 'false',
+                  disabled: props.disabled ? '' : undefined,
+                })
                 .children(children);
         },
         content: [
-          h.img.key('avatar').attrs({
-            src: props.avatar ?? '/micka-48.webp',
-            ...(props.avatar === undefined
-              ? { srcset: '/micka-32.webp 1x, /micka-48.webp 2x' }
-              : {}),
-            alt: '',
-            width: '20',
-            height: '20',
-            'data-guide-img': 'true',
-            class:
-              '-ml-0.5 -mr-0.5 size-5 shrink-0 rounded-full outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10',
-          }),
+          typeof props.avatar === 'string' || props.avatar === undefined
+            ? h.img.key('avatar').attrs({
+                src: props.avatar ?? '/micka-48.webp',
+                ...(props.avatar === undefined
+                  ? { srcset: '/micka-32.webp 1x, /micka-48.webp 2x' }
+                  : {}),
+                alt: '',
+                width: '20',
+                height: '20',
+                'data-guide-img': 'true',
+                class:
+                  '-ml-0.5 -mr-0.5 size-5 shrink-0 rounded-full outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10',
+              })
+            : h.span
+                .key('avatar')
+                .class('-ml-0.5 -mr-0.5 flex size-5 shrink-0 items-center justify-center')
+                .children(props.avatar),
           h.span.key('name').class('min-w-0 truncate text-[13px] text-foreground').children(name),
           h.span
             .key('chevrons')
@@ -214,7 +240,13 @@ export function UserFooter<Msg>(
         ],
       },
     ],
-    { size: props.size, radius: props.radius, icons: props.icons, label: 'User' },
+    {
+      size: props.size,
+      radius: props.radius,
+      icons: props.icons,
+      label: 'User',
+      className: props.className,
+    },
   );
 }
 
@@ -225,12 +257,14 @@ export const InsetTopbar = <Msg>(
   sidebar: SidebarParts,
   look: SidebarLook = {},
   className = '',
+  children?: View.Children<Msg, never>,
 ) =>
   h.header.class(cn('flex h-12 shrink-0 items-center gap-2 px-1.5', className)).children(
     SidebarTrigger(h, sidebar, {
       ...look,
       className: `transition-opacity delay-200 duration-160 ${sidebar.isPeeking ? 'opacity-0' : 'opacity-100'}`,
     }),
+    children,
   );
 
 const GHOST =
