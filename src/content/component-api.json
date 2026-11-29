@@ -3409,6 +3409,12 @@
       "name": "Options",
       "fields": [
         {
+          "name": "manual",
+          "optional": true,
+          "type": "{ readonly rowCount: number; readonly sorting: Readonly<SortingState>; readonly pageIndex: number; readonly pageSize: number; }",
+          "description": "Parent-owned query. Supply the rows returned for this page in data."
+        },
+        {
           "name": "data",
           "optional": false,
           "type": "readonly T[]",
@@ -3699,6 +3705,12 @@
           "optional": true,
           "type": "string",
           "description": ""
+        },
+        {
+          "name": "manual",
+          "optional": true,
+          "type": "{ readonly rowCount: number; readonly sorting: Readonly<SortingState>; readonly pageIndex: number; readonly pageSize: number; }",
+          "description": "Parent-owned query. Supply the rows returned for this page in data."
         },
         {
           "name": "data",
@@ -4314,6 +4326,12 @@
           "optional": true,
           "type": "readonly ChildAttribute[]",
           "description": "Native input attributes and consumer event handlers, bound to their owner."
+        },
+        {
+          "name": "filter",
+          "optional": true,
+          "type": "boolean",
+          "description": "Set to false when the parent supplies search results."
         },
         {
           "name": "placeholder",
@@ -7627,6 +7645,96 @@
           "optional": true,
           "type": "{ readonly id: string; readonly key: string; readonly lifetime: number; readonly side: 'top' | 'right' | 'bottom' | 'left' | null; readonly sideVersion: number; }",
           "description": "Supplied by Group.tip; group state contains no browser resources."
+        }
+      ]
+    }
+  ],
+  "filter-chips": [
+    {
+      "name": "FilterChipProps",
+      "fields": [
+        {
+          "name": "key",
+          "optional": false,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "controls",
+          "optional": false,
+          "type": "readonly Html[]",
+          "description": ""
+        },
+        {
+          "name": "onRemove",
+          "optional": false,
+          "type": "Msg",
+          "description": ""
+        },
+        {
+          "name": "icons",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "removeTooltip",
+          "optional": true,
+          "type": "(trigger: (attributes: readonly ChildAttribute[]) => Html) => Html",
+          "description": "Wrap the remove button with a managed tooltip. By default it has a native tooltip."
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "'default' | 'compact'",
+          "description": ""
+        },
+        {
+          "name": "radius",
+          "optional": true,
+          "type": "'rounded' | 'pill' | 'sharp'",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "FilterChipsProps",
+      "fields": [
+        {
+          "name": "chips",
+          "optional": false,
+          "type": "readonly Html[]",
+          "description": ""
+        },
+        {
+          "name": "actions",
+          "optional": true,
+          "type": "Html",
+          "description": ""
+        },
+        {
+          "name": "hidden",
+          "optional": true,
+          "type": "boolean",
+          "description": ""
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "'default' | 'compact'",
+          "description": ""
+        },
+        {
+          "name": "radius",
+          "optional": true,
+          "type": "'rounded' | 'pill' | 'sharp'",
+          "description": ""
         }
       ]
     }

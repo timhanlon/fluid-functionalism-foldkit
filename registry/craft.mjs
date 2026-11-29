@@ -1,5 +1,7 @@
 /** Behavioral constraints shared by public guides and the Foldkit skill. */
 export const craft = {
+  'filter-chips':
+    'Use a stable key per filter so its field keeps focus while the value changes. The chip owns its width spring and segment hover. The parent supplies the operator and value controls and handles removal.',
   'key-cap':
     'One fixed 18px filled cap per key, with 2px corners and gaps. Letters use the mono face; symbols use sans. A combo splits modifiers and separators, while an array preserves names with spaces. Tone controls the substrate; size and corner preferences do not resize the keys.',
   'message-scroller':

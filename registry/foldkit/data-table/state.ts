@@ -177,6 +177,11 @@ export const OutMessage = defineMessageUnion({
   CellEdited: { rowId: Schema.String, columnId: Schema.String, value: Schema.Unknown },
   RowActivated: { rowId: Schema.String },
   RowAction: { rowId: Schema.String, action: Schema.String },
+  RequestedQuery: {
+    sorting: Schema.Array(Schema.Struct({ id: Schema.String, desc: Schema.Boolean })),
+    pageIndex: Schema.Number,
+    pageSize: Schema.Number,
+  },
   SelectionAction: { rowIds: Schema.Array(Schema.String), action: Schema.String },
   RowsReordered: {
     rowIds: Schema.Array(Schema.String),
@@ -282,7 +287,7 @@ export function update<T>(
     if (!T.canMoveRows(table, props.reorderRows, { rowIds, targetId, place }))
       return { model: next };
     const pendingMove = { rowIds: [...rowIds], targetId, place };
-    if (model.table.sorting.length) {
+    if (table.getState().sorting.length) {
       const result = Dialog.update(model.confirmation, Dialog.Message.RequestedOpen());
       return {
         model: { ...next, pendingMove, confirmation: result.model },
@@ -815,6 +820,15 @@ export function update<T>(
           columnDrag: DragAndDrop.init({ id: model.columnDrag.id, orientation: 'Horizontal' }),
         },
       };
+  }
+  if (
+    props.manual &&
+    (message._tag === 'Sorted' ||
+      message._tag === 'PageChanged' ||
+      message._tag === 'PageSizeChanged')
+  ) {
+    const { sorting, pagination } = table.getState();
+    return { model, outMessage: OutMessage.RequestedQuery({ sorting, ...pagination }) };
   }
   return { model: next };
 }

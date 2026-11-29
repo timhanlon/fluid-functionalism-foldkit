@@ -221,13 +221,13 @@ export function PaginationPart<T>(
   props: EffectProps<T>,
   table: Engine<T>,
 ) {
-  const total = table.getFilteredRowModel().rows.length;
+  const total = table.getRowCount();
   const selected = table
     .getFilteredSelectedRowModel()
     .flatRows.filter((row) => !row.subRows.length).length;
   const pageCount = Math.max(1, table.getPageCount()),
-    page = Math.min(model.table.pagination.pageIndex + 1, pageCount),
-    pageSize = model.table.pagination.pageSize;
+    page = Math.min(table.getState().pagination.pageIndex + 1, pageCount),
+    pageSize = table.getState().pagination.pageSize;
   const sizes = props.pageSizes ?? [10, 20, 50];
   const count = selected
     ? `${selected} of ${total} ${total === 1 ? 'row' : 'rows'} selected`

@@ -54,6 +54,8 @@ export const FluidMenuProps = Schema.Struct({
   portal: Schema.optional(Schema.Boolean),
   /** A search field filters the rows by label. */
   searchable: Schema.optional(Schema.Boolean),
+  /** Set to false when the parent supplies search results. */
+  filter: Schema.optional(Schema.Boolean),
   /** With search, offer to create the query as a new row. */
   creatable: Schema.optional(Schema.Boolean),
   /** Plain rows leave the menu open after a pick, as a multi-select's
@@ -87,6 +89,7 @@ export const FluidMenuEvents = UiSchema.TaggedEnum({
   /** The menu opened or closed, by any cause; the menu owns `open`. */
   Opened: {},
   Closed: {},
+  RequestedQuery: { query: Schema.String },
   Picked: { value: Schema.String },
   /** A searchable, creatable menu's "Create" row asked for its query. */
   Created: { value: Schema.String },
@@ -103,7 +106,7 @@ const createValueFor = (items: readonly DropdownItem[]) => {
  * "Create" row for a new query. */
 export function visibleItems(props: FluidMenuProps, query: string) {
   if (!props.searchable) return { items: props.items, create: undefined };
-  const items = matches(props.items, query);
+  const items = matches(props.items, query, props.filter);
   const candidate = props.creatable ? createCandidate(props.items, query) : undefined;
   return {
     items,
@@ -140,35 +143,42 @@ export const FluidMenu = Html.component({
   }),
   update: ($, message) => {
     const clear = $.props.clearOnClose !== false;
+    const setOpen = (open: boolean, hoverOpened = false) => {
+      const step = $.evolve({ open, hoverOpened, query: (q) => (clear ? '' : q) });
+      return clear && $.model.query
+        ? step.emit(FluidMenuEvents.RequestedQuery({ query: '' }))
+        : step;
+    };
     return FluidMenuMessage.match(message, {
       RequestedOpenMenu: () => {
-        const step = $.evolve({ open: true, hoverOpened: false, query: (q) => (clear ? '' : q) });
+        const step = setOpen(true);
         return $.model.open ? step : step.emit(FluidMenuEvents.Opened());
       },
       RequestedCloseMenu: ({ reason }) => {
         if ($.props.pinned) return $.model;
         if (reason === 'trigger-press' && $.model.hoverOpened)
           return $.evolve({ hoverOpened: false });
-        const step = $.evolve({ open: false, hoverOpened: false, query: (q) => (clear ? '' : q) });
+        const step = setOpen(false);
         return $.model.open ? step.emit(FluidMenuEvents.Closed()) : step;
       },
       HoveredTrigger: () =>
         $.model.open || $.props.disabled
           ? $.model
-          : $.evolve({ open: true, hoverOpened: true, query: (q) => (clear ? '' : q) }).emit(
-              FluidMenuEvents.Opened(),
-            ),
-      RequestedMenuQuery: ({ query }) => $.evolve({ query }),
+          : setOpen(true, true).emit(FluidMenuEvents.Opened()),
+      RequestedMenuQuery: ({ query }) =>
+        query === $.model.query
+          ? $.model
+          : $.evolve({ query }).emit(FluidMenuEvents.RequestedQuery({ query })),
       PickedMenuItem: ({ value }) => {
         const { create } = visibleItems($.props, $.model.query);
         if (create && value === create.value)
-          return $.evolve({ query: '' }).emit(FluidMenuEvents.Created({ value: create.label }));
+          return $.evolve({ query: '' })
+            .emit(FluidMenuEvents.RequestedQuery({ query: '' }))
+            .emit(FluidMenuEvents.Created({ value: create.label }));
         // The kit keeps a menu open after a pick on a radio row; a single
         // selection closes as Foldkit's does. Only a multi-select stays open.
         return $.props.selection?.mode === 'single' && $.model.open && !$.props.pinned
-          ? $.evolve({ open: false, hoverOpened: false, query: (q) => (clear ? '' : q) })
-              .emit(FluidMenuEvents.Picked({ value }))
-              .emit(FluidMenuEvents.Closed())
+          ? setOpen(false).emit(FluidMenuEvents.Picked({ value })).emit(FluidMenuEvents.Closed())
           : $.emit(FluidMenuEvents.Picked({ value }));
       },
     });
@@ -267,6 +277,7 @@ export interface DropdownOptions<Msg> {
   /** Hears the menu open and close, by any cause. */
   readonly onOpened?: () => Msg;
   readonly onClosed?: () => Msg;
+  readonly onSearch?: (query: string) => Msg;
   readonly placeholder?: string;
   readonly emptyLabel?: string;
   readonly searchIcon?: View.Content<Msg>;
@@ -369,6 +380,7 @@ function submenuRow<Msg>(
     onEmit: {
       Picked: ({ value }) => options.onPickTrail?.([...childTrail, value]),
       Created: () => undefined,
+      RequestedQuery: () => undefined,
       Opened: () => undefined,
       Closed: () => undefined,
     },
@@ -661,6 +673,7 @@ export function Dropdown<Msg>(h: Html.H<Msg>, options: DropdownOptions<Msg>) {
       Picked: ({ value }) => {
         return options.onPickTrail ? options.onPickTrail([value]) : options.onPick(value);
       },
+      RequestedQuery: ({ query }) => options.onSearch?.(query),
       Created: ({ value }) => options.onCreate?.(value),
       Opened: () => options.onOpened?.(),
       Closed: () => options.onClosed?.(),

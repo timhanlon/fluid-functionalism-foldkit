@@ -16,6 +16,8 @@ export interface Props extends Omit<
   readonly clearOnClose?: boolean;
   /** Native input attributes and consumer event handlers, bound to their owner. */
   readonly inputAttributes?: readonly ChildAttribute[];
+  /** Set to false when the parent supplies search results. */
+  readonly filter?: boolean;
   readonly placeholder?: string;
   readonly emptyLabel?: string;
   readonly searchIcon?: Html;
@@ -67,7 +69,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   let createValue = '\u0000ff-create';
   while (props.items.some((item) => item.value === createValue)) createValue += ':';
   const items = [
-    ...matches(props.items, model.query),
+    ...matches(props.items, model.query, props.filter),
     ...(candidate
       ? [
           {

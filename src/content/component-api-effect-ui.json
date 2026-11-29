@@ -2821,6 +2821,12 @@
           "description": "A searchable, creatable menu's new row, with the query as its label."
         },
         {
+          "name": "onSearch",
+          "optional": true,
+          "type": "(query: string) => Msg",
+          "description": ""
+        },
+        {
           "name": "onPickTrail",
           "optional": true,
           "type": "(trail: readonly string[]) => Msg | undefined",
@@ -2839,6 +2845,12 @@
     {
       "name": "DataTableEvents",
       "fields": [
+        {
+          "name": "RequestedQuery",
+          "optional": false,
+          "type": "{ sorting: readonly { readonly id: string; readonly desc: boolean; }[]; pageIndex: number; pageSize: number }",
+          "description": ""
+        },
         {
           "name": "CellEdited",
           "optional": false,
@@ -2893,6 +2905,12 @@
       "name": "EffectProps",
       "fields": [
         {
+          "name": "drawCell",
+          "optional": true,
+          "type": "(h: Html.H<never>, row: T, columnId: string) => View.Content<never> | string",
+          "description": ""
+        },
+        {
           "name": "label",
           "optional": false,
           "type": "string",
@@ -2901,7 +2919,7 @@
         {
           "name": "renderCell",
           "optional": true,
-          "type": "(row: T, columnId: string) => V | string",
+          "type": "(row: T, columnId: string) => View.Content<never> | string",
           "description": ""
         },
         {
@@ -2925,19 +2943,19 @@
         {
           "name": "renderToolbar",
           "optional": true,
-          "type": "() => V | null",
+          "type": "() => View.Content<never> | null",
           "description": "Compose public toolbar parts in a consumer-owned order inside the table scope."
         },
         {
           "name": "renderViews",
           "optional": true,
-          "type": "() => V | null",
+          "type": "() => View.Content<never> | null",
           "description": "Parent-owned saved-view controls, between the title/toolbar and filter chips.\nKeep their Model and Messages in the parent; this slot supplies only placement."
         },
         {
           "name": "renderFilterActions",
           "optional": true,
-          "type": "() => V | null",
+          "type": "() => View.Content<never> | null",
           "description": "Parent-owned actions after Add filter. The row remains hidden when no\nfilters are set or the reader has tucked it away."
         },
         {
@@ -3021,7 +3039,7 @@
         {
           "name": "empty",
           "optional": true,
-          "type": "{ readonly title?: string; readonly description?: string; readonly action?: V; }",
+          "type": "{ readonly title?: string; readonly description?: string; readonly action?: View.Content<never>; }",
           "description": ""
         },
         {
@@ -3081,13 +3099,13 @@
         {
           "name": "rowActions",
           "optional": true,
-          "type": "readonly Action<V>[]",
+          "type": "readonly Action<View.Content<never>>[]",
           "description": "Row menu actions; appearance and disabled state use the shared Menu contract."
         },
         {
           "name": "selectionActions",
           "optional": true,
-          "type": "readonly Action<V>[]",
+          "type": "readonly Action<View.Content<never>>[]",
           "description": "Selection palette actions; the parent handles SelectionAction OutMessages."
         },
         {
@@ -3095,6 +3113,12 @@
           "optional": true,
           "type": "string",
           "description": ""
+        },
+        {
+          "name": "manual",
+          "optional": true,
+          "type": "{ readonly rowCount: number; readonly sorting: Readonly<SortingState>; readonly pageIndex: number; readonly pageSize: number; }",
+          "description": "Parent-owned query. Supply the rows returned for this page in data."
         },
         {
           "name": "data",
@@ -3277,6 +3301,12 @@
     {
       "name": "DataTableHandlers",
       "fields": [
+        {
+          "name": "RequestedQuery",
+          "optional": true,
+          "type": "((event: { readonly _tag: \"RequestedQuery\"; readonly sorting: readonly { readonly id: string; readonly desc: boolean; }[]; readonly pageIndex: number; readonly pageSize: number; }) => Parent | undefined)",
+          "description": ""
+        },
         {
           "name": "CellEdited",
           "optional": true,
@@ -3488,6 +3518,12 @@
     {
       "name": "Options",
       "fields": [
+        {
+          "name": "manual",
+          "optional": true,
+          "type": "{ readonly rowCount: number; readonly sorting: Readonly<SortingState>; readonly pageIndex: number; readonly pageSize: number; }",
+          "description": "Parent-owned query. Supply the rows returned for this page in data."
+        },
         {
           "name": "data",
           "optional": false,
@@ -3779,6 +3815,12 @@
           "optional": true,
           "type": "string",
           "description": ""
+        },
+        {
+          "name": "manual",
+          "optional": true,
+          "type": "{ readonly rowCount: number; readonly sorting: Readonly<SortingState>; readonly pageIndex: number; readonly pageSize: number; }",
+          "description": "Parent-owned query. Supply the rows returned for this page in data."
         },
         {
           "name": "data",
@@ -4386,6 +4428,12 @@
           "description": "With search, offer to create the query as a new row."
         },
         {
+          "name": "filter",
+          "optional": true,
+          "type": "boolean",
+          "description": "Set to false when the parent supplies search results."
+        },
+        {
           "name": "openOnHover",
           "optional": true,
           "type": "boolean",
@@ -4442,6 +4490,12 @@
           "name": "Picked",
           "optional": false,
           "type": "{ value: string }",
+          "description": ""
+        },
+        {
+          "name": "RequestedQuery",
+          "optional": false,
+          "type": "{ query: string }",
           "description": ""
         },
         {
@@ -4865,6 +4919,12 @@
           "name": "onClosed",
           "optional": true,
           "type": "() => Msg",
+          "description": ""
+        },
+        {
+          "name": "onSearch",
+          "optional": true,
+          "type": "(query: string) => Msg",
           "description": ""
         },
         {
@@ -7734,6 +7794,90 @@
           "name": "onClosed",
           "optional": true,
           "type": "() => Msg",
+          "description": ""
+        }
+      ]
+    }
+  ],
+  "filter-chips": [
+    {
+      "name": "FilterChipProps",
+      "fields": [
+        {
+          "name": "key",
+          "optional": false,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "controls",
+          "optional": false,
+          "type": "View.Input<Msg, Scope.Scope>",
+          "description": ""
+        },
+        {
+          "name": "onRemove",
+          "optional": false,
+          "type": "Msg",
+          "description": ""
+        },
+        {
+          "name": "icons",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "'default' | 'compact'",
+          "description": ""
+        },
+        {
+          "name": "radius",
+          "optional": true,
+          "type": "'rounded' | 'pill' | 'sharp'",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "FilterChipsProps",
+      "fields": [
+        {
+          "name": "chips",
+          "optional": false,
+          "type": "View.Input<Msg, Scope.Scope>",
+          "description": ""
+        },
+        {
+          "name": "actions",
+          "optional": true,
+          "type": "View.Input<Msg, Scope.Scope>",
+          "description": ""
+        },
+        {
+          "name": "hidden",
+          "optional": true,
+          "type": "boolean",
+          "description": ""
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "'default' | 'compact'",
+          "description": ""
+        },
+        {
+          "name": "radius",
+          "optional": true,
+          "type": "'rounded' | 'pill' | 'sharp'",
           "description": ""
         }
       ]

@@ -72,7 +72,7 @@ export function CellEditor<T>(
       onPick: (value) => M.PickedMenuAction({ value }),
       onOpenChange: opened('select'),
       triggerTrailing: [],
-      valueContent: props.renderCell ? rendered : undefined,
+      valueContent: props.drawCell || props.renderCell ? rendered : undefined,
     });
   if (
     type === 'number' &&

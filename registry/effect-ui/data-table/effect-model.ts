@@ -2,6 +2,7 @@
 // state is TanStack's, changed through the neutral transitions; the child
 // components (menus, selects, pickers, tooltips) own their own state, so
 // unlike the Foldkit Model this one keeps no per-key submodels.
+import type { Html } from '@effect/ui/html';
 import { UiSchema, type View } from '@effect/ui';
 import { Schema } from 'effect';
 import type { TableState } from '@tanstack/table-core';
@@ -14,7 +15,9 @@ import * as T from '../../shared/data-table/transitions';
 import type { ColumnLines, FilterValue, Props, RowMove } from '../../shared/data-table/types';
 
 /** Props as the Effect port takes them: cells and slots are Effect content. */
-export type EffectProps<T = unknown> = Props<T, View.Content<never>>;
+export interface EffectProps<T = unknown> extends Props<T, View.Content<never>> {
+  readonly drawCell?: (h: Html.H<never>, row: T, columnId: string) => View.Content<never> | string;
+}
 
 const TableStateSchema = Schema.declare<TableState>(
   (value): value is TableState =>
@@ -66,6 +69,8 @@ export type DataTableModel = typeof DataTableModel.Type;
  * value (JSON), and what the native runtime reports. The shapes are the
  * Foldkit DataTable messages'. */
 export type TableAction =
+  | { readonly _tag: 'PageChanged'; readonly page: number }
+  | { readonly _tag: 'PageSizeChanged'; readonly size: number }
   | TableEvent
   | {
       readonly _tag: 'Sorted';
@@ -146,6 +151,11 @@ export const DataTableEvents = UiSchema.TaggedEnum({
   CellEdited: { rowId: Schema.String, columnId: Schema.String, value: Opaque<unknown>() },
   RowActivated: { rowId: Schema.String },
   RowAction: { rowId: Schema.String, action: Schema.String },
+  RequestedQuery: {
+    sorting: Schema.Array(Schema.Struct({ id: Schema.String, desc: Schema.Boolean })),
+    pageIndex: Schema.Number,
+    pageSize: Schema.Number,
+  },
   SelectionAction: { rowIds: Schema.Array(Schema.String), action: Schema.String },
   RowsReordered: {
     rowIds: Schema.Array(Schema.String),
@@ -222,7 +232,7 @@ export function apply<T>(model: DataTableModel, props: EffectProps<T>, act: Tabl
   });
   const move = (target: RowMove): Applied => {
     if (!T.canMoveRows(table, props.reorderRows, target)) return { model: next };
-    if (model.table.sorting.length)
+    if (table.getState().sorting.length)
       return {
         model: {
           ...next,
@@ -236,6 +246,12 @@ export function apply<T>(model: DataTableModel, props: EffectProps<T>, act: Tabl
     };
   };
   switch (act._tag) {
+    case 'PageChanged':
+      T.setPage(table, act.page);
+      break;
+    case 'PageSizeChanged':
+      T.setPageSize(table, act.size);
+      break;
     case 'Sorted':
       T.sort(table, act.columnId, act.multi, act.direction);
       break;
@@ -366,6 +382,13 @@ export function apply<T>(model: DataTableModel, props: EffectProps<T>, act: Tabl
     case 'Redo':
       return { model, emit: DataTableEvents.Redo() };
   }
+  if (
+    props.manual &&
+    (act._tag === 'Sorted' || act._tag === 'PageChanged' || act._tag === 'PageSizeChanged')
+  ) {
+    const { sorting, pagination } = table.getState();
+    return { model, emit: DataTableEvents.RequestedQuery({ sorting, ...pagination }) };
+  }
   return { model: next };
 }
 
@@ -400,7 +423,7 @@ export function dragged<T>(
   );
   if (!drop || !T.canMoveRows(table, props.reorderRows, drop))
     return { model: next, drag: { which, step } };
-  if (model.table.sorting.length)
+  if (table.getState().sorting.length)
     return {
       model: { ...next, pendingMove: { ...drop, rowIds: [...drop.rowIds] }, confirmOpen: true },
       drag: { which, step },

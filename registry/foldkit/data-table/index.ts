@@ -725,7 +725,7 @@ export function table<T>(model: Model, props: Props<T>, h: HtmlBuilder<Message>)
     columns.some((c) => c.id === 'select') ||
     !!props.getSubRows;
   const body = props.loading
-    ? Array.from({ length: props.loadingRows ?? model.table.pagination.pageSize }, (_, i) =>
+    ? Array.from({ length: props.loadingRows ?? instance.getState().pagination.pageSize }, (_, i) =>
         Table.row<Message>(
           {
             children: columns.map((column, j) =>
@@ -805,7 +805,10 @@ export function table<T>(model: Model, props: Props<T>, h: HtmlBuilder<Message>)
               description:
                 props.empty?.description ??
                 (model.table.columnFilters.length ? 'Remove a filter to see more.' : undefined),
-              rows: Math.max(1, Math.min(model.table.pagination.pageSize, props.data.length)),
+              rows: Math.max(
+                1,
+                Math.min(instance.getState().pagination.pageSize, props.data.length),
+              ),
               action:
                 props.empty?.action ??
                 (model.table.columnFilters.length

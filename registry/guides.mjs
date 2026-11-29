@@ -57,6 +57,8 @@ export function registryGuides() {
   const controlledToggle =
     'The parent owns checked and handles onToggle by returning its next Model. This controlled view helper does not need a child Model, Command mapping or lifted subscriptions. Use a distinct id for every instance.';
   const composition = {
+    'filter-chips':
+      'Compose FilterChip controls with FilterSegment buttons or your own field and menu triggers. The parent owns each filter and handles its remove message. FilterChips accepts the chips and optional trailing actions.',
     dropdown:
       'Keep Dropdown.Model in the parent, map every Command and handle Selected OutMessages. Pass the same selection options to update and view. Items may supply static leading Html before the icon, or use the top-level renderLeading callback for parent Messages or Mounts; its scoped click/keyboard boundary preserves the leading control and keeps its clicks from selecting the row. Inline leading controls are siblings of the full-row native action, so arbitrary controls never nest inside a button. The parent owns their Messages. Items marked destructive color the label and primary icon; shortcut labels do not bind keys. Tree and ContextMenu inherit the shared item contract. Searchable uses a sticky search band and retains the last visible result height while empty; its scoped Mount samples layout before input dispatch and releases the retained space when rows return or the field unmounts. Dropdown.Panel composes native button/checkbox controls in an inline group, with parent-owned selection and the shared hover presentation.',
     'key-cap':

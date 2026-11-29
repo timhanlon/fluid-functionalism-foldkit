@@ -162,9 +162,17 @@ export function engine<T>(
     globalFilter: value.globalFilter ?? '',
     columnFilters: value.columnFilters.map((filter) => ({ ...filter, value: clean(filter.value) })),
   });
+  const manual = options.manual;
+  const query = manual
+    ? {
+        sorting: [...manual.sorting],
+        pagination: { pageIndex: manual.pageIndex, pageSize: manual.pageSize },
+      }
+    : {};
   const normalized = state
     ? snapshot({
         ...state,
+        ...query,
         columnPinning:
           options.enableColumnPinning === false
             ? { left: [], right: [] }
@@ -202,6 +210,9 @@ export function engine<T>(
     },
     renderFallbackValue: null,
     getCoreRowModel: getCoreRowModel(),
+    manualSorting: !!manual,
+    manualPagination: !!manual,
+    rowCount: manual?.rowCount,
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -232,6 +243,7 @@ export function engine<T>(
         pageSize: options.pageSize ?? 10,
         ...options.initialState?.pagination,
       },
+      ...query,
     },
   });
   if (!state) table.setOptions((old) => ({ ...old, state: table.initialState }));

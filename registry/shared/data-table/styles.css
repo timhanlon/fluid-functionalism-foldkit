@@ -44,15 +44,6 @@
     min-width: 0;
     flex-shrink: 1;
   }
-  :where(.ff-data-table-search .ff-input) {
-    width: 100%;
-    border-color: transparent;
-    padding-left: 36px;
-  }
-  :where(.ff-data-table-search .ff-input:focus) {
-    border-color: transparent;
-    background: var(--hover);
-  }
   :where(.ff-data-table-search-icon) {
     position: absolute;
     z-index: 1;
@@ -64,9 +55,6 @@
     height: 16px;
     stroke-width: 1.5;
     color: var(--muted-foreground);
-  }
-  :where(.ff-data-table[data-size='compact'] .ff-data-table-search .ff-input) {
-    padding-left: 28px;
   }
   :where(.ff-data-table[data-size='compact'] .ff-data-table-search-icon) {
     left: 7px;
@@ -389,15 +377,6 @@
   :where(.ff-data-table-resize[data-resizing])::after {
     background: color-mix(in oklab, var(--foreground) 60%, transparent);
   }
-  :where(.ff-data-table-filters) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-  }
-  :where(.ff-data-table-filters[hidden]) {
-    display: none;
-  }
   :where(.ff-data-table-pagination) {
     row-gap: 8px;
     color: var(--muted-foreground);
@@ -481,16 +460,10 @@
   ) {
     opacity: 1;
   }
-  :where(
-    .ff-data-table[data-radius='sharp'] .ff-data-table-filter,
-    .ff-data-table[data-radius='sharp'] .ff-data-table-selection
-  ) {
+  :where(.ff-data-table[data-radius='sharp'] .ff-data-table-selection) {
     border-radius: 1px;
   }
-  :where(
-    .ff-data-table[data-radius='pill'] .ff-data-table-filter,
-    .ff-data-table[data-radius='pill'] .ff-data-table-selection
-  ) {
+  :where(.ff-data-table[data-radius='pill'] .ff-data-table-selection) {
     border-radius: 999px;
   }
   :where(.ff-data-table-skeleton) {
@@ -499,132 +472,129 @@
     border-radius: 3px;
     background: var(--hover);
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .ff-data-table-sort-arrow {
-    transition-property: opacity, filter;
+  @media (prefers-reduced-motion: reduce) {
+    .ff-data-table-sort-arrow {
+      transition-property: opacity, filter;
+    }
   }
-}
 
-/* The shared controls have unlayered defaults. Cell editors keep their
- * primitive behavior, with the source's bare one-line table presentation. */
-.ff-data-table-heading > .ff-data-table-column-handle {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.ff-data-table-date-editor {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  margin-block: calc(-1 * var(--table-cell-py));
-  margin-inline: -8px;
-}
-.ff-data-table[data-size='compact'] .ff-data-table-date-editor {
-  margin-inline: -6px;
-}
-.ff-data-table-date-editor > .ff-date-picker {
-  min-width: 0;
-  flex: 1;
-}
-.ff-data-table-cell .ff-data-table-date-editor .ff-date-picker-trigger {
-  padding: 0 8px;
-}
-.ff-data-table-cell
-  .ff-data-table-date-editor
-  .ff-date-picker[data-size='compact']
-  .ff-date-picker-trigger {
-  padding: 0 6px;
-}
-.ff-data-table-cell[data-column='select'] .ff-checkbox {
-  min-height: 0;
-  height: 1lh;
-  padding: 0;
-  gap: 0;
-}
-:is(.ff-data-table-cell, .ff-data-table-tree-value) > .ff-input,
-.ff-data-table-cell .ff-select-trigger,
-.ff-data-table-cell .ff-combobox-input-wrapper,
-.ff-data-table-cell .ff-date-picker-trigger {
-  min-height: 0;
-  height: 1lh;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  font-size: inherit;
-  line-height: inherit;
-}
-/* Resting text editors use the source cell's ellipsis; focus restores
+  /* Cell editors retain their primitive behavior inside the table's one-line rows. */
+  .ff-data-table-heading > .ff-data-table-column-handle {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .ff-data-table-date-editor {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    margin-block: calc(-1 * var(--table-cell-py));
+    margin-inline: -8px;
+  }
+  .ff-data-table[data-size='compact'] .ff-data-table-date-editor {
+    margin-inline: -6px;
+  }
+  .ff-data-table-date-editor > .ff-date-picker {
+    min-width: 0;
+    flex: 1;
+  }
+  .ff-data-table-cell .ff-data-table-date-editor .ff-date-picker-trigger {
+    padding: 0 8px;
+  }
+  .ff-data-table-cell
+    .ff-data-table-date-editor
+    .ff-date-picker[data-size='compact']
+    .ff-date-picker-trigger {
+    padding: 0 6px;
+  }
+  .ff-data-table-cell[data-column='select'] .ff-checkbox {
+    min-height: 0;
+    height: 1lh;
+    padding: 0;
+    gap: 0;
+  }
+  :is(.ff-data-table-cell, .ff-data-table-tree-value) > .ff-input,
+  .ff-data-table-cell .ff-select-trigger,
+  .ff-data-table-cell .ff-combobox-input-wrapper,
+  .ff-data-table-cell .ff-date-picker-trigger {
+    min-height: 0;
+    height: 1lh;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    font-size: inherit;
+    line-height: inherit;
+  }
+  /* Resting text editors use the source cell's ellipsis; focus restores
  * the native input's scrolling and caret. */
-:is(.ff-data-table-cell, .ff-data-table-tree-value) > .ff-input:not(:focus) {
-  text-overflow: ellipsis;
-}
-/* Select editors cover the row's padding, as the source's cell trigger
+  :is(.ff-data-table-cell, .ff-data-table-tree-value) > .ff-input:not(:focus) {
+    text-overflow: ellipsis;
+  }
+  /* Select editors cover the row's padding, as the source's cell trigger
  * does, without adding their control height to the row. */
-.ff-data-table-cell > .ff-select-field {
-  margin-block: calc(-1 * var(--table-cell-py));
-}
-.ff-data-table-cell .ff-select[data-size] .ff-select-trigger {
-  height: calc(1lh + 2 * var(--table-cell-py));
-  padding: 0;
-}
-:is(.ff-data-table-cell, .ff-data-table-tree-value) > .ff-textarea {
-  min-height: 1lh;
-  max-height: 400px;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  font-size: inherit;
-  line-height: inherit;
-}
-.ff-data-table-cell[data-lines='2'] > .ff-textarea,
-.ff-data-table-cell[data-lines='2'] .ff-data-table-tree-value > .ff-textarea {
-  max-height: 2lh;
-}
-.ff-data-table-link-field {
-  min-width: 0;
-  cursor: text;
-}
-.ff-data-table-link {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  text-decoration-color: color-mix(in oklab, var(--foreground) 30%, transparent);
-}
-.ff-data-table-badge-slot {
-  display: flex;
-  align-items: center;
-  height: 1lh;
-}
-.ff-data-table-tags {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.ff-data-table-tag {
-  border-radius: 4px;
-  padding: 1px 6px;
-  background: var(--accent);
-  font-size: var(--fs-caption, 12px);
-  line-height: 16px;
-}
-.ff-data-table[data-radius='sharp'] .ff-data-table-tag {
-  border-radius: 1px;
-}
-.ff-data-table[data-radius='pill'] .ff-data-table-tag {
-  border-radius: 999px;
-}
-.ff-data-table[data-fill='true'] .ff-data-table-element > thead {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-}
+  .ff-data-table-cell > .ff-select-field {
+    margin-block: calc(-1 * var(--table-cell-py));
+  }
+  .ff-data-table-cell .ff-select[data-size] .ff-select-trigger {
+    height: calc(1lh + 2 * var(--table-cell-py));
+    padding: 0;
+  }
+  :is(.ff-data-table-cell, .ff-data-table-tree-value) > .ff-textarea {
+    min-height: 1lh;
+    max-height: 400px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .ff-data-table-cell[data-lines='2'] > .ff-textarea,
+  .ff-data-table-cell[data-lines='2'] .ff-data-table-tree-value > .ff-textarea {
+    max-height: 2lh;
+  }
+  .ff-data-table-link-field {
+    min-width: 0;
+    cursor: text;
+  }
+  .ff-data-table-link {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: color-mix(in oklab, var(--foreground) 30%, transparent);
+  }
+  .ff-data-table-badge-slot {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+  }
+  .ff-data-table-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .ff-data-table-tag {
+    border-radius: 4px;
+    padding: 1px 6px;
+    background: var(--accent);
+    font-size: var(--fs-caption, 12px);
+    line-height: 16px;
+  }
+  .ff-data-table[data-radius='sharp'] .ff-data-table-tag {
+    border-radius: 1px;
+  }
+  .ff-data-table[data-radius='pill'] .ff-data-table-tag {
+    border-radius: 999px;
+  }
+  .ff-data-table[data-fill='true'] .ff-data-table-element > thead {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
 
-@layer components {
   :where(.ff-data-table) {
     --ff-context-row-radius: 8px;
   }
@@ -648,156 +618,169 @@
     border-top-right-radius: var(--ff-context-row-radius);
     border-bottom-right-radius: var(--ff-context-row-radius);
   }
-}
 
-/* The highlight carries decorative copies. The native controls remain in
+  /* The highlight carries decorative copies. The native controls remain in
  * their rows for input, focus, checked state and opaque frozen cells. */
-.ff-data-table-marker {
-  position: absolute;
-  inset-block: 0;
-  display: flex;
-  align-items: center;
-  transition: opacity 80ms;
-}
-.ff-data-table-marker[data-shown='false'] {
-  opacity: 0;
-}
-.ff-data-table-marker-grip {
-  left: 4px;
-  width: 16px;
-  justify-content: center;
-  color: var(--muted-foreground);
-}
-.ff-data-table-marker-grip > svg {
-  width: 16px;
-  height: 16px;
-}
-.ff-data-table-marker-box {
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid var(--border);
-  border-radius: 5px;
-  box-sizing: border-box;
-}
-.ff-data-table[data-size='compact'] .ff-data-table-marker-grip > svg,
-.ff-data-table[data-size='compact'] .ff-data-table-marker-box {
-  width: 14px;
-  height: 14px;
-}
-.ff-data-table[data-size='compact'] .ff-data-table-marker-box {
-  border-radius: 4px;
-}
-.ff-data-table[data-radius='sharp'] .ff-data-table-marker-box {
-  border-radius: 0;
-}
-.ff-data-table[data-align='top'] .ff-data-table-marker {
-  top: 0;
-  bottom: auto;
-  height: 36px;
-}
-.ff-data-table[data-align='top'][data-size='compact'] .ff-data-table-marker {
-  height: 28px;
-}
-.ff-data-table-cell[data-column='select'] {
-  padding-inline: 8px 4px;
-  border-bottom-color: transparent;
-}
-.ff-data-table-cell[data-column='drag'] {
-  padding-inline: 4px 0;
-  border-bottom-color: transparent;
-}
-.ff-data-table-cell[data-column='select'] .ff-checkbox-item {
-  opacity: 0;
-  transition: opacity 80ms;
-}
-.ff-data-table-row-handle {
-  display: none;
-  width: 16px;
-  height: calc(1lh + 2 * var(--table-cell-py));
-  margin-block: calc(-1 * var(--table-cell-py));
-  padding: 0;
-  cursor: grab;
-  opacity: 0;
-  transition: opacity 80ms;
-}
-.ff-data-table-row-handle[data-size='icon-compact'] {
-  width: 16px;
-  height: calc(1lh + 2 * var(--table-cell-py));
-  font-size: inherit;
-  line-height: inherit;
-}
-.ff-data-table .ff-data-table-row-handle[data-size] {
-  color: var(--foreground);
-}
-.ff-data-table-row-handle .ff-button-background {
-  display: none;
-}
-.ff-table[data-row-reorder='true'] .ff-data-table-row-handle {
-  display: flex;
-}
-.ff-data-table .ff-data-table-row-handle[data-size] .ff-button-content svg {
-  width: 16px;
-  height: 16px;
-}
-.ff-data-table[data-size='compact'] .ff-data-table-row-handle[data-size] .ff-button-content svg {
-  width: 14px;
-  height: 14px;
-}
-.ff-data-table-cell[data-check-revealed='true'] .ff-checkbox-item,
-.ff-data-table-cell .ff-checkbox-item:hover,
-.ff-data-table thead .ff-table-row:is(:hover, :focus-within) .ff-checkbox-item,
-.ff-data-table .ff-table-row.is-active:is(:focus-visible, :has(:focus-visible)) .ff-checkbox-item,
-.ff-data-table .ff-table-row.is-active > .ff-data-table-cell[data-pinned] .ff-checkbox-item,
-.ff-data-table .ff-table-row.is-active[data-selectable='false'] .ff-checkbox-item,
-.ff-table[data-carried-check='false'] .ff-table-row.is-active .ff-checkbox-item,
-.ff-data-table-row-handle:hover,
-.ff-data-table
-  .ff-table-row.is-active
-  > .ff-data-table-cell[data-pinned]
+  .ff-data-table-marker {
+    position: absolute;
+    inset-block: 0;
+    display: flex;
+    align-items: center;
+    transition: opacity 80ms;
+  }
+  .ff-data-table-marker[data-shown='false'] {
+    opacity: 0;
+  }
+  .ff-data-table-marker-grip {
+    left: 4px;
+    width: 16px;
+    justify-content: center;
+    color: var(--muted-foreground);
+  }
+  .ff-data-table-marker-grip > svg {
+    width: 16px;
+    height: 16px;
+  }
+  .ff-data-table-marker-box {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 5px;
+    box-sizing: border-box;
+  }
+  .ff-data-table[data-size='compact'] .ff-data-table-marker-grip > svg,
+  .ff-data-table[data-size='compact'] .ff-data-table-marker-box {
+    width: 14px;
+    height: 14px;
+  }
+  .ff-data-table[data-size='compact'] .ff-data-table-marker-box {
+    border-radius: 4px;
+  }
+  .ff-data-table[data-radius='sharp'] .ff-data-table-marker-box {
+    border-radius: 0;
+  }
+  .ff-data-table[data-align='top'] .ff-data-table-marker {
+    top: 0;
+    bottom: auto;
+    height: 36px;
+  }
+  .ff-data-table[data-align='top'][data-size='compact'] .ff-data-table-marker {
+    height: 28px;
+  }
+  .ff-data-table-cell[data-column='select'] {
+    padding-inline: 8px 4px;
+    border-bottom-color: transparent;
+  }
+  .ff-data-table-cell[data-column='drag'] {
+    padding-inline: 4px 0;
+    border-bottom-color: transparent;
+  }
+  .ff-data-table-cell[data-column='select'] .ff-checkbox-item {
+    opacity: 0;
+    transition: opacity 80ms;
+  }
   .ff-data-table-row-handle {
-  opacity: 1;
-}
-.ff-data-table .ff-table-row:not(:hover, :focus-within) .ff-checkbox-item,
-.ff-table[data-snap-rules] .ff-checkbox-item {
-  transition-duration: 0ms;
-}
-@media (hover: none) {
-  .ff-data-table-markers {
+    display: none;
+    width: 16px;
+    height: calc(1lh + 2 * var(--table-cell-py));
+    margin-block: calc(-1 * var(--table-cell-py));
+    padding: 0;
+    cursor: grab;
+    opacity: 0;
+    transition: opacity 80ms;
+  }
+  .ff-data-table-row-handle[data-size='icon-compact'] {
+    width: 16px;
+    height: calc(1lh + 2 * var(--table-cell-py));
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .ff-data-table .ff-data-table-row-handle[data-size] {
+    color: var(--foreground);
+  }
+  .ff-data-table-row-handle .ff-button-background {
     display: none;
   }
-  .ff-data-table .ff-data-table-cell .ff-checkbox-item,
-  .ff-data-table .ff-data-table-row-handle {
+  .ff-table[data-row-reorder='true'] .ff-data-table-row-handle {
+    display: flex;
+  }
+  .ff-data-table .ff-data-table-row-handle[data-size] .ff-button-content svg {
+    width: 16px;
+    height: 16px;
+  }
+  .ff-data-table[data-size='compact'] .ff-data-table-row-handle[data-size] .ff-button-content svg {
+    width: 14px;
+    height: 14px;
+  }
+  .ff-data-table-cell[data-check-revealed='true'] .ff-checkbox-item,
+  .ff-data-table-cell .ff-checkbox-item:hover,
+  .ff-data-table thead .ff-table-row:is(:hover, :focus-within) .ff-checkbox-item,
+  .ff-data-table .ff-table-row.is-active:is(:focus-visible, :has(:focus-visible)) .ff-checkbox-item,
+  .ff-data-table .ff-table-row.is-active > .ff-data-table-cell[data-pinned] .ff-checkbox-item,
+  .ff-data-table .ff-table-row.is-active[data-selectable='false'] .ff-checkbox-item,
+  .ff-table[data-carried-check='false'] .ff-table-row.is-active .ff-checkbox-item,
+  .ff-data-table-row-handle:hover,
+  .ff-data-table
+    .ff-table-row.is-active
+    > .ff-data-table-cell[data-pinned]
+    .ff-data-table-row-handle {
     opacity: 1;
   }
-}
-.ff-table[data-hold-row-highlight='true'] .ff-data-table-row-handle {
-  opacity: 0 !important;
-  transition-duration: 0ms;
-}
+  .ff-data-table .ff-table-row:not(:hover, :focus-within) .ff-checkbox-item,
+  .ff-table[data-snap-rules] .ff-checkbox-item {
+    transition-duration: 0ms;
+  }
+  @media (hover: none) {
+    .ff-data-table-markers {
+      display: none;
+    }
+    .ff-data-table .ff-data-table-cell .ff-checkbox-item,
+    .ff-data-table .ff-data-table-row-handle {
+      opacity: 1;
+    }
+  }
+  .ff-table[data-hold-row-highlight='true'] .ff-data-table-row-handle {
+    opacity: 0 !important;
+    transition-duration: 0ms;
+  }
 
-.ff-dropdown-popup[data-table-row-menu] {
-  width: 224px;
-}
+  .ff-dropdown-popup[data-table-row-menu] {
+    width: 224px;
+  }
 
-/* Skeletons occupy a body line, rather than collapsing to the painted bar. */
-.ff-data-table-skeleton-slot {
-  display: flex;
-  height: 1lh;
-  align-items: center;
-}
-/* Multi-value editors retain their own controls while spending the cell's padding. */
-.ff-data-table-cell > .ff-combobox-field {
-  margin-block: calc(-1 * var(--table-cell-py));
-}
-/* A table's tags are a single-line editor; the outer cell clips its run. */
-.ff-data-table-cell .ff-combobox[data-multiple='true'] .ff-combobox-chips {
-  flex-wrap: nowrap;
-  overflow: hidden;
-}
-/* Borderless page sizes read as an inline part of the footer sentence. */
-.ff-data-table-pagination .ff-select-trigger {
-  width: auto;
-  min-width: 0;
-  padding-inline: 8px;
-  gap: 4px;
+  /* Skeletons occupy a body line, rather than collapsing to the painted bar. */
+  .ff-data-table-skeleton-slot {
+    display: flex;
+    height: 1lh;
+    align-items: center;
+  }
+  /* Multi-value editors retain their own controls while spending the cell's padding. */
+  .ff-data-table-cell > .ff-combobox-field {
+    margin-block: calc(-1 * var(--table-cell-py));
+  }
+  /* A table's tags are a single-line editor; the outer cell clips its run. */
+  .ff-data-table-cell .ff-combobox[data-multiple='true'] .ff-combobox-chips {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  /* Borderless page sizes read as an inline part of the footer sentence. */
+  .ff-data-table-pagination .ff-select-trigger {
+    width: auto;
+    min-width: 0;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  /* Leave room for the leading search icon and clear the resting input border. */
+  .ff-data-table-search .ff-input {
+    width: 100%;
+    border-color: transparent;
+    padding-left: 36px;
+  }
+  .ff-data-table .ff-data-table-search .ff-input:focus {
+    border-color: transparent;
+    background: var(--hover);
+  }
+  .ff-data-table[data-size='compact'] .ff-data-table-search .ff-input {
+    padding-left: 28px;
+  }
 }

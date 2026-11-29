@@ -85,7 +85,10 @@ export const setPage = <T>(table: Table<T>, page: number) =>
   table.setPageIndex(Math.max(0, Math.min(page, Math.max(0, table.getPageCount() - 1))));
 
 export function setPageSize<T>(table: Table<T>, size: number): void {
-  if (Number.isInteger(size) && size > 0) table.setPageSize(size);
+  if (Number.isInteger(size) && size > 0) {
+    table.setPageSize(size);
+    if (table.options.manualPagination) resetPage(table);
+  }
 }
 
 /** Keeps the page in range after the data shrinks. */

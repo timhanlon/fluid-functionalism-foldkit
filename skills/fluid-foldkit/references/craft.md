@@ -2,6 +2,12 @@
 
 Read the installed implementation for exact current props, durations and cleanup. The following constraints explain how to compose with each control; the corresponding public guide provides its runtime wiring.
 
+## filter-chips
+
+Use a stable key per filter so its field keeps focus while the value changes. The chip owns its width spring and segment hover. The parent supplies the operator and value controls and handles removal.
+
+[Complete FilterChips guide](https://fff.timhanlon.com/docs/filter-chips.md)
+
 ## key-cap
 
 One fixed 18px filled cap per key, with 2px corners and gaps. Letters use the mono face; symbols use sans. A combo splits modifiers and separators, while an array preserves names with spaces. Tone controls the substrate; size and corner preferences do not resize the keys.

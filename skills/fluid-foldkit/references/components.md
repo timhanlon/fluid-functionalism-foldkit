@@ -2,6 +2,7 @@
 
 Install editable native Foldkit source with the standard shadcn CLI. Tailwind CSS v4 is required. React and components.json are not required.
 
+- [FilterChips](https://fff.timhanlon.com/docs/filter-chips.md): A bar of removable filter chips with parent-owned operator and value controls. [Craft](craft.md#filter-chips).
 - [KeyCap](https://fff.timhanlon.com/docs/key-cap.md): Shared filled keyboard caps with semantic kbd elements, combo splitting and inverted tone. [Craft](craft.md#key-cap).
 - [MessageScroller](https://fff.timhanlon.com/docs/message-scroller.md): A native conversation viewport with following, anchored turns and an animated return-to-latest control. [Craft](craft.md#message-scroller).
 - [ContextMenu](https://fff.timhanlon.com/docs/context-menu.md): The shared Dropdown tree opened at a pointer or focused trigger, with native text-field menus and return focus. Requires the guide's pnpm compatibility step. [Craft](craft.md#context-menu).

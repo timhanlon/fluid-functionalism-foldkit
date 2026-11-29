@@ -17,7 +17,9 @@ export const Message = defineMessageUnion({
 });
 export type Message = typeof Message.Type;
 export const OutMessage = defineMessageUnion({
+  RequestedQuery: { query: Schema.String },
   Selected: { value: Schema.String, index: Schema.Number },
+  /** Creating consumes the query and leaves the search field empty. */
   Created: { value: Schema.String },
 });
 export type OutMessage = typeof OutMessage.Type;
@@ -37,7 +39,9 @@ export function update(
   if (message._tag === 'Behavior' && !Dropdown.accepts(model.menu, message.message))
     return { model };
   if (message._tag === 'SearchOpened' || message._tag === 'SearchUnmounted')
-    return { model: message.clearQuery && model.query ? { ...model, query: '' } : model };
+    return message.clearQuery && model.query
+      ? { model: { ...model, query: '' }, outMessage: OutMessage.RequestedQuery({ query: '' }) }
+      : { model };
   if (message._tag === 'CreatedRequested') {
     if (!model.menu.isOpen || !message.value || message.value !== model.query.trim())
       return { model };
@@ -51,6 +55,10 @@ export function update(
   }
   if (message._tag === 'QueryChanged' || message._tag === 'SearchFocused') {
     return {
+      outMessage:
+        message._tag === 'QueryChanged' && message.value !== model.query
+          ? OutMessage.RequestedQuery({ query: message.value })
+          : undefined,
       model: {
         ...model,
         query: message._tag === 'QueryChanged' ? message.value : model.query,
@@ -66,6 +74,10 @@ export function update(
   if (message._tag === 'Behavior' && message.message._tag === 'Unmounted') {
     const result = Dropdown.update(model.menu, message.message);
     return {
+      outMessage:
+        result.model !== model.menu && options.clearOnClose !== false && model.query
+          ? OutMessage.RequestedQuery({ query: '' })
+          : undefined,
       model:
         result.model === model.menu
           ? model
@@ -91,7 +103,9 @@ export function update(
         (model.menu.isOpen || model.menu.animation.transitionState !== 'Idle')));
   return {
     model: { menu: result.model, query: clear ? '' : model.query },
-    outMessage: result.outMessage,
+    outMessage:
+      result.outMessage ??
+      (clear && model.query ? OutMessage.RequestedQuery({ query: '' }) : undefined),
     commands: [
       ...(result.commands ?? []),
       ...(message._tag === 'NavigatedToRow'

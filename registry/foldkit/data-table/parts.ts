@@ -2,7 +2,7 @@ import type { Table as Engine } from '@tanstack/table-core';
 import { childAttributes, type Html, type HtmlBuilder } from 'foldkit/html';
 import * as Button from '../button';
 import { colors, type Color } from '../badge';
-import { FilterMounted } from './filter-runtime';
+import { FilterChip, FilterChips } from '../filter-chips';
 import * as KeyCap from '../key-cap';
 import * as Tooltip from '../tooltip';
 import * as Input from '../input';
@@ -238,275 +238,282 @@ export function filterChips<T>(
   table: Engine<T>,
   h: HtmlBuilder<Message>,
 ): Html {
-  return h.div(
-    [
-      h.Class('ff-data-table-filters'),
-      h.Hidden(model.filtersHidden || !model.table.columnFilters.length),
-    ],
-    model.table.columnFilters
-      .map(({ id, value }) => {
-        const column = table.getColumn(id);
-        if (!column) return null;
-        const filter = value as FilterValue;
-        const label = metaOf(column).label ?? String(column.columnDef.header ?? id);
-        const changed = (value: FilterValue) => Message.FilterChanged({ columnId: id, value });
-        const operator = (
-          word: string,
-          current: string,
-          ops: readonly string[],
-          change: (op: string) => Message,
-        ) =>
-          menu(
-            model,
-            `filter-op-${id}`,
-            {
-              label: `${label}: ${word}`,
-              trigger: {
-                attributes: childAttributes([
-                  h.Class('ff-data-table-filter-segment'),
-                  h.AriaLabel(`${label}: ${word}`),
-                ]),
-                children: [h.span([], [word])],
-              },
-              items: ops.map((op) => ({
-                label: op.charAt(0).toUpperCase() + op.slice(1),
-                value: action(change(op)),
-              })),
-              selection: { mode: 'single', value: action(change(current)) },
-              popupAttributes: childAttributes([h.DataAttribute('table-filter-menu', 'operator')]),
-              size: props.size,
-              radius: props.radius,
-            },
-            h,
-          );
-        const field = (
-          name: string,
-          value: string,
-          onInput: (value: string) => Message,
-          type = 'text',
-          ariaLabel = `${label} ${name === 'Min' ? 'from' : name === 'Max' ? 'to' : name}`,
-        ) =>
-          Input.view(
-            {
-              id: `${model.id}-filter-${encodeURIComponent(id)}-${name}`,
-              value,
-              onInput,
-              type,
-              ariaLabel,
-              placeholder: name === 'value' ? 'text' : name.toLowerCase(),
-              size: props.size,
-              radius: props.radius,
-            },
-            h,
-          );
-        let controls: Html[] = [];
-        if (typeof filter === 'string' || filter.kind === 'text') {
-          const current =
-            typeof filter === 'string' ? { kind: 'text' as const, query: filter } : filter;
-          controls = [
-            operator(current.op ?? 'contains', current.op ?? 'contains', textOps, (op) =>
-              changed({ ...current, op: op as TextOp }),
-            ),
-            h.label(
-              [
-                h.Class('ff-data-table-filter-segment'),
-                h.Hidden(current.op === 'is empty' || current.op === 'is not empty'),
-              ],
-              [
-                field(
-                  'value',
-                  current.query,
-                  (query) => changed({ ...current, query }),
-                  'text',
-                  `${label} ${current.op ?? 'contains'}`,
-                ),
-              ],
-            ),
-          ];
-        } else if (filter.kind === 'number') {
-          controls = [
-            h.span([h.Class('ff-data-table-filter-word')], ['from']),
-            h.label(
-              [h.Class('ff-data-table-filter-segment')],
-              [
-                field(
-                  'Min',
-                  filter.min === undefined ? '' : String(filter.min),
-                  (value) => changed({ ...filter, min: value === '' ? undefined : Number(value) }),
-                  'number',
-                ),
-                h.span([h.Class('ff-data-table-filter-range-connector')], ['to']),
-                field(
-                  'Max',
-                  filter.max === undefined ? '' : String(filter.max),
-                  (value) => changed({ ...filter, max: value === '' ? undefined : Number(value) }),
-                  'number',
-                ),
-              ],
-            ),
-          ];
-        } else if (filter.kind === 'date') {
-          controls = [
-            operator(
-              filter.op ?? 'between',
-              filter.op ?? 'between',
-              ['between', 'before', 'after'],
-              (word) => {
-                const op = word as 'between' | 'before' | 'after';
-                const day =
-                  filter.op === 'before'
-                    ? filter.to
-                    : filter.op === 'after'
-                      ? filter.from
-                      : (filter.from ?? filter.to);
-                return changed(
-                  op === 'before' ? { kind: 'date', op, to: day } : { kind: 'date', op, from: day },
-                );
-              },
-            ),
-            h.submodel({
-              slotId: `filter-date-${id}`,
-              model: dateModel(model, `filter-${id}`),
-              view: DatePicker.view,
-              toParentMessage: (message) =>
-                Message.FilterDate({
-                  key: `filter-${id}`,
-                  columnId: id,
-                  generation: model.generation,
-                  message,
-                }),
-              viewInputs: {
-                label: `${label} ${filter.op ?? 'between'}`,
-                mode: !filter.op || filter.op === 'between' ? 'range' : 'single',
-                presets:
-                  !filter.op || filter.op === 'between'
-                    ? dateFilterPresets(model.today)
-                    : undefined,
-                controlled: true,
-                value:
-                  !filter.op || filter.op === 'between'
-                    ? Calendar.range(
-                        filter.from
-                          ? Calendar.fromNative(new Date(`${filter.from}T12:00:00`))
-                          : undefined,
-                        filter.to
-                          ? Calendar.fromNative(new Date(`${filter.to}T12:00:00`))
-                          : undefined,
-                      )
-                    : (filter.op === 'before' ? filter.to : filter.from)
-                      ? Calendar.single(
-                          Calendar.fromNative(
-                            new Date(
-                              `${filter.op === 'before' ? filter.to : filter.from}T12:00:00`,
-                            ),
-                          ),
-                        )
-                      : Calendar.none(),
-                size: props.size,
-                radius: props.radius,
-                icons: props.icons,
-                variant: 'ghost',
-                fitLabel: true,
-                typeable: true,
-                placeholder: 'any day',
-              },
-            }),
-          ];
-        } else {
-          const kind = filterOf(table, column);
-          const options = typeof kind === 'object' ? kind.options.map(optionOf) : [];
-          const picked = options.filter((option) => filter.values.includes(option.value));
-          const word =
-            filter.op === 'is not'
-              ? filter.values.length > 1
-                ? 'is none of'
-                : 'is not'
-              : filter.values.length > 1
-                ? 'is any of'
-                : 'is';
-          const valueLabel = `${label} ${word} ${picked.length ? picked.map((option) => option.label).join(', ') : 'any'}`;
-          const dot = (color: Color) =>
-            h.span(
-              [
-                h.Class('ff-data-table-filter-dot'),
-                h.AriaHidden(true),
-                h.Style({
-                  background: color === 'gray' ? 'var(--muted-foreground)' : colors[color],
-                }),
-              ],
-              [],
-            );
-          const items = options.map((option) => ({
-            label: option.label,
-            leading: option.color ? dot(option.color) : undefined,
-            value: action(
-              changed({
-                ...filter,
-                values: filter.values.includes(option.value)
-                  ? filter.values.filter((v) => v !== option.value)
-                  : [...filter.values, option.value],
-              }),
-            ),
-          }));
-          controls = [
-            operator(word, filter.op ?? 'is', ['is', 'is not'], (op) =>
-              changed({ ...filter, op: op as 'is' | 'is not' }),
-            ),
+  return FilterChips(
+    {
+      hidden: model.filtersHidden || !model.table.columnFilters.length,
+      chips: model.table.columnFilters
+        .map(({ id, value }) => {
+          const column = table.getColumn(id);
+          if (!column) return null;
+          const filter = value as FilterValue;
+          const label = metaOf(column).label ?? String(column.columnDef.header ?? id);
+          const changed = (value: FilterValue) => Message.FilterChanged({ columnId: id, value });
+          const operator = (
+            word: string,
+            current: string,
+            ops: readonly string[],
+            change: (op: string) => Message,
+          ) =>
             menu(
               model,
-              `filter-options-${id}`,
+              `filter-op-${id}`,
               {
-                label: valueLabel,
+                label: `${label}: ${word}`,
                 trigger: {
                   attributes: childAttributes([
-                    h.Class('ff-data-table-filter-segment ff-data-table-filter-values'),
-                    h.AriaLabel(valueLabel),
-                    h.DataAttribute('empty', String(!picked.length)),
+                    h.Class('ff-data-table-filter-segment'),
+                    h.AriaLabel(`${label}: ${word}`),
                   ]),
-                  children:
-                    picked.length === 0
-                      ? [h.span([], ['any'])]
-                      : picked.length === 1
-                        ? [
-                            picked[0]!.color ? dot(picked[0]!.color) : null,
-                            h.span(
-                              [h.Class('ff-data-table-filter-value-text')],
-                              [picked[0]!.label],
-                            ),
-                          ]
-                        : [
-                            h.span(
-                              [h.Class('ff-data-table-filter-dots')],
-                              picked
-                                .slice(0, 4)
-                                .flatMap((option) => (option.color ? [dot(option.color)] : [])),
-                            ),
-                            h.span([], [`${picked.length} items`]),
-                          ],
+                  children: [h.span([], [word])],
                 },
-                selection: {
-                  mode: 'multiple',
-                  values: items
-                    .filter((_, index) => filter.values.includes(options[index]!.value))
-                    .map((item) => item.value),
-                },
-                popupAttributes: childAttributes([h.DataAttribute('table-filter-menu', 'options')]),
+                items: ops.map((op) => ({
+                  label: op.charAt(0).toUpperCase() + op.slice(1),
+                  value: action(change(op)),
+                })),
+                selection: { mode: 'single', value: action(change(current)) },
+                popupAttributes: childAttributes([
+                  h.DataAttribute('table-filter-menu', 'operator'),
+                ]),
                 size: props.size,
                 radius: props.radius,
-                items,
               },
               h,
-            ),
-          ];
-        }
-        return h.div(
-          [h.Key(id), h.Class('ff-data-table-filter'), h.OnMount(FilterMounted())],
-          [
-            h.span(
-              [h.Class('ff-data-table-filter-content')],
-              [
-                h.span([h.Class('ff-data-table-filter-label')], [label]),
-                ...controls,
+            );
+          const field = (
+            name: string,
+            value: string,
+            onInput: (value: string) => Message,
+            type = 'text',
+            ariaLabel = `${label} ${name === 'Min' ? 'from' : name === 'Max' ? 'to' : name}`,
+          ) =>
+            Input.view(
+              {
+                id: `${model.id}-filter-${encodeURIComponent(id)}-${name}`,
+                value,
+                onInput,
+                type,
+                ariaLabel,
+                placeholder: name === 'value' ? 'text' : name.toLowerCase(),
+                size: props.size,
+                radius: props.radius,
+              },
+              h,
+            );
+          let controls: Html[] = [];
+          if (typeof filter === 'string' || filter.kind === 'text') {
+            const current =
+              typeof filter === 'string' ? { kind: 'text' as const, query: filter } : filter;
+            controls = [
+              operator(current.op ?? 'contains', current.op ?? 'contains', textOps, (op) =>
+                changed({ ...current, op: op as TextOp }),
+              ),
+              h.label(
+                [
+                  h.Class('ff-data-table-filter-segment'),
+                  h.Hidden(current.op === 'is empty' || current.op === 'is not empty'),
+                ],
+                [
+                  field(
+                    'value',
+                    current.query,
+                    (query) => changed({ ...current, query }),
+                    'text',
+                    `${label} ${current.op ?? 'contains'}`,
+                  ),
+                ],
+              ),
+            ];
+          } else if (filter.kind === 'number') {
+            controls = [
+              h.span([h.Class('ff-data-table-filter-word')], ['from']),
+              h.label(
+                [h.Class('ff-data-table-filter-segment')],
+                [
+                  field(
+                    'Min',
+                    filter.min === undefined ? '' : String(filter.min),
+                    (value) =>
+                      changed({ ...filter, min: value === '' ? undefined : Number(value) }),
+                    'number',
+                  ),
+                  h.span([h.Class('ff-data-table-filter-range-connector')], ['to']),
+                  field(
+                    'Max',
+                    filter.max === undefined ? '' : String(filter.max),
+                    (value) =>
+                      changed({ ...filter, max: value === '' ? undefined : Number(value) }),
+                    'number',
+                  ),
+                ],
+              ),
+            ];
+          } else if (filter.kind === 'date') {
+            controls = [
+              operator(
+                filter.op ?? 'between',
+                filter.op ?? 'between',
+                ['between', 'before', 'after'],
+                (word) => {
+                  const op = word as 'between' | 'before' | 'after';
+                  const day =
+                    filter.op === 'before'
+                      ? filter.to
+                      : filter.op === 'after'
+                        ? filter.from
+                        : (filter.from ?? filter.to);
+                  return changed(
+                    op === 'before'
+                      ? { kind: 'date', op, to: day }
+                      : { kind: 'date', op, from: day },
+                  );
+                },
+              ),
+              h.submodel({
+                slotId: `filter-date-${id}`,
+                model: dateModel(model, `filter-${id}`),
+                view: DatePicker.view,
+                toParentMessage: (message) =>
+                  Message.FilterDate({
+                    key: `filter-${id}`,
+                    columnId: id,
+                    generation: model.generation,
+                    message,
+                  }),
+                viewInputs: {
+                  label: `${label} ${filter.op ?? 'between'}`,
+                  mode: !filter.op || filter.op === 'between' ? 'range' : 'single',
+                  presets:
+                    !filter.op || filter.op === 'between'
+                      ? dateFilterPresets(model.today)
+                      : undefined,
+                  controlled: true,
+                  value:
+                    !filter.op || filter.op === 'between'
+                      ? Calendar.range(
+                          filter.from
+                            ? Calendar.fromNative(new Date(`${filter.from}T12:00:00`))
+                            : undefined,
+                          filter.to
+                            ? Calendar.fromNative(new Date(`${filter.to}T12:00:00`))
+                            : undefined,
+                        )
+                      : (filter.op === 'before' ? filter.to : filter.from)
+                        ? Calendar.single(
+                            Calendar.fromNative(
+                              new Date(
+                                `${filter.op === 'before' ? filter.to : filter.from}T12:00:00`,
+                              ),
+                            ),
+                          )
+                        : Calendar.none(),
+                  size: props.size,
+                  radius: props.radius,
+                  icons: props.icons,
+                  variant: 'ghost',
+                  fitLabel: true,
+                  typeable: true,
+                  placeholder: 'any day',
+                },
+              }),
+            ];
+          } else {
+            const kind = filterOf(table, column);
+            const options = typeof kind === 'object' ? kind.options.map(optionOf) : [];
+            const picked = options.filter((option) => filter.values.includes(option.value));
+            const word =
+              filter.op === 'is not'
+                ? filter.values.length > 1
+                  ? 'is none of'
+                  : 'is not'
+                : filter.values.length > 1
+                  ? 'is any of'
+                  : 'is';
+            const valueLabel = `${label} ${word} ${picked.length ? picked.map((option) => option.label).join(', ') : 'any'}`;
+            const dot = (color: Color) =>
+              h.span(
+                [
+                  h.Class('ff-data-table-filter-dot'),
+                  h.AriaHidden(true),
+                  h.Style({
+                    background: color === 'gray' ? 'var(--muted-foreground)' : colors[color],
+                  }),
+                ],
+                [],
+              );
+            const items = options.map((option) => ({
+              label: option.label,
+              leading: option.color ? dot(option.color) : undefined,
+              value: action(
+                changed({
+                  ...filter,
+                  values: filter.values.includes(option.value)
+                    ? filter.values.filter((v) => v !== option.value)
+                    : [...filter.values, option.value],
+                }),
+              ),
+            }));
+            controls = [
+              operator(word, filter.op ?? 'is', ['is', 'is not'], (op) =>
+                changed({ ...filter, op: op as 'is' | 'is not' }),
+              ),
+              menu(
+                model,
+                `filter-options-${id}`,
+                {
+                  label: valueLabel,
+                  trigger: {
+                    attributes: childAttributes([
+                      h.Class('ff-data-table-filter-segment ff-data-table-filter-values'),
+                      h.AriaLabel(valueLabel),
+                      h.DataAttribute('empty', String(!picked.length)),
+                    ]),
+                    children:
+                      picked.length === 0
+                        ? [h.span([], ['any'])]
+                        : picked.length === 1
+                          ? [
+                              picked[0]!.color ? dot(picked[0]!.color) : null,
+                              h.span(
+                                [h.Class('ff-data-table-filter-value-text')],
+                                [picked[0]!.label],
+                              ),
+                            ]
+                          : [
+                              h.span(
+                                [h.Class('ff-data-table-filter-dots')],
+                                picked
+                                  .slice(0, 4)
+                                  .flatMap((option) => (option.color ? [dot(option.color)] : [])),
+                              ),
+                              h.span([], [`${picked.length} items`]),
+                            ],
+                  },
+                  selection: {
+                    mode: 'multiple',
+                    values: items
+                      .filter((_, index) => filter.values.includes(options[index]!.value))
+                      .map((item) => item.value),
+                  },
+                  popupAttributes: childAttributes([
+                    h.DataAttribute('table-filter-menu', 'options'),
+                  ]),
+                  size: props.size,
+                  radius: props.radius,
+                  items,
+                },
+                h,
+              ),
+            ];
+          }
+          return FilterChip<Message>(
+            {
+              key: id,
+              label,
+              controls,
+              radius: props.radius,
+              icons: props.icons,
+              onRemove: Message.FilterRemoved({ columnId: id }),
+              removeTooltip: (renderTrigger) =>
                 h.submodel({
                   slotId: `filter-remove-${id}`,
                   model: tooltipModel(model, `filter-remove-${id}`),
@@ -520,62 +527,51 @@ export function filterChips<T>(
                   viewInputs: {
                     content: 'Remove filter',
                     radius: props.radius,
-                    renderTrigger: (attributes) =>
-                      Button.view<Message>(
-                        {
-                          label: `Remove the ${label} filter`,
-                          children: [icon('x', props.icons, h)],
-                          onClick: Message.FilterRemoved({ columnId: id }),
-                          variant: 'ghost',
-                          size: 'icon-compact',
-                          radius: props.radius,
-                          className: 'ff-data-table-filter-remove ff-data-table-filter-segment',
-                          attributes,
-                        },
-                        h,
-                      ),
+                    renderTrigger,
                   },
                 }),
-              ],
-            ),
-          ],
-        );
-      })
-      .concat(
-        model.table.columnFilters.length
-          ? [
-              menu(
-                model,
-                'add-filter',
-                {
-                  label: 'Add filter',
-                  trigger: iconTrigger('Add filter', icon('plus', props.icons, h), props, h),
-                  size: props.size,
-                  radius: props.radius,
-                  items: table.getAllLeafColumns().flatMap((column) => {
-                    const kind = filterOf(table, column);
-                    return kind
-                      ? [
-                          {
-                            label:
-                              metaOf(column).label ?? String(column.columnDef.header ?? column.id),
-                            value: action(
-                              Message.FilterChanged({
-                                columnId: column.id,
-                                value: column.getFilterValue() ?? emptyFilter(kind),
-                              }),
-                            ),
-                          },
-                        ]
-                      : [];
-                  }),
-                },
-                h,
-              ),
-            ]
-          : [],
-        props.renderFilterActions?.() ?? null,
-      ),
+            },
+            h,
+          );
+        })
+        .concat(
+          model.table.columnFilters.length
+            ? [
+                menu(
+                  model,
+                  'add-filter',
+                  {
+                    label: 'Add filter',
+                    trigger: iconTrigger('Add filter', icon('plus', props.icons, h), props, h),
+                    size: props.size,
+                    radius: props.radius,
+                    items: table.getAllLeafColumns().flatMap((column) => {
+                      const kind = filterOf(table, column);
+                      return kind
+                        ? [
+                            {
+                              label:
+                                metaOf(column).label ??
+                                String(column.columnDef.header ?? column.id),
+                              value: action(
+                                Message.FilterChanged({
+                                  columnId: column.id,
+                                  value: column.getFilterValue() ?? emptyFilter(kind),
+                                }),
+                              ),
+                            },
+                          ]
+                        : [];
+                    }),
+                  },
+                  h,
+                ),
+              ]
+            : [],
+          props.renderFilterActions?.() ?? null,
+        ),
+    },
+    h,
   );
 }
 export function pagination<T>(
@@ -584,13 +580,13 @@ export function pagination<T>(
   table: Engine<T>,
   h: HtmlBuilder<Message>,
 ): Html {
-  const total = table.getFilteredRowModel().rows.length;
+  const total = table.getRowCount();
   const selected = table
     .getFilteredSelectedRowModel()
     .flatRows.filter((row) => !row.subRows.length).length;
   const pageCount = Math.max(1, table.getPageCount()),
-    page = Math.min(model.table.pagination.pageIndex + 1, pageCount),
-    pageSize = model.table.pagination.pageSize;
+    page = Math.min(table.getState().pagination.pageIndex + 1, pageCount),
+    pageSize = table.getState().pagination.pageSize;
   const sizes = props.pageSizes ?? [10, 20, 50];
   const count = selected
     ? `${selected} of ${total} ${total === 1 ? 'row' : 'rows'} selected`

@@ -1,6 +1,7 @@
 import type {
   ColumnDef as CoreColumnDef,
   TableOptions,
+  SortingState,
   InitialTableState,
 } from '@tanstack/table-core';
 import type { Color } from '../badge/colors';
@@ -84,6 +85,13 @@ export type ColumnDef<T> = DistributiveOmit<
   readonly meta?: ColumnMeta;
 };
 export interface Options<T> {
+  /** Parent-owned query. Supply the rows returned for this page in data. */
+  readonly manual?: {
+    readonly rowCount: number;
+    readonly sorting: Readonly<SortingState>;
+    readonly pageIndex: number;
+    readonly pageSize: number;
+  };
   readonly data: readonly T[];
   readonly columns: readonly ColumnDef<T>[];
   readonly getRowId?: TableOptions<T>['getRowId'];

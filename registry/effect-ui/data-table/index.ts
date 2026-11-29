@@ -88,7 +88,6 @@ import { Dropdown } from '../dropdown';
 import { carriedRows, Ghosts } from './effect-drag';
 import '../../shared/data-table/styles.css';
 import '../../shared/data-table/tree.css';
-import '../../shared/data-table/filter.css';
 import '../../shared/data-table/ghost.css';
 
 export * from '../../shared/data-table/types';
@@ -475,7 +474,11 @@ function BodyCell<R>(
   tree: { readonly columnId: string | undefined; readonly continues: boolean },
 ) {
   const value = row.getValue(column.id);
-  const rendered = props.renderCell ? props.renderCell(row.original, column.id) : valueText(value);
+  const rendered = props.drawCell
+    ? props.drawCell(h as Html.H<never>, row.original, column.id)
+    : props.renderCell
+      ? props.renderCell(row.original, column.id)
+      : valueText(value);
   const cell = cellAttributes(model, column, props.size, rest);
   let contents: View.Content<Msg, Scope.Scope> | null = h.span
     .class('ff-data-table-text')
@@ -630,7 +633,7 @@ function TableFrame<R>(
           .key('loading')
           .children(
             ...Array.from(
-              { length: props.loadingRows ?? model.table.pagination.pageSize },
+              { length: props.loadingRows ?? instance.getState().pagination.pageSize },
               (_, i) => skeleton(i),
             ),
           ),
@@ -657,7 +660,10 @@ function TableFrame<R>(
                 description:
                   props.empty?.description ??
                   (filters ? 'Remove a filter to see more.' : undefined),
-                rows: Math.max(1, Math.min(model.table.pagination.pageSize, props.data.length)),
+                rows: Math.max(
+                  1,
+                  Math.min(instance.getState().pagination.pageSize, props.data.length),
+                ),
                 action: (emptyAction ??
                   props.empty?.action ??
                   (filters
@@ -738,6 +744,14 @@ function groupsOf<R>(rows: readonly Row<R>[]) {
 }
 
 /** The component behind `DataTable`. */
+function reportedState(model: DataTableModel, manual: EffectProps['manual']) {
+  const view = captureView(model);
+  return {
+    view: manual ? { ...view, sorting: manual.sorting } : view,
+    pageSize: manual?.pageSize ?? model.table.pagination.pageSize,
+  };
+}
+
 export const FluidDataTable = Html.component({
   name: 'FluidDataTable',
   props: DataTableProps,
@@ -792,8 +806,8 @@ export const FluidDataTable = Html.component({
           ),
         ),
       ClickedClearFilters: () => act({ _tag: 'FiltersCleared' }),
-      PickedPageSize: ({ size }) => change((table) => T.setPageSize(table, Number(size))),
-      ClickedPage: ({ page }) => change((table) => T.setPage(table, page)),
+      PickedPageSize: ({ size }) => act({ _tag: 'PageSizeChanged', size: Number(size) }),
+      ClickedPage: ({ page }) => act({ _tag: 'PageChanged', page }),
       ClickedClearSelection: () => change((table) => T.clearSelection(table)),
       PressedSelectionKey: ({ key, command }) =>
         key === 'Escape'
@@ -854,12 +868,7 @@ export const FluidDataTable = Html.component({
           : act(request.apply);
       },
       ReportedState: () =>
-        $.emit(
-          DataTableEvents.StateChanged({
-            view: captureView($.model),
-            pageSize: $.model.table.pagination.pageSize,
-          }),
-        ),
+        $.emit(DataTableEvents.StateChanged(reportedState($.model, props.manual))),
     });
   },
   subscriptions: ({ model, props }) => [
@@ -871,10 +880,8 @@ export const FluidDataTable = Html.component({
     Subscription.make('request', props.request?.revision ?? 0, (revision) =>
       revision ? Stream.make(M.AppliedRequest()) : Stream.empty,
     ),
-    Subscription.make(
-      'state',
-      JSON.stringify([captureView(model), model.table.pagination.pageSize]),
-      () => Stream.make(M.ReportedState()),
+    Subscription.make('state', JSON.stringify(reportedState(model, props.config.manual)), () =>
+      Stream.make(M.ReportedState()),
     ),
   ],
   view: (h, model) => {
@@ -1102,6 +1109,7 @@ export function DataTable<Parent, R>(h: Html.H<Parent>, options: DataTableOption
       header: options.header,
     },
     onEmit: {
+      RequestedQuery: relay('RequestedQuery'),
       CellEdited: relay('CellEdited'),
       RowActivated: relay('RowActivated'),
       RowAction: relay('RowAction'),

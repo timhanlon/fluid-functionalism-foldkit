@@ -1,8 +1,9 @@
-/* Defaults sit in the components layer, beneath the site's utilities layer,
+@layer components {
+  /* Defaults sit in the components layer, beneath the site's utilities layer,
  * and inside :where() at zero specificity. Upstream merges consumer classes
  * with tailwind-merge so `text-right`, `whitespace-nowrap`, `w-max` or `pl-0`
  * replace a default; this ordering gives consumer classes the same win. */
-@layer components {
+
   :where(.ff-table) {
     display: block;
     position: relative;
@@ -99,32 +100,31 @@
     border-bottom-color: transparent;
     transition-duration: 0ms;
   }
-}
-/* Like upstream's `group-[.is-active]/row:` variant, the lit row outranks a
- * consumer's resting text colour, so it stays unlayered. */
-.ff-table-row.is-active > .ff-table-cell {
-  color: var(--foreground);
-}
-/* The hover fill paints above merged selection fills and below native rows. */
-.ff-table > .ff-hover-highlight {
-  z-index: 1;
-}
-.ff-table-head-highlight {
-  position: absolute;
-  pointer-events: none;
-  z-index: 1;
-  background: var(--hover);
-  transition: background-color 80ms;
-  will-change: transform;
-}
-.ff-table-head-highlight[data-pressed] {
-  background: var(--active);
-}
-.ff-table-marker-carrier {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 1;
-  opacity: 0;
-  pointer-events: none;
+  /* Give the active row the foreground text colour. */
+  .ff-table-row.is-active > .ff-table-cell {
+    color: var(--foreground);
+  }
+  /* The hover fill paints above merged selection fills and below native rows. */
+  .ff-table > .ff-hover-highlight {
+    z-index: 1;
+  }
+  .ff-table-head-highlight {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1;
+    background: var(--hover);
+    transition: background-color 80ms;
+    will-change: transform;
+  }
+  .ff-table-head-highlight[data-pressed] {
+    background: var(--active);
+  }
+  .ff-table-marker-carrier {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    opacity: 0;
+    pointer-events: none;
+  }
 }

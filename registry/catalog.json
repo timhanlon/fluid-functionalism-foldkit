@@ -2,6 +2,12 @@
   "origin": "https://fff.timhanlon.com",
   "components": [
     {
+      "name": "filter-chips",
+      "title": "FilterChips",
+      "docsPath": "/docs/data-table",
+      "description": "A bar of removable filter chips with parent-owned operator and value controls."
+    },
+    {
       "name": "key-cap",
       "title": "KeyCap",
       "docsPath": "/docs/tooltip",

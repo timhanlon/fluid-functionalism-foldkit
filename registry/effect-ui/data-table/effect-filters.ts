@@ -1,3 +1,4 @@
+import { FilterChip, FilterChips as ChipBar } from '../filter-chips';
 // The Effect UI DataTable's filter chips, as the Foldkit parts.ts draws them:
 // one chip per column filter with its operator menu and value controls, the
 // remove button, then Add filter and the parent's filter actions.
@@ -6,18 +7,13 @@ import type { Html } from '@effect/ui/html';
 import type { Table as Engine } from '@tanstack/table-core';
 import type { Scope } from 'effect';
 import { colors, type Color } from '../../shared/badge/colors';
-import { Button } from '../button';
 import { fromNative } from '../../shared/calendar/dates';
 import { none, range, single } from '../../shared/calendar/selection';
 import { DatePicker } from '../date-picker';
-import { domMount } from '../dom-mount';
 import { Dropdown, type DropdownItem } from '../dropdown';
-import { Icon } from '../icons';
 import { Input } from '../input';
-import { Tooltip } from '../tooltip';
 import { metaOf } from '../../shared/data-table/engine';
 import { dateFilterPresets, filterOf, optionOf, textOps } from '../../shared/data-table/filters';
-import { mountFilterVisuals } from '../../shared/data-table/filter-visuals';
 import { dateOfIso } from '../../shared/data-table/transitions';
 import type { FilterValue, TextOp } from '../../shared/data-table/types';
 import {
@@ -30,9 +26,6 @@ import { ActionMenu, filterItems, iconTrigger } from './effect-parts';
 
 type Msg = typeof M.Type;
 type H = Html.H<Msg>;
-
-/** The chip's width spring, typing flag and segment hover. */
-const RunFilterVisuals = domMount('RunFilterVisuals', mountFilterVisuals);
 
 const changed = (columnId: string, value: FilterValue) =>
   M.ReportedTable({ action: { _tag: 'FilterChanged', columnId, value } });
@@ -290,31 +283,14 @@ function Chip<T>(
       }),
     ];
   }
-  return h.div
-    .key(id)
-    .class('ff-data-table-filter')
-    .onMount(RunFilterVisuals({}))
-    .children(
-      h.span.class('ff-data-table-filter-content').children(
-        h.span.class('ff-data-table-filter-label').children(label),
-        ...controls,
-        Tooltip(h, {
-          key: `filter-remove-${id}`,
-          props: { content: 'Remove filter', radius: props.radius },
-          trigger: (element) =>
-            Button(h, {
-              element,
-              label: `Remove the ${label} filter`,
-              children: Icon<Msg>('x', props.icons),
-              onPress: M.ClickedRemoveFilter({ columnId: id }),
-              variant: 'ghost',
-              size: 'icon-compact',
-              radius: props.radius,
-              className: 'ff-data-table-filter-remove ff-data-table-filter-segment',
-            }),
-        }),
-      ),
-    );
+  return FilterChip(h, {
+    key: id,
+    label,
+    controls,
+    icons: props.icons,
+    radius: props.radius,
+    onRemove: M.ClickedRemoveFilter({ columnId: id }),
+  });
 }
 
 export function FilterChips<T>(
@@ -324,13 +300,12 @@ export function FilterChips<T>(
   table: Engine<T>,
   actions: View.Content<Msg, Scope.Scope>,
 ) {
-  return h.div
-    .class('ff-data-table-filters')
-    .attr('hidden', model.filtersHidden || !model.table.columnFilters.length ? '' : undefined)
-    .children(
-      ...model.table.columnFilters.map(({ id, value }) =>
-        Chip(h, model, props, table, id, value as FilterValue),
-      ),
+  return ChipBar(h, {
+    hidden: model.filtersHidden || !model.table.columnFilters.length,
+    chips: model.table.columnFilters.map(({ id, value }) =>
+      Chip(h, model, props, table, id, value as FilterValue),
+    ),
+    actions: [
       model.table.columnFilters.length
         ? ActionMenu(h, model, props, 'add-filter', {
             label: 'Add filter',
@@ -339,5 +314,6 @@ export function FilterChips<T>(
           })
         : null,
       actions,
-    );
+    ],
+  });
 }
