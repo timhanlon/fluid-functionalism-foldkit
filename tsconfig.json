@@ -10,5 +10,11 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"]
   },
-  "include": ["src/components", "src/fluid-hover", "src/lib"]
+  "include": [
+    "registry/foldkit",
+    "registry/effect-ui",
+    "registry/shared",
+    "src/fluid-hover",
+    "src/lib"
+  ]
 }

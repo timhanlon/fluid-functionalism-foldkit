@@ -13,7 +13,7 @@ animation conventions instead of introducing a second competing choreography.
 Honor prefers-reduced-motion in custom browser Effects.
 
 One hover geometry owner serves a list or grid. The shipped helper is
-`src/fluid/fluid-hover/engine.ts` from `/r/hover.json`; `mountHover(element,
+`src/fluid/fluid-hover/engine.ts` from `/r/foldkit/hover.json`; `mountHover(element,
 { itemSelector, axis })` returns a disposable engine. Acquire it in a Mount and
 call dispose on release. Import fluid-hover/styles.css, use a positioned
 ff-hover-scope container and retain a foreground layer for the items. The complete

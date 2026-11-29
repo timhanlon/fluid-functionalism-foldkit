@@ -15,7 +15,7 @@ export function registryGuides() {
   const manifest = JSON.parse(read('package.json'));
   const api = JSON.parse(read('src/content/component-api.json'));
   const command = (name) =>
-    `pnpm dlx shadcn@4.23.0 add ${catalog.origin}/r/${name}.json --yes` +
+    `pnpm dlx shadcn@4.23.0 add ${catalog.origin}/r/foldkit/${name}.json --yes` +
     (catalog.components.find((item) => item.name === name)?.compatibility === 'pnpm'
       ? '\nnode src/fluid/compat/setup.mjs'
       : '');

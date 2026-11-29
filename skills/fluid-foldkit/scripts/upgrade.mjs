@@ -14,12 +14,12 @@ const json = async (url) => {
   return response.json();
 };
 async function main() {
-  const index = await json(`${origin}/r/registry.json`);
+  const index = await json(`${origin}/r/foldkit/registry.json`);
   const payloads = new Map(
     await Promise.all(
       index.items
         .filter((item) => item.name !== 'starter')
-        .map(async (item) => [item.name, await json(`${origin}/r/${item.name}.json`)]),
+        .map(async (item) => [item.name, await json(`${origin}/r/foldkit/${item.name}.json`)]),
     ),
   );
   const required = new Set();

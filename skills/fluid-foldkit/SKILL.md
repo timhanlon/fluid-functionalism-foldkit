@@ -22,7 +22,7 @@ recommending a change. Keep audit findings in the response unless asked to save.
 Use [the catalog](references/components.md) to select a component and its guide.
 The Markdown guide contains the command, complete application and entry, API,
 theme, compatibility and update instructions. Install with the standard shadcn
-CLI and this port's `/r/<name>.json` URLs. Source lands in `src/fluid/`.
+CLI and this port's `/r/foldkit/<name>.json` URLs. Source lands in `src/fluid/`.
 
 Read the relevant [craft section](references/craft.md) before wrapping or changing
 a component. Keep its child Model, wrap Messages, map every returned Command and

@@ -399,12 +399,23 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
       });
     available[next]?.focus();
   };
+  let pressedOnItem = false;
+  const onPress = (e: PointerEvent) => {
+    const target = e.target instanceof Node ? e.target : null;
+    pressedOnItem =
+      items.some((item) => item.contains(target)) ||
+      (target instanceof Element && !!target.closest('[popover],[data-slot=popup-shield]'));
+  };
   const onClick = (e: MouseEvent) => {
     if (!options.nearest || active === null || (!options.enabled?.() && options.enabled)) return;
     if (!(e.target instanceof Element) || !container.contains(e.target)) return;
     if (items.some((item) => item.contains(e.target instanceof Node ? e.target : null))) return;
     if (e.target.closest('input,textarea,select,button,a,summary,[contenteditable],[role=button]'))
       return;
+    // Only a press that started in the gap clicks the nearest row: one that
+    // started on a row (or a popup) and was released elsewhere, such as on
+    // a menu's backdrop drawn over its trigger, is not a gap press.
+    if (pressedOnItem) return;
     const item = items[active];
     if (!item || disabled(item)) return;
     const control = item.matches('button,a,[role]')
@@ -483,6 +494,7 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
   container.addEventListener('focusin', onFocus);
   container.addEventListener('focusout', onBlur);
   container.addEventListener('keydown', onKey);
+  container.addEventListener('pointerdown', onPress, true);
   container.addEventListener('click', onClick);
   return {
     move,
@@ -526,6 +538,7 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
       container.removeEventListener('keydown', onKey);
       container.classList.remove('ff-tabs-hovering');
       container.removeEventListener('click', onClick);
+      container.removeEventListener('pointerdown', onPress, true);
     },
   };
 }
