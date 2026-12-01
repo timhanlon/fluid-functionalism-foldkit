@@ -8,7 +8,10 @@ export const viewport = (axis: Axis | 'both', name?: string) =>
     axis === 'vertical' && 'overflow-y-auto',
     axis === 'horizontal' && 'overflow-x-auto',
     axis === 'both' && 'overflow-auto',
-    'base-ui-disable-scrollbar [&.base-ui-disable-scrollbar]:[scrollbar-width:none] [&.base-ui-disable-scrollbar::-webkit-scrollbar]:hidden overscroll-contain',
+    // No overscroll-behavior, as upstream: an area with nothing left to
+    // scroll hands the wheel on to the page. A user that needs containment
+    // (the data table, sideways) states it itself.
+    'base-ui-disable-scrollbar [&.base-ui-disable-scrollbar]:[scrollbar-width:none] [&.base-ui-disable-scrollbar::-webkit-scrollbar]:hidden',
     name,
   );
 export const content = 'min-w-full w-full flow-root';

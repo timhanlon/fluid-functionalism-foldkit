@@ -7,20 +7,25 @@ export const scrollClasses = (fill: boolean, pinned: boolean) =>
     'overflow-auto isolate',
     'scroll-fade-x',
     'overscroll-x-none',
+    // Only where the rows scroll inside the box: a table that doesn't
+    // scroll up and down must still hand the wheel on to the page.
     fill && 'overscroll-y-none',
     pinned &&
       '[mask-image:linear-gradient(to_right,#000_var(--pin-l),rgba(0,0,0,var(--sf-start))_var(--pin-l),#000_calc(var(--pin-l)+var(--scroll-fade-size)),#000_calc(100%-var(--pin-r)-var(--scroll-fade-size)),rgba(0,0,0,var(--sf-end))_calc(100%-var(--pin-r)),#000_calc(100%-var(--pin-r)))]! [-webkit-mask-image:linear-gradient(to_right,#000_var(--pin-l),rgba(0,0,0,var(--sf-start))_var(--pin-l),#000_calc(var(--pin-l)+var(--scroll-fade-size)),#000_calc(100%-var(--pin-r)-var(--scroll-fade-size)),rgba(0,0,0,var(--sf-end))_calc(100%-var(--pin-r)),#000_calc(100%-var(--pin-r)))]!',
   );
 
+// Opaque fills read `--surface`, the colour of the surface the table sits on
+// (set by SidebarInset, Dialog and `surfaceClasses`), and fall back to the page.
 export const bottomFade =
   'absolute inset-x-0 bottom-0 h-(--ff-fade,48px) opacity-0 transition-opacity duration-80 group-data-more-below/scroll:opacity-100';
-export const fadeGradient = 'absolute inset-0 bg-linear-to-t from-background to-transparent';
+export const fadeGradient =
+  'absolute inset-0 bg-linear-to-t from-[var(--surface,var(--background))] to-transparent';
 export const fadeHairline = 'absolute inset-x-0 bottom-0 h-px bg-foreground/[0.08]';
 export const ghost =
   'group/ghost pointer-events-none fixed z-[var(--z-popover,60)] overflow-hidden opacity-80 [&[popover]]:m-0 [&[popover]]:border-0 [&[popover]]:bg-transparent [&[popover]]:p-0 [&[popover]]:text-inherit';
 export const rowCopy = 'absolute inset-0';
 export const dragBlock =
-  'absolute inset-x-0 overflow-hidden bg-background after:pointer-events-none after:absolute after:inset-0 after:z-10 after:bg-active rounded-lg group-data-[radius=pill]/ghost:rounded-full group-data-[radius=sharp]/ghost:rounded-[1px]';
+  'absolute inset-x-0 overflow-hidden bg-[var(--surface,var(--background))] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:bg-active rounded-lg group-data-[radius=pill]/ghost:rounded-full group-data-[radius=sharp]/ghost:rounded-[1px]';
 export const dragCount =
   'absolute right-2 bottom-2 z-20 bg-foreground px-1.5 text-background tabular-nums text-[length:var(--fs-caption)] leading-[var(--lh-caption)] rounded-full group-data-[radius=sharp]/ghost:rounded-[1px]';
 export const dropLine = (kind: 'row' | 'column') =>
@@ -78,7 +83,7 @@ export const element =
 export const cell = cn(
   '[&[data-slot=table-head]]:text-muted-foreground [&[data-slot=table-cell]]:text-foreground relative [overflow-wrap:anywhere] align-middle group-data-[align=top]/data-table:align-top',
   '[--expander-pl:12px] group-data-[size=compact]/data-table:[--expander-pl:10px] [[data-column=select]+&]:[--expander-pl:8px] data-[tree]:overflow-visible!',
-  'data-[pinned]:sticky data-[pinned]:z-[2] data-[pinned]:bg-background [&[data-slot=table-head][data-pinned]]:z-[4]',
+  'data-[pinned]:sticky data-[pinned]:z-[2] data-[pinned]:bg-[var(--surface,var(--background))] [&[data-slot=table-head][data-pinned]]:z-[4]',
   'data-[lines="1"]:truncate data-[lines="2"]:overflow-hidden data-[lines=wrap]:whitespace-normal',
   'data-[pin-edge]:after:pointer-events-none data-[pin-edge]:after:absolute data-[pin-edge]:after:inset-y-0 data-[pin-edge]:after:w-px data-[pin-edge]:after:bg-foreground/[0.08] data-[pin-edge=left]:after:right-0 data-[pin-edge=left]:after:opacity-[var(--ff-pin,0)] data-[pin-edge=right]:after:left-0 data-[pin-edge=right]:after:opacity-[var(--ff-pin,0)]',
   'data-[column=actions]:[&>div]:flex data-[column=actions]:[&>div]:h-[1lh] data-[column=actions]:[&>div]:items-center data-[column=actions]:[&>div]:justify-end data-[column=actions]:px-1 data-[column=select]:pl-2 data-[column=select]:pr-1 data-[column=drag]:pl-1 data-[column=drag]:pr-0 data-[column=select]:border-b-transparent data-[column=drag]:border-b-transparent [[data-subrows-continue=true]>&]:border-b-transparent',

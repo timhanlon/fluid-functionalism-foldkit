@@ -10,14 +10,14 @@ type Look = {
   className?: string;
 };
 const surfaces = [
-  'bg-surface-1 shadow-surface-1',
-  'bg-surface-2 shadow-surface-2',
-  'bg-surface-3 shadow-surface-3',
-  'bg-surface-4 shadow-surface-4',
-  'bg-surface-5 shadow-surface-5',
-  'bg-surface-6 shadow-surface-6',
-  'bg-surface-7 shadow-surface-7',
-  'bg-surface-8 shadow-surface-8',
+  'bg-surface-1 [--surface:var(--surface-1)] shadow-surface-1',
+  'bg-surface-2 [--surface:var(--surface-2)] shadow-surface-2',
+  'bg-surface-3 [--surface:var(--surface-3)] shadow-surface-3',
+  'bg-surface-4 [--surface:var(--surface-4)] shadow-surface-4',
+  'bg-surface-5 [--surface:var(--surface-5)] shadow-surface-5',
+  'bg-surface-6 [--surface:var(--surface-6)] shadow-surface-6',
+  'bg-surface-7 [--surface:var(--surface-7)] shadow-surface-7',
+  'bg-surface-8 [--surface:var(--surface-8)] shadow-surface-8',
 ];
 const motion =
   'transition-[opacity,scale] duration-250 ease-[linear(0,0.3878,0.7777,0.9458,0.9946,1.0029,1.0021,1)] data-[leave]:duration-160 data-[leave]:ease-out data-[ending-style]:duration-160 data-[ending-style]:ease-out data-[closed]:opacity-0 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-reduce:transition-none';

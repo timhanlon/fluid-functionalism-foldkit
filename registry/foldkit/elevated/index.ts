@@ -1,7 +1,7 @@
 import type { Attribute, Html, HtmlBuilder } from 'foldkit/html';
 import { cn } from '../../../src/lib/utils';
 import { elevatedSurface, pageSurface } from '../../shared/surface-context';
-import { surfaceClasses } from '../../shared/surface-classes';
+import { surfaceClasses, surfaceVariable } from '../../shared/surface-classes';
 
 export interface ElevatedProps<Msg> {
   readonly offset: number;
@@ -19,7 +19,9 @@ export function Elevated<Msg>(props: ElevatedProps<Msg>, h: HtmlBuilder<Msg>): H
   return h.div(
     [
       ...(props.attributes ?? []),
-      h.Class(cn(surfaceClasses(level, props.shadowLevel), props.className)),
+      h.Class(
+        cn(surfaceClasses(level, props.shadowLevel), surfaceVariable(level), props.className),
+      ),
     ],
     typeof props.children === 'function' ? props.children(level) : (props.children ?? []),
   );

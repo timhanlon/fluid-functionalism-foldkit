@@ -508,12 +508,12 @@ export function inset<P>(children: readonly Html[], kit: Kit<P>, className = '')
       h.DataAttribute('slot', 'sidebar-inset'),
       h.Class(
         cn(
-          'relative flex w-full min-w-0 flex-1 flex-col bg-background',
+          'relative flex w-full min-w-0 flex-1 flex-col bg-background [--surface:var(--background)]',
           'peer-data-[variant=inset]:m-2 peer-data-[variant=inset]:peer-data-[side=left]:ml-0 peer-data-[variant=inset]:peer-data-[side=right]:mr-0',
           'peer-data-[variant=inset]:peer-data-[state=collapsed]:peer-data-[side=left]:ml-2 peer-data-[variant=inset]:peer-data-[state=collapsed]:peer-data-[side=right]:mr-2',
           'transition-[margin] duration-80',
           'peer-data-[variant=inset]:' + shapeClass(kit.radius, 'rounded-xl', 'rounded-3xl'),
-          'peer-data-[variant=inset]:bg-surface-2 peer-data-[variant=inset]:shadow-surface-2',
+          'peer-data-[variant=inset]:bg-surface-2 peer-data-[variant=inset]:[--surface:var(--surface-2)] peer-data-[variant=inset]:shadow-surface-2',
           className,
         ),
       ),

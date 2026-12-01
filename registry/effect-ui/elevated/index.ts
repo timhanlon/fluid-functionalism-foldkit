@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import type { View } from '@effect/ui';
 import { cn } from '../../../src/lib/utils';
 import { elevatedSurface, pageSurface } from '../../shared/surface-context';
-import { surfaceClasses } from '../../shared/surface-classes';
+import { surfaceClasses, surfaceVariable } from '../../shared/surface-classes';
 
 export interface ElevatedProps<Msg, Children extends View.Input<Msg, any>> {
   readonly offset: number;
@@ -19,6 +19,6 @@ export function Elevated<Msg, Children extends View.Input<Msg, any>>(
 ) {
   const level = elevatedSurface(props.substrate ?? pageSurface, props.offset);
   return (props.element ?? h.div)
-    .class(cn(surfaceClasses(level, props.shadowLevel), props.className))
+    .class(cn(surfaceClasses(level, props.shadowLevel), surfaceVariable(level), props.className))
     .children(typeof props.children === 'function' ? props.children(level) : props.children);
 }

@@ -21,6 +21,17 @@ export const SURFACE_BG: Record<number, string> = {
   8: 'bg-surface-8',
 };
 
+const SURFACE_VAR: Record<number, string> = {
+  1: '[--surface:var(--surface-1)]',
+  2: '[--surface:var(--surface-2)]',
+  3: '[--surface:var(--surface-3)]',
+  4: '[--surface:var(--surface-4)]',
+  5: '[--surface:var(--surface-5)]',
+  6: '[--surface:var(--surface-6)]',
+  7: '[--surface:var(--surface-7)]',
+  8: '[--surface:var(--surface-8)]',
+};
+
 export const SURFACE_SHADOW: Record<number, string> = {
   1: 'shadow-surface-1',
   2: 'shadow-surface-2',
@@ -60,6 +71,13 @@ export function surfaceClasses(bgLevel: number, shadowLevel: number = bgLevel): 
   const bg = Math.round(Math.max(1, Math.min(8, bgLevel)));
   const shadow = Math.round(Math.max(1, Math.min(8, shadowLevel)));
   return `${SURFACE_BG[bg]} ${SURFACE_SHADOW[shadow]}`;
+}
+
+/** The level as `--surface`, for the element that paints it. Descendants with
+ *  an opaque fill of their own (a data table's pinned cells, for one) read it
+ *  to match the surface they sit on. */
+export function surfaceVariable(level: number): string {
+  return SURFACE_VAR[Math.round(Math.max(1, Math.min(8, level)))]!;
 }
 
 /** The hover half of `surfaceClasses`: the level a surface rises to while the
