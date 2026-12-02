@@ -779,7 +779,7 @@ function Composer<Msg>(
                     .class(style.suggestion(size === 'compact', index === active))
                     .attrs({
                       role: 'option',
-                      'aria-selected': String(index === active),
+                      'aria-selected': `${index === active}`,
                       'data-fluid-hover-index': String(index),
                       'data-active': index === active ? '' : undefined,
                     })

@@ -536,7 +536,7 @@
         {
           "name": "role",
           "optional": true,
-          "type": "\"status\" | \"group\" | \"alert\"",
+          "type": "\"status\" | \"alert\" | \"group\"",
           "description": ""
         },
         {
@@ -719,6 +719,12 @@
           "description": ""
         },
         {
+          "name": "separator",
+          "optional": true,
+          "type": "string | View.Content<never, never> | null",
+          "description": "Uses the icon library's chevron when omitted. Null removes separators."
+        },
+        {
           "name": "collapse",
           "optional": true,
           "type": "number | \"overflow\"",
@@ -735,12 +741,6 @@
           "optional": true,
           "type": "boolean",
           "description": ""
-        },
-        {
-          "name": "separator",
-          "optional": true,
-          "type": "string | View.Content<never, never> | null",
-          "description": "Uses the icon library's chevron when omitted. Null removes separators."
         }
       ]
     },
@@ -970,15 +970,15 @@
           "description": ""
         },
         {
-          "name": "mode",
-          "optional": true,
-          "type": "\"single\" | \"range\"",
-          "description": ""
-        },
-        {
           "name": "hidden",
           "optional": true,
           "type": "Matchers",
+          "description": ""
+        },
+        {
+          "name": "mode",
+          "optional": true,
+          "type": "\"single\" | \"range\"",
           "description": ""
         },
         {
@@ -1080,7 +1080,7 @@
         {
           "name": "orientation",
           "optional": true,
-          "type": "\"auto\" | \"horizontal\" | \"vertical\"",
+          "type": "\"horizontal\" | \"vertical\" | \"auto\"",
           "description": ""
         },
         {
@@ -4142,7 +4142,7 @@
         {
           "name": "orientation",
           "optional": true,
-          "type": "\"auto\" | \"horizontal\" | \"vertical\"",
+          "type": "\"horizontal\" | \"vertical\" | \"auto\"",
           "description": ""
         },
         {
@@ -4695,22 +4695,16 @@
       "name": "AreaElement",
       "fields": [
         {
-          "name": "onMount",
-          "optional": false,
-          "type": "Element<Msg, R | R2, E, Node, Tag>",
-          "description": "Like `View.ElementBuilder.onMount`, keeping the HTML methods and\n`children`.\nRejects any other mount result, with a type error that says what to end\nit with."
+          "name": "~With",
+          "optional": true,
+          "type": "Element<Msg, R | this[\"~Add\"], E, Node, Tag>",
+          "description": "Phantom: keeps `children` through `View.WithRequirements`."
         },
         {
           "name": "children",
           "optional": false,
-          "type": "Element<Msg, R | View.Requirements<C[number]>, E, Node, Tag>",
+          "type": "View.WithRequirements<This, View.Requirements<C[number]>>",
           "description": "Adds children after the ones the builder holds, and returns the\nbuilder: nodes, builders, text, arrays to flatten, and holes (`false`,\n`null`, `undefined`). Their requirements join the element's."
-        },
-        {
-          "name": "forward",
-          "optional": false,
-          "type": "Element<Msg, R | R2, E, Node, Tag>",
-          "description": "Like `View.ElementBuilder.forward`, keeping the HTML methods and\n`children`."
         },
         {
           "name": "id",
@@ -4728,7 +4722,7 @@
           "name": "class",
           "optional": false,
           "type": "this",
-          "description": "Sets the `class` attribute from class tokens, skipping `false`, `null`,\n`undefined` and `\"\"`.\n\n**Details**\n\nThe remaining tokens are joined with one space, as `classNames` does.\nWhen none remain, the attribute is removed instead of rendering\n`class=\"\"`. Calling `class` again replaces the earlier value.\n\n**Example** (Adding classes conditionally)\n\n```ts\nimport type { Html } from \"@effect/ui/html\"\n\ndeclare const h: Html.Tags<never>\ndeclare const model: { readonly saving: boolean; readonly error: string | undefined }\n\nconst save = h.button.class(\n  \"rounded px-3 py-1\",\n  model.saving && \"opacity-50\",\n  model.error !== undefined && \"ring-2 ring-red-500\"\n).children(\"Save\")\n```"
+          "description": "Appends class tokens to the `class` attribute, skipping `false`, `null`,\n`undefined` and `\"\"`.\n\n**Details**\n\nTokens are joined with one space after any existing classes. The attribute\nis omitted when no classes remain. Use\n`attr(\"class\", value)` to replace or `attr(\"class\", undefined)` to clear.\n\n**Example** (Adding classes conditionally)\n\n```ts\nimport type { Html } from \"@effect/ui/html\"\n\ndeclare const h: Html.Tags<never>\ndeclare const model: { readonly saving: boolean; readonly error: string | undefined }\n\nconst save = h.button.class(\n  \"rounded px-3 py-1\",\n  model.saving && \"opacity-50\",\n  model.error !== undefined && \"ring-2 ring-red-500\"\n).children(\"Save\")\n```"
         },
         {
           "name": "disabled",
@@ -4770,7 +4764,7 @@
           "name": "popover",
           "optional": false,
           "type": "this",
-          "description": "Makes this element a popover in the top layer, `\"manual\"` or `\"auto\"`,\nshowing while `open` is true. Its state is its own, separate from a\n`details` or `dialog`'s `open`. The last call wins.\n\n**Details**\n\nA `\"manual\"` popover is controlled: the browser host shows and hides it\nas the Model says at every commit, whether or not its component\nrendered, and when anything else changes it, such as a `popovertarget`\nbutton, puts it back on the next frame. Use a `click` handler to open it.\n\nAn `\"auto\"` popover is followed: the browser closes it on Escape, a\nclick outside, another auto popover opening or a modal dialog opening,\nand sends `toggle`. The Model must follow it. The host shows or hides\nit only when the Model's value changes, so a Model that ignores the\ntoggle still says open while the popover is closed, and it reopens only\nonce the value goes to `false` and back. The same holds when the\nbrowser closes it without a `toggle`, as it does when the element moves\nin the document. `popovertarget` and `commandfor` buttons work with an\nauto popover.\n\nThe server renders a popover closed, and the browser host shows it at\nthe first commit once the page is live. A popover removed while showing\ncloses without a `toggle`."
+          "description": "Makes this element a popover in the top layer, `\"manual\"` or `\"auto\"`,\nshowing while `open` is true. Its state is its own, separate from a\n`details` or `dialog`'s `open`. The last call wins.\n\n**Details**\n\nA `\"manual\"` popover is controlled: the browser host shows and hides it\nas the Model says at every commit, whether or not its component\nrendered, and when anything else changes it, such as a `popovertarget`\nbutton, puts it back on the next frame. Use a `click` handler to open it.\n\nAn `\"auto\"` popover is followed: the browser closes it on Escape, a\nclick outside, another auto popover opening or a modal dialog opening,\nand sends `toggle`. The Model must follow it. The host shows or hides\nit only when the Model's value changes, so a Model that ignores the\ntoggle still says open while the popover is closed, and it reopens only\nonce the value goes to `false` and back. The same holds when the\nbrowser closes it without a `toggle`, as it does when the element moves\nin the document. `popovertarget` and `commandfor` buttons work with an\nauto popover.\n\nThe server renders a popover closed, and the browser host shows it at\nthe first commit once the page is live. A popover removed while showing\ncloses without a `toggle`.\n\nWithout the Popover API, the element is drawn in place, with no top\nlayer or light dismiss: `open` sets a `dialog`'s `open` attribute or\nclears another element's `hidden`."
         },
         {
           "name": "draggable",
@@ -4788,7 +4782,25 @@
           "name": "dropTarget",
           "optional": false,
           "type": "this",
-          "description": "Makes this element a drop target for drags carrying one of the\n`accepts` types. Requires `on(\"drop\", handler)` without options; call\nthem in either order. Calling `dropTarget` again replaces its options\nand keeps the handler.\n\n**Details**\n\nWhile an accepted drag is over the target, the host cancels `dragenter`\nand `dragover` so the browser allows the drop, and shows `dropEffect`. A\ndrag it doesn't accept is left alone, so the browser shows that it can't\nbe dropped and no `drop` comes. The drop's default is always cancelled,\nwhatever the handler returns, so a handler that returns `undefined`\nstill stops a dropped file from opening in the page.\n\nThe active drop target is the innermost one on the pointer's path that\naccepts the drag. Unlike `mouseenter`, `dragenter` and `dragleave` go\nto the active target only: moving between its children sends nothing,\nand moving into a nested target leaves the outer one.\n\nThe active target is worked out from the drag's events, not from\nrendering. After a `dragenter`, one `dragleave` follows when a later\ndrag event finds the drag over another target or none, the drag leaves\nthe window, is dropped (after `drop`) or ends. A render that removes\nthe target's `drop` handler or changes what it accepts takes effect on\nthe next `dragenter` or `dragover`, or when the drag ends, not during\nthe render, and the leave then goes to the handler the element has at\nthat point. Nothing is sent once the element's `dragleave` handler is\nremoved or its component is gone.\n\n`dragover` is for an active drop target that needs the pointer's\nposition, such as a list reordered by halves of its items. The host\nsends at most one per animation frame, only when the position changed,\nand drops a queued one when the target stops being active, goes away,\nstops accepting the drag after a render or the drag ends.\n\n**Example** (A drop target for todos)\n\n```ts\nimport type { Html } from \"@effect/ui/html\"\n\ndeclare const h: Html.Tags<string>\n\nconst column = h.section\n  .dropTarget({ accepts: [\"application/x-todo\"], dropEffect: \"move\" })\n  .on(\"drop\", ({ data }) => data[\"application/x-todo\"])\n```"
+          "description": "Makes this element a drop target for drags carrying one of the\n`accepts` types. Requires `on(\"drop\", handler)` without options; call\nthem in either order. Calling `dropTarget` again replaces its options\nand keeps the handler.\n\n**Details**\n\nWhile an accepted drag is over the target, the host cancels `dragenter`\nand `dragover` so the browser allows the drop, and shows `dropEffect`. A\ndrag it doesn't accept is left alone, so the browser shows that it can't\nbe dropped and no `drop` comes. The drop's default is always cancelled,\nwhatever the handler returns, so a handler that returns `undefined`\nstill stops a dropped file from opening in the page.\n\nThe active drop target is the innermost one on the pointer's path that\naccepts the drag. Unlike `pointerenter`, `dragenter` and `dragleave` go\nto the active target only: moving between its children sends nothing,\nand moving into a nested target leaves the outer one.\n\nThe active target is worked out from the drag's events, not from\nrendering. After a `dragenter`, one `dragleave` follows when a later\ndrag event finds the drag over another target or none, the drag leaves\nthe window, is dropped (after `drop`) or ends. A render that removes\nthe target's `drop` handler or changes what it accepts takes effect on\nthe next `dragenter` or `dragover`, or when the drag ends, not during\nthe render, and the leave then goes to the handler the element has at\nthat point. Nothing is sent once the element's `dragleave` handler is\nremoved or its component is gone.\n\n`dragover` is for an active drop target that needs the pointer's\nposition, such as a list reordered by halves of its items. The host\nsends at most one per animation frame, only when the position changed,\nand drops a queued one when the target stops being active, goes away,\nstops accepting the drag after a render or the drag ends.\n\n**Example** (A drop target for todos)\n\n```ts\nimport type { Html } from \"@effect/ui/html\"\n\ndeclare const h: Html.Tags<string>\n\nconst column = h.section\n  .dropTarget({ accepts: [\"application/x-todo\"], dropEffect: \"move\" })\n  .on(\"drop\", ({ data }) => data[\"application/x-todo\"])\n```"
+        },
+        {
+          "name": "attr",
+          "optional": false,
+          "type": "this",
+          "description": "Sets an attribute, or removes it with `undefined`."
+        },
+        {
+          "name": "attrs",
+          "optional": false,
+          "type": "this",
+          "description": "Sets several attributes, removing any whose value is `undefined`."
+        },
+        {
+          "name": "pipe",
+          "optional": false,
+          "type": "Pipe<this>",
+          "description": "Passes the builder through functions in turn: `.pipe(f, g)` is\n`pipe(builder, f, g)`, so a combinator chains like a method and the\nbuilder keeps its class. On a callable root such as `h.div`, the\nfunctions get its builder."
         },
         {
           "name": "elementKey",
@@ -4803,10 +4815,10 @@
           "description": "The attributes set with `attr` or `attrs`."
         },
         {
-          "name": "props",
+          "name": "elementProps",
           "optional": false,
           "type": "Readonly<Record<string, unknown>>",
-          "description": "The properties set with `prop`."
+          "description": "The properties set with `prop` or `props`."
         },
         {
           "name": "handlers",
@@ -4881,6 +4893,12 @@
           "description": "Phantom: the element's tag as the vocabulary declares it, which a part\nof a headless component checks. `string` when it isn't known, as for\n`h.el`."
         },
         {
+          "name": "~Add",
+          "optional": true,
+          "type": "unknown",
+          "description": "Phantom: the requirements `WithRequirements` adds."
+        },
+        {
           "name": "tag",
           "optional": false,
           "type": "string",
@@ -4893,28 +4911,34 @@
           "description": "Keeps this element's node when its siblings move. Unique among siblings."
         },
         {
-          "name": "attr",
-          "optional": false,
-          "type": "this",
-          "description": "Sets an attribute, or removes it with `undefined`."
-        },
-        {
-          "name": "attrs",
-          "optional": false,
-          "type": "this",
-          "description": "Sets multiple attributes, removing any whose value is `undefined`."
-        },
-        {
           "name": "prop",
           "optional": false,
           "type": "this",
-          "description": "Sets a property. The host decides what it means."
+          "description": "Sets a property. The host decides what it means. For built-in elements,\nthe HTML host removes the reflected attribute when a URL property is set\nto a `javascript:` or `vbscript:` URL; see `Html`. The HTML server\nrenders only the controlled properties, so set what the served HTML needs,\nsuch as `hidden` or `disabled`, with `attr`."
+        },
+        {
+          "name": "props",
+          "optional": false,
+          "type": "this",
+          "description": "Sets multiple properties, as one `prop` call per own key in order."
         },
         {
           "name": "ref",
           "optional": false,
           "type": "this",
           "description": "Names this element for ref Commands, which reach it through\n`Renderer.Refs` within the instance that renders it. A ref declared for\nanother kind of node doesn't compile."
+        },
+        {
+          "name": "onMount",
+          "optional": false,
+          "type": "WithRequirements<This, R2>",
+          "description": "Starts `mount` with this element's host node after it's committed (just\nbefore, for a mount made with `beforeCommit`), in a Scope that closes\nwhen the element goes and survives patches. A message it ends with comes\nback to the component, and one that ends with `Component.noop` sends\nnothing and logs no `Update`. Its requirements join the component's.\n\n**Details**\n\n`mount` is an issued mount: a definition from `Mount.make` called with\nits args, and mapped to the component's message with `Mount.map` when\nits result isn't one. A mount whose body needs another kind of host node\nthan this element's doesn't compile.\n\nThe body runs once per element. A later render's args reach it through\nits `changes` Stream, when they differ by the args Schema's equivalence.\nA render that gives the element a mount of another definition stops the\nrunning one and starts the new one, and a render without a mount stops\nit.\n\nA defect fails the instance. It never runs on the server or on a host that\ndoesn't run mounts, such as `TestHost`, where a test sends the message\nitself. It returns the builder's own class.\n\n**Gotchas**\n\nAn element takes one mount: calling `onMount` again throws. A mount from\n`Mount.make` ends with one message. One that sends messages as it goes,\nsuch as a widget's events, is defined with `Mount.makeStream`.\n\nA body that is an `Effect<void>` doesn't compile here, because a `void`\ntype can hold any value, which would be sent as a message. When there is\nnothing to report, use `Effect.as(Component.noop)`. This sends no message;\nthe log records the body's completion as `MountEnded` with `silent: true`.\nRejects any other mount result, with a type error that says what to end\nit with."
+        },
+        {
+          "name": "forward",
+          "optional": false,
+          "type": "WithRequirements<This, R2>",
+          "description": "Lets a chain land on an element that sits below the root of what is\nrendered. `place` gets the finished element, with everything chained\nafter this call and its children in it, and returns the element to\nrender: one around it, or the finished element itself.\n\n**When to use**\n\nUse when a function takes a builder and returns it, and the element\nneeds markup around it, or the function's own attributes written after\nthe caller's.\n\n**Details**\n\n`place` runs when the builder becomes an element: as another element's\nchild, or as what a view returns. What it returns has to be an\nelement, and the requirements of what it adds join this element's.\n\nThe finished element is still a builder. `place` can read what the\ncaller chained, such as `node.handlers`, and write attributes after\nit. Children it adds come after the caller's.\n\nA key set on the builder, before or after this call, goes on the\nelement `place` returns, as siblings are matched by their outermost\nnode. The ref, the mount and the handlers stay on the finished element.\n\nA builder can hold several of these functions, from this method and\nfrom the parts applied to it. The last one set runs first, and building\nthe finished element it gets runs the one before. So the last call's\nmarkup is outermost, and the first call writes its attributes last.\n\n**Example** (A frame around the caller's input)\n\n```ts import.meta.vitest\nimport { View } from \"@effect/ui\"\nimport { Html } from \"@effect/ui/html\"\n\nconst h = View.makeHelper<never, {}, Html.Elements>({}, Html)\n\n// The class and the attribute land on the input, inside the frame.\nconst framed = h.input.forward((node) => h.div.class(\"frame\").children(node))\nconst frame = View.build(framed.class(\"amount\").attr(\"inputmode\", \"decimal\"), [])\n\nif (frame.tag !== \"div\" || frame.attrs.class !== \"frame\") throw new Error(\"the frame isn't outermost\")\n```"
         }
       ]
     },
@@ -5454,6 +5478,12 @@
           "description": ""
         },
         {
+          "name": "live",
+          "optional": true,
+          "type": "string",
+          "description": "Politely announced, such as releaseOnStatusChange's announcement."
+        },
+        {
           "name": "maxFiles",
           "optional": true,
           "type": "number",
@@ -5476,12 +5506,6 @@
           "optional": true,
           "type": "string",
           "description": ""
-        },
-        {
-          "name": "live",
-          "optional": true,
-          "type": "string",
-          "description": "Politely announced, such as releaseOnStatusChange's announcement."
         }
       ]
     },

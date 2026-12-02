@@ -215,7 +215,7 @@ function cellAttributes<R>(
   };
 }
 
-const sortDirection = (sort: false | 'asc' | 'desc') =>
+const sortDirection = (sort: false | 'asc' | 'desc'): 'ascending' | 'descending' | 'none' =>
   sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : 'none';
 
 function HeaderRow<R>(h: H, model: DataTableModel, props: EffectProps<R>, table: Engine<R>) {
@@ -668,7 +668,7 @@ function TableFrame<R>(
         'data-row-carried': carried.has(row.id) ? '' : undefined,
         'data-context-open': model.context?.rowId === row.id ? '' : undefined,
         'data-selectable': String(row.getCanSelect() && columns.some((c) => c.id === 'select')),
-        'aria-selected': String(row.getIsSelected()),
+        'aria-selected': `${row.getIsSelected()}`,
         tabindex: interactive ? (index === 0 ? '0' : '-1') : undefined,
       })
       .children(
@@ -775,7 +775,7 @@ function TableFrame<R>(
     .class(tableStyle.element(dt.element))
     .attrs({
       'aria-label': props.label,
-      'aria-busy': String(!!props.loading),
+      'aria-busy': `${!!props.loading}`,
       ...(props.reorderRows || props.reorderColumns
         ? (({ role: _role, ...attrs }) => attrs)(
             droppableAttributes(

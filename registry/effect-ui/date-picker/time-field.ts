@@ -264,7 +264,7 @@ export const TimeField = Html.component({
                     size: '1',
                     role: 'combobox',
                     'aria-label': props.label,
-                    'aria-expanded': String(model.edit.isOpen),
+                    'aria-expanded': `${model.edit.isOpen}`,
                     'aria-autocomplete': 'list',
                     'aria-controls': model.edit.isOpen ? listId : undefined,
                     'aria-activedescendant':
@@ -378,7 +378,7 @@ export const TimeField = Html.component({
                                 .class(dateStyle.timeOption)
                                 .attrs({
                                   role: 'option',
-                                  'aria-selected': String(index === selected),
+                                  'aria-selected': `${index === selected}`,
                                   'data-active': String(index === active),
                                 })
                                 .on('click', edited(Edit.make.Picked(index)))

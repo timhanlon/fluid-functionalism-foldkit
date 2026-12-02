@@ -55,7 +55,7 @@ export function ThinkingHeader<Msg>(h: Html.H<Msg>, props: ThinkingHeaderProps<M
     .attrs({
       type: 'button',
       tabindex: '0',
-      'aria-expanded': String(props.open),
+      'aria-expanded': `${props.open}`,
       'aria-controls': `${props.id}-panel`,
       'data-open': String(props.open),
     });

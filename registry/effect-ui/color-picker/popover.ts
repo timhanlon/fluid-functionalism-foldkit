@@ -211,7 +211,7 @@ export const ColorPickerPopover = Html.component({
                       .attrs({ 'aria-haspopup': 'dialog', 'data-open': String(model.open) }),
                   })
                   .children(content),
-            popover.portal(h.dialog.key('portal'))?.children(
+            popover.portal(h.div.key('portal'))?.children(
               popover
                 .positioner(h.div.attr('data-popup-positioner', '').class(popupStyle.positioner))
                 .children(

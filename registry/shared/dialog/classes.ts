@@ -21,8 +21,8 @@ const surfaces = [
 ];
 const motion =
   'transition-[opacity,scale] duration-250 ease-[linear(0,0.3878,0.7777,0.9458,0.9946,1.0029,1.0021,1)] data-[leave]:duration-160 data-[leave]:ease-out data-[ending-style]:duration-160 data-[ending-style]:ease-out data-[closed]:opacity-0 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-reduce:transition-none';
-export const dialog =
-  'm-0 overflow-visible text-foreground [&:not([open]):not(:popover-open)]:hidden [&:popover-open]:block';
+export const portal = 'm-0 overflow-visible text-foreground';
+export const dialog = portal + ' [&:not([open]):not(:popover-open)]:hidden [&:popover-open]:block';
 export const backdrop = (fixed: boolean) =>
   cn(
     fixed ? 'fixed' : 'absolute',

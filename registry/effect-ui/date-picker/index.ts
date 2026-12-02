@@ -691,7 +691,7 @@ export const DatePicker = Html.component({
             return h.button
               .attr('data-slot', 'date-picker-preset')
               .class(dateStyle.preset)
-              .attrs({ type: 'button', 'aria-pressed': String(active) })
+              .attrs({ type: 'button', 'aria-pressed': `${active}` })
               .on('click', M.ClickedPreset({ index }))
               .children(
                 h.span
@@ -847,7 +847,7 @@ export const DatePicker = Html.component({
                             spellcheck: 'false',
                             role: 'combobox',
                             'aria-label': props.label ?? placeholder,
-                            'aria-expanded': String(shown),
+                            'aria-expanded': `${shown}`,
                             'aria-haspopup': 'dialog',
                             'aria-controls': shown ? panelId(props.id) : undefined,
                             placeholder,
@@ -875,7 +875,7 @@ export const DatePicker = Html.component({
                   .class(dateStyle.trigger)
                   .attrs({
                     type: 'button',
-                    'aria-expanded': String(model.open),
+                    'aria-expanded': `${model.open}`,
                     'aria-controls': shown ? panelId(props.id) : undefined,
                     'aria-haspopup': 'dialog',
                     'data-open': String(model.open),

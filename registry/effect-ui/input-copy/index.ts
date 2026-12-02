@@ -223,8 +223,12 @@ export const InputCopyNoDeps = InputCopyDef.make({
         'data-animated': String(model.visualRevision > 0),
         'data-disabled': props.disabled ? '' : undefined,
       })
-      .on('mouseenter', InputCopyMessage.EnteredRow())
-      .on('mouseleave', InputCopyMessage.LeftRow())
+      .on('pointerenter', (event) =>
+        event.pointerType !== 'touch' ? InputCopyMessage.EnteredRow() : undefined,
+      )
+      .on('pointerleave', (event) =>
+        event.pointerType !== 'touch' ? InputCopyMessage.LeftRow() : undefined,
+      )
       .children(
         props.label
           ? h.span

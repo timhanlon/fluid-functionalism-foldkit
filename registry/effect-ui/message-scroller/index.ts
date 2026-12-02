@@ -194,7 +194,7 @@ export function MessageScrollerContent<Msg>(
     .attrs({
       'data-ms-content': '',
       role: 'log',
-      'aria-busy': props.busy === undefined ? undefined : String(props.busy),
+      'aria-busy': props.busy === undefined ? undefined : `${props.busy}`,
     })
     .children(props.children);
 }

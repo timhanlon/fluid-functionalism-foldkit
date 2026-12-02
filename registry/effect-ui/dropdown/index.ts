@@ -42,6 +42,18 @@ export const Selection = Schema.Union([
 ]);
 export type Selection = typeof Selection.Type;
 
+function checkedOf(item: DropdownItem, selection?: Selection) {
+  if (item.action) return undefined;
+  switch (selection?.mode) {
+    case 'single':
+      return selection.value === item.value;
+    case 'multiple':
+      return selection.values.includes(item.value);
+    default:
+      return undefined;
+  }
+}
+
 export const FluidMenuProps = Schema.Struct({
   items: Schema.Array(DropdownItem),
   label: Schema.String,
@@ -194,7 +206,12 @@ export const FluidMenu = Html.component({
     const props = p.props;
     const shown = visibleItems(props, model.query);
     const rows = [
-      ...shown.items.map(({ value, label, disabled }) => ({ value, label, disabled })),
+      ...shown.items.map((item) => ({
+        value: item.value,
+        label: item.label,
+        disabled: item.disabled,
+        checked: checkedOf(item, props.selection),
+      })),
       ...(shown.create ? [{ value: shown.create.value, label: shown.create.label }] : []),
     ];
     return p.child(KitMenu, {
@@ -230,7 +247,9 @@ export const FluidMenu = Html.component({
         shown,
         query: model.query,
         hoverTrigger: p.part('button', (b) =>
-          b.on('mouseenter', FluidMenuMessage.HoveredTrigger()),
+          b.on('pointerenter', (event) =>
+            event.pointerType !== 'touch' ? FluidMenuMessage.HoveredTrigger() : undefined,
+          ),
         ),
       }),
     });
@@ -364,14 +383,6 @@ function submenuRow<Msg>(
   // Foldkit's tree reports the values along the path.
   const childTrail = [...trail, item.value];
   const selection = options.childSelection?.(childTrail) ?? { mode: 'none' as const };
-  const checkedOf = (kid: DropdownItem) =>
-    kid.action
-      ? undefined
-      : selection.mode === 'single'
-        ? selection.value === kid.value
-        : selection.mode === 'multiple'
-          ? selection.values.includes(kid.value)
-          : undefined;
   return FluidMenu(h, {
     key: `submenu-${item.value}`,
     props: {
@@ -393,8 +404,13 @@ function submenuRow<Msg>(
       Opened: () => undefined,
       Closed: () => undefined,
     },
-    view: (submenu) =>
-      h.div.class('contents').children(
+    view: (submenu) => {
+      // Radio rows sit in the kit's radio group, which takes no box.
+      const radios = (rows: View.Children<Msg, Scope.Scope>) =>
+        selection.mode === 'single'
+          ? submenu.radioGroup(h.div.key('radios').class('contents')).children(rows)
+          : rows;
+      return h.div.class('contents').children(
         menu
           .item({
             element: submenu.submenuTrigger(
@@ -440,50 +456,51 @@ function submenuRow<Msg>(
                   .class(popupStyle.viewport, 'scroll-fade')
                   .onMount(PopupVisuals({}))
                   .children(
-                    kids.map((kid, kidIndex) => {
-                      const grandkids = kid.children;
-                      if (grandkids?.length)
-                        return submenuRow(
-                          h,
-                          submenu,
-                          options,
-                          strip(kid),
-                          kidIndex,
-                          grandkids,
-                          childTrail,
+                    radios(
+                      kids.map((kid, kidIndex) => {
+                        const grandkids = kid.children;
+                        if (grandkids?.length)
+                          return submenuRow(
+                            h,
+                            submenu,
+                            options,
+                            strip(kid),
+                            kidIndex,
+                            grandkids,
+                            childTrail,
+                          );
+                        const checked = checkedOf(kid, selection);
+                        const element = h.div
+                          .key(kid.value)
+                          .attr('data-popup-row', '')
+                          .class(popupStyle.row)
+                          .attrs({
+                            'data-dropdown-index': String(kidIndex),
+                            'data-dropdown-label': kid.label,
+                            'aria-label': kid.label,
+                          });
+                        // A single pick closes the whole tree, as Foldkit's
+                        // does, so the radio closes on click like a plain item.
+                        const part =
+                          checked === undefined
+                            ? submenu.item({ element, value: kid.value })
+                            : selection.mode === 'single'
+                              ? submenu.radioItem({ element, value: kid.value, closeOnClick: true })
+                              : submenu.checkboxItem({ element, value: kid.value });
+                        return part.children(
+                          RowContent(h, {
+                            label: kid.label,
+                            icon: options.itemIcon?.(kid),
+                            check: checked !== undefined && props.checkmarks !== false,
+                          }),
                         );
-                      const checked = checkedOf(kid);
-                      const element = h.div
-                        .key(kid.value)
-                        .attr('data-popup-row', '')
-                        .class(popupStyle.row)
-                        .attrs({
-                          'data-dropdown-index': String(kidIndex),
-                          'data-dropdown-label': kid.label,
-                          'aria-label': kid.label,
-                        });
-                      // A single pick closes the whole tree, as Foldkit's
-                      // does: a plain item, marked as a radio.
-                      const part =
-                        checked === undefined
-                          ? submenu.item({ element, value: kid.value })
-                          : selection.mode === 'single'
-                            ? submenu
-                                .item({ element, value: kid.value })
-                                .attrs({ role: 'menuitemradio', 'aria-checked': String(checked) })
-                            : submenu.checkboxItem({ element, value: kid.value, checked });
-                      return part.children(
-                        RowContent(h, {
-                          label: kid.label,
-                          icon: options.itemIcon?.(kid),
-                          check: checked !== undefined && props.checkmarks !== false,
-                        }),
-                      );
-                    }),
+                      }),
+                    ),
                   ),
               ),
           ),
-      ),
+      );
+    },
   });
 }
 
@@ -497,19 +514,11 @@ function layout<Msg>(
   const selection = props.selection ?? { mode: 'none' as const };
   const shownItems = menu.shown.items;
   const groups = [...new Set(shownItems.map((item) => item.group ?? ''))];
-  const checkedOf = (item: DropdownItem) =>
-    item.action
-      ? undefined
-      : selection.mode === 'single'
-        ? selection.value === item.value
-        : selection.mode === 'multiple'
-          ? selection.values.includes(item.value)
-          : undefined;
   const row = (item: DropdownItem) => {
     const index = shownItems.indexOf(item);
     const kids = options.childrenOf?.(item);
     if (kids?.length) return submenuRow(h, menu, options, item, index, kids, trail);
-    const checked = checkedOf(item);
+    const checked = checkedOf(item, selection);
     const element = h.div
       .key(item.value)
       .attr('data-popup-row', '')
@@ -522,13 +531,11 @@ function layout<Msg>(
     const part =
       checked === undefined
         ? menu.item({ element, value: item.value, closeOnClick: !props.keepOpen })
-        : menu.checkboxItem({ element, value: item.value, checked });
-    // A single selection reads as radios, as Foldkit's did.
-    const roled =
-      checked !== undefined && selection.mode === 'single'
-        ? part.attr('role', 'menuitemradio')
-        : part;
-    return roled.children(
+        : selection.mode === 'single'
+          ? // A single selection reads as radios; its group is the radio group.
+            menu.radioItem({ element, value: item.value })
+          : menu.checkboxItem({ element, value: item.value });
+    return part.children(
       RowContent(h, {
         label: item.label,
         destructive: item.destructive,

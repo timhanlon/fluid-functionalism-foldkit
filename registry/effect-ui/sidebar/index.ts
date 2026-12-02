@@ -518,7 +518,7 @@ function Desktop<Msg, C extends View.Children<Msg>>(
                 h.button.key('peek-strip').attrs({
                   type: 'button',
                   'aria-label': 'Peek sidebar',
-                  'aria-expanded': String(sidebar.isPeeking),
+                  'aria-expanded': `${sidebar.isPeeking}`,
                   'data-sidebar': 'peek-strip',
                 }),
               )
@@ -786,7 +786,7 @@ export function SidebarGroup<
               h.button.key('label').attrs({
                 type: 'button',
                 'data-sidebar': 'group-label',
-                'aria-expanded': String(open),
+                'aria-expanded': `${open}`,
                 'aria-controls': contentId,
               }),
               key,

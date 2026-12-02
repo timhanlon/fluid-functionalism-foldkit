@@ -532,8 +532,12 @@ export const ColorPicker = Html.component({
           .id(id)
           .attr('data-slot', 'color-picker-cell')
           .class(cpStyle.cell)
-          .on('mouseenter', M.EnteredField({ key: tipKey }))
-          .on('mouseleave', M.LeftField())
+          .on('pointerenter', (event) =>
+            event.pointerType !== 'touch' ? M.EnteredField({ key: tipKey }) : undefined,
+          )
+          .on('pointerleave', (event) =>
+            event.pointerType !== 'touch' ? M.LeftField() : undefined,
+          )
           .on('mousedown', M.LeftField())
           .children(
             h.div
@@ -619,7 +623,7 @@ export const ColorPicker = Html.component({
         .attrs({
           type: 'button',
           'aria-label': label ?? `Select color ${color}`,
-          'aria-pressed': String(index === selectedSwatch),
+          'aria-pressed': `${index === selectedSwatch}`,
         })
         .on('click', M.ClickedSwatch({ color }))
         .children(

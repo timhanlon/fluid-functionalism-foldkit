@@ -54,13 +54,13 @@ export function buttonAttributes<Msg>(props: ButtonProps<Msg>) {
       buttonActive(props.active, props['aria-expanded'], props['aria-haspopup']),
     ),
     ...(props['aria-expanded'] !== undefined
-      ? { 'aria-expanded': String(props['aria-expanded']) }
+      ? { 'aria-expanded': `${props['aria-expanded']}` as const }
       : {}),
     ...(props['aria-haspopup'] !== undefined
-      ? { 'aria-haspopup': String(props['aria-haspopup']) }
+      ? { 'aria-haspopup': `${props['aria-haspopup']}` as const }
       : {}),
     'data-loading': String(!!props.loading),
-    'aria-busy': props.loading ? 'true' : undefined,
+    'aria-busy': props.loading ? ('true' as const) : undefined,
     ...(!iconOnly && props.shortcut?.length
       ? { 'aria-keyshortcuts': ariaKeyShortcuts(props.shortcut) }
       : {}),

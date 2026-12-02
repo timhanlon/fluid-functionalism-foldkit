@@ -315,7 +315,7 @@ export const FluidTooltipGroup = Html.component({
   model: Schema.Struct({ side: Schema.NullOr(GroupSide) }),
   message: FluidTooltipGroupMessage,
   shares: {
-    value: (model: { readonly side: GroupSide | null }, props: FluidTooltipGroupProps) => ({
+    value: ({ model, props }) => ({
       side: model.side,
       delay: props.delayDuration ?? 200,
     }),

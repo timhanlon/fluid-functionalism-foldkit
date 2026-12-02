@@ -236,7 +236,7 @@ export const AskUserQuestions = Html.component({
           placeholder: free
             ? (q.freeTextPlaceholder ?? 'Type your answer…')
             : (q.otherPlaceholder ?? 'Describe in your own words…'),
-          'aria-invalid': String(!!error),
+          'aria-invalid': `${!!error}`,
           'aria-describedby': error ? `${key}-error` : undefined,
         })
         .value(text)
@@ -349,7 +349,7 @@ export const AskUserQuestions = Html.component({
         .class(style.option(compact, q, props.radius))
         .attrs({
           role: q.multiSelect ? 'checkbox' : 'radio',
-          'aria-checked': String(checked),
+          'aria-checked': `${checked}`,
           tabindex: i === tabStop ? '0' : '-1',
           'data-auq-option': optionId,
           'data-joins-next': joinsNext ? '' : undefined,

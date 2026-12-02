@@ -491,7 +491,7 @@ export const Calendar = Html.component({
         .class(calStyle.cell)
         .attrs({
           role: 'gridcell',
-          'aria-selected': String(selected),
+          'aria-selected': `${selected}`,
           'data-day': key(date),
           'data-outside': String(outside),
           'data-hidden': String(hidden),

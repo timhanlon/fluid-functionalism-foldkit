@@ -6,13 +6,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@effect/platform-browser": "4.1.6",
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@7cb5f87",
-    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@7cb5f87",
+    "@effect/platform-browser": "4.2.0",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
     "@foldkit/ui": "0.171.0",
     "@tanstack/table-core": "8.21.3",
     "clsx": "2.1.1",
-    "effect": "4.1.6",
+    "effect": "4.2.0",
     "foldkit": "0.171.0",
     "motion": "14.7.1",
     "pdfjs-dist": "6.2.108",
@@ -24,7 +24,7 @@
     "@types/node": "22.19.15",
     "diff": "9.0.0",
     "tailwindcss": "4.2.2",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "vite": "8.2.4"
   },
   "packageManager": "pnpm@10.33.0"

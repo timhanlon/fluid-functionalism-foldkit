@@ -136,7 +136,7 @@ export function SidebarApp<Msg, C extends View.Input<Msg, any>>(
                     id: triggerId,
                     type: 'button',
                     'aria-haspopup': 'dialog',
-                    'aria-expanded': String(open),
+                    'aria-expanded': `${open}`,
                   })
                   .on('click', props.onOpenDrawer)
                   .children('Open navigation'),

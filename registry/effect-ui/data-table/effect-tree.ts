@@ -52,7 +52,7 @@ export function TreeCell<T>(
             className: `relative z-[1] flex size-6 shrink-0 items-center justify-center text-muted-foreground outline-none transition-colors duration-80 hover:bg-hover hover:text-foreground [&_svg]:stroke-[1.75] ${props.radius === 'sharp' ? 'rounded-[1px]' : 'rounded-[4px]'}`,
             onPress: M.ReportedTable({ action: { _tag: 'RowExpanded', rowId: row.id } }),
             // After the Fluid button's own attributes: the row keeps the tab stop.
-          }).attrs({ tabindex: '-1', 'aria-expanded': String(expanded) }),
+          }).attrs({ tabindex: '-1', 'aria-expanded': `${expanded}` }),
       })
     : h.span
         .attr('data-slot', 'data-table-expander-space')

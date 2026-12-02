@@ -247,8 +247,12 @@ export const Breadcrumb = Html.component({
           },
           anchored: element
             .id(id)
-            .on('mouseenter', M.EnteredLink({ key }))
-            .on('mouseleave', M.LeftLink())
+            .on('pointerenter', (event) =>
+              event.pointerType !== 'touch' ? M.EnteredLink({ key }) : undefined,
+            )
+            .on('pointerleave', (event) =>
+              event.pointerType !== 'touch' ? M.LeftLink() : undefined,
+            )
             .on('focus', M.EnteredLink({ key }))
             .on('blur', M.LeftLink())
             .children(children),

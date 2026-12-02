@@ -45,7 +45,11 @@ export function Textarea<Msg>(h: Html.H<Msg>, props: TextareaProps<Msg>) {
     .disabled(!!props.disabled);
   const { onInput } = props;
   const control =
-    props.value !== undefined ? textarea.value(props.value) : textarea.children(props.defaultValue);
+    props.value !== undefined
+      ? textarea.value(props.value)
+      : props.defaultValue === undefined
+        ? textarea
+        : textarea.prop('defaultValue', props.defaultValue);
   return onInput && !props.disabled && !props.readOnly
     ? control.on('input', ({ value }) => onInput(value))
     : control;

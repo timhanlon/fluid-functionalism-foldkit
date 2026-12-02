@@ -74,12 +74,12 @@ export function Accordion<Msg>(h: Html.H<Msg>, props: AccordionProps<Msg>) {
                   .attr('data-slot', 'accordion-trigger')
                   .attrs({
                     type: 'button',
-                    'aria-expanded': String(open),
+                    'aria-expanded': `${open}`,
                     'aria-controls': panelId,
-                    'aria-disabled': String(
+                    'aria-disabled': `${
                       !!item.disabled ||
-                        (open && props.type !== 'multiple' && props.collapsible === false),
-                    ),
+                      (open && props.type !== 'multiple' && props.collapsible === false)
+                    }`,
                     'data-accordion-trigger': item.value,
                     'data-state': state,
                     'data-accordion-hover': '',

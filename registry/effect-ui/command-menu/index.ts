@@ -376,7 +376,7 @@ function layout<Msg>(h: Html.H<Msg>, menu: CommandParts, options: CommandMenuOpt
           .class(commandStyle.item(size, options.radius, isActive, item))
           .attrs({
             role: 'option',
-            'aria-selected': String(isActive),
+            'aria-selected': `${isActive}`,
             'aria-disabled': item.disabled ? 'true' : undefined,
             'data-fluid-hover-index': String(index),
             'data-value': item.value,

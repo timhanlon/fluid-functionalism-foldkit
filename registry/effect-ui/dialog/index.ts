@@ -83,7 +83,7 @@ export function Dialog<Msg, R = never>(h: Html.H<Msg>, props: DialogProps<Msg, R
               size: props.triggerSize ?? props.size,
               radius: props.radius,
             });
-      const portal = dialog.portal(h.dialog.attr('data-slot', 'dialog').class(styles.dialog));
+      const portal = dialog.portal(h.div.attr('data-slot', 'dialog').class(styles.portal));
       return h.div
         .attr('data-slot', 'dialog-root')
         .class('contents')
