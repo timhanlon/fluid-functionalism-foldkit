@@ -8,6 +8,8 @@ export interface HoverOptions {
   nearest?: boolean;
   itemSelector: string;
   ownsItem?: (item: HTMLElement) => boolean;
+  /** Ignore pointer and focus events bubbling from nested scopes. */
+  ownsTarget?: (target: EventTarget | null) => boolean;
   enabled?: () => boolean;
   onPick?: (index: number | null, point: { x: number; y: number } | null) => void;
   onWork?: (milliseconds: number) => void;
@@ -363,6 +365,7 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
     show(null, null);
   };
   const onMove = (e: PointerEvent) => {
+    if (options.ownsTarget && !options.ownsTarget(e.target)) return;
     pointerInside = true;
     if (e.pointerType !== 'touch') move(e.clientX, e.clientY, e.target);
   };
@@ -372,12 +375,14 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
   };
   const onFocus = (e: FocusEvent) => {
     if (options.focusHighlight === false) return;
+    if (options.ownsTarget && !options.ownsTarget(e.target)) return;
     const i = items.findIndex((item) => item.contains(e.target instanceof Node ? e.target : null));
     const item = items[i];
     if (item && !disabled(item)) show(i, null);
   };
   const onBlur = (e: FocusEvent) => {
     if (options.focusHighlight === false) return;
+    if (options.ownsTarget && !options.ownsTarget(e.target)) return;
     if (options.tabs && pointerInside) return;
     if (!(e.relatedTarget instanceof Node) || !container.contains(e.relatedTarget)) leave();
   };

@@ -35,11 +35,19 @@ export function mountPopup(element: HTMLElement): () => void {
   const scroll = mountScrollArea(root, { manageAria: false });
   const rowSelector =
     '[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],:is([data-popup-row],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option])';
-  const rows = () => [...viewport.querySelectorAll<HTMLElement>(rowSelector)];
+  const ownsRow = (row: HTMLElement) => row.closest('[data-popup-viewport]') === viewport;
+  const isDescendantPopup = (target: EventTarget | null) => {
+    if (!(target instanceof Element)) return false;
+    const popup = target.closest('[data-popup]');
+    return popup !== null && popup !== root;
+  };
+  const rows = () => [...viewport.querySelectorAll<HTMLElement>(rowSelector)].filter(ownsRow);
   const multiple = root.dataset.selection === 'multiple';
   const selections = multiple ? mountSelections(viewport, rows) : () => {};
   const hover = mountHover(viewport, {
     itemSelector: rowSelector,
+    ownsItem: ownsRow,
+    ownsTarget: (target) => !isDescendantPopup(target),
     axis: 'y',
     nearest: false,
     keyboardNavigation: false,
@@ -112,8 +120,10 @@ export function mountPopup(element: HTMLElement): () => void {
             (row) => row.hasAttribute('data-active') || row.hasAttribute('data-highlighted'),
           )
         : items[Number(root.dataset.heldIndex)];
+    const activeElement = document.activeElement;
     const ownsFocus =
-      root.contains(document.activeElement) || focusOwner === document.activeElement;
+      (root.contains(activeElement) && !isDescendantPopup(activeElement)) ||
+      focusOwner === activeElement;
     const keyboardNavigation =
       root.dataset.keyboardNavigation === undefined
         ? keyboard
@@ -145,6 +155,7 @@ export function mountPopup(element: HTMLElement): () => void {
       hover.leave();
   };
   const key = (event: KeyboardEvent) => {
+    if (isDescendantPopup(event.target)) return;
     if (
       [
         'ArrowDown',
@@ -162,7 +173,8 @@ export function mountPopup(element: HTMLElement): () => void {
       sync();
     }
   };
-  const pointer = () => {
+  const pointer = (event: PointerEvent) => {
+    if (isDescendantPopup(event.target)) return;
     keyboard = false;
     sync();
   };
