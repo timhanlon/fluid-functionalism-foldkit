@@ -144,6 +144,8 @@ export interface Props<T, V = unknown> extends Options<T> {
   readonly radius?: 'rounded' | 'pill' | 'sharp';
   readonly icons?: string;
   readonly rowHover?: boolean;
+  /** Drag a header's right edge, or press ←/→ on it, to set a width, 64px at
+   * the least. Double-click resets. */
   readonly resizeColumns?: boolean;
   readonly reorderColumns?: boolean;
   readonly cellAlign?: 'auto' | 'center' | 'top';

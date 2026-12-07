@@ -55,12 +55,15 @@ export function mountDropLine(
       if (kind === 'row')
         Object.assign(line.style, {
           left: `${box.left}px`,
-          top: `${(index < targets.length ? edge.top : edge.bottom) - 1}px`,
+          // 1px, over the rule between the two rows.
+          top: `${Math.round(index < targets.length ? edge.top : edge.bottom) - 1}px`,
           width: `${box.width}px`,
         });
       else
         Object.assign(line.style, {
-          left: `${Math.min(Math.max(index < targets.length ? edge.left : edge.right, box.left), box.right) - 1}px`,
+          // On the last pixel before the edge, where the resize line sits,
+          // and inside the table's box: past it the edge has scrolled away.
+          left: `${Math.min(Math.max(Math.round(index < targets.length ? edge.left : edge.right) - 1, box.left), box.right - 1)}px`,
           top: `${header!.top}px`,
           height: `${height}px`,
         });

@@ -30,6 +30,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
   const header = h.div(
     [h.Class(dStyle.search), h.DataAttribute('dropdown-search', '')],
     [
+      h.span([h.AriaHidden(true), h.Class(dStyle.searchHover)], []),
       props.searchIcon ?? icon('search', props.icons, h),
       Input.view(
         {

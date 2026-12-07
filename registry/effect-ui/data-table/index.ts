@@ -1,3 +1,4 @@
+import { returnsToActionsButton, settleActionsFocus } from '../../shared/data-table/actions-focus';
 import { admittedRows, admissionIds } from '../../shared/data-table/row-admission';
 import { PIN_CSS } from '../../shared/data-table/pin-css';
 import * as dt from '../../shared/data-table/classes';
@@ -10,13 +11,22 @@ import * as dStyle from '../../shared/dropdown/classes';
 // pointer, keyboard and geometry events.
 import { scrollClasses } from '../../shared/data-table/classes';
 import { viewport as scrollViewport } from '../../shared/scroll-area/classes';
-import { Command, Component, Mount, type View } from '@effect/ui';
+import { Command, Component, Mount, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import type { Column, Row, Table as Engine } from '@tanstack/table-core';
 import { Effect, Option, Queue, Schema, Stream, type Scope } from 'effect';
 import type { ButtonElement } from '@effect/ui-kit';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
+import { Tooltip } from '../tooltip';
+import {
+  rowMoveKeys,
+  rowMoveTip,
+  rowSelectKeys,
+  rowSelectTip,
+  selectAllTip,
+} from '../../shared/data-table/tooltips';
+import { isCellText } from '../../shared/data-table/cell-text';
 import {
   dragCommands,
   dragSubscriptions,
@@ -153,11 +163,27 @@ export const FocusElement = Command.make(
     }),
 );
 
+/** Once the actions menu closes, sends focus that returns to the Actions
+ * button on to the table's row (see actions-focus.ts). */
+export const SettleActionsFocus = Command.make(
+  'SettleActionsFocus',
+  { args: { id: Schema.String } },
+  ({ id }) =>
+    Effect.sync(() => {
+      if (typeof document !== 'undefined') settleActionsFocus(id);
+      return Component.noop;
+    }),
+);
+
 export const DataTableProps = Schema.Struct({
   id: Schema.String,
   config: Opaque<EffectProps<unknown>>(),
   /** Which slots the parent passed: a slot's outlet can't say. */
-  slotted: Schema.Struct({ toolbar: Schema.Boolean, emptyAction: Schema.Boolean }),
+  slotted: Schema.Struct({
+    toolbar: Schema.Boolean,
+    emptyAction: Schema.Boolean,
+    tools: Schema.optional(Schema.Boolean),
+  }),
   /** A parent's change to the table's own state (restore a saved view, a
    * page size, a playground setting, a scripted resize): applied once each
    * time `revision` changes. The table owns its state; this is the way in. */
@@ -243,14 +269,25 @@ function HeaderRow<R>(h: H, model: DataTableModel, props: EffectProps<R>, table:
             })
             .style(cell.style)
             .children(
-              Checkbox(h, {
-                id: `${model.id}-select-all`,
-                label: 'Select all rows',
-                checked: table.getIsAllRowsSelected(),
-                indeterminate: table.getIsSomeRowsSelected(),
-                onToggle: (selected) => M.ToggledAllRows({ selected }),
-                size: props.size,
-                radius: props.radius,
+              Tooltip(h, {
+                key: 'tip-select-all',
+                props: {
+                  content: selectAllTip(table),
+                  side: 'top',
+                  hoverable: false,
+                  radius: props.radius,
+                },
+                trigger: (element) =>
+                  Checkbox(h, {
+                    element,
+                    id: `${model.id}-select-all`,
+                    label: 'Select all rows',
+                    checked: table.getIsAllRowsSelected(),
+                    indeterminate: table.getIsSomeRowsSelected(),
+                    onToggle: (selected) => M.ToggledAllRows({ selected }),
+                    size: props.size,
+                    radius: props.radius,
+                  }),
               }),
             );
         if (utilityColumns.has(column.id))
@@ -420,25 +457,13 @@ function HeaderRow<R>(h: H, model: DataTableModel, props: EffectProps<R>, table:
                   'aria-label': `Resize ${label}`,
                   'aria-orientation': 'vertical',
                   'aria-valuenow': String(column.getSize()),
+                  'aria-valuemin': String(T.MIN_COLUMN_WIDTH),
                   'data-resize-column': column.id,
                 })
+                // ← / → step the width in the shared runtime (behaviour.ts).
                 .on(
                   'dblclick',
                   M.ReportedTable({ action: { _tag: 'ColumnReset', columnId: column.id } }),
-                )
-                .on(
-                  'keydown',
-                  ({ key }) =>
-                    key === 'ArrowLeft' || key === 'ArrowRight'
-                      ? M.ReportedTable({
-                          action: {
-                            _tag: 'ColumnResized',
-                            columnId: column.id,
-                            width: column.getSize() + (key === 'ArrowLeft' ? -16 : 16),
-                          },
-                        })
-                      : undefined,
-                  { preventDefault: true },
                 )
                 .children(h.span.class(dt.resizeLine))
             : null;
@@ -475,11 +500,12 @@ function DragHandle(
   itemId: string,
   containerId: string,
   index: number,
+  element: ButtonElement<Msg> = h.button,
 ) {
   const drag = which === 'row' ? model.rowDrag : model.columnDrag;
   const { role: _role, 'data-sortable-id': _sortable, ...attrs } = draggableAttributes(itemId);
   const item = { itemId, containerId, index };
-  return (h.button as ButtonElement<Msg>)
+  return element
     .attr(which === 'row' ? 'data-row-handle' : 'data-column-handle', '')
     .attrs(attrs)
     .style(draggableStyle)
@@ -519,35 +545,62 @@ function BodyCell<R>(
     .attr('data-slot', 'data-table-text')
     .class(dt.text)
     .children(rendered);
+  // The boxes and the grip name the next click (upstream 0a430b9); over the
+  // row above, so the pointer passes through to it.
   if (column.id === 'select')
-    contents = Checkbox(h, {
-      id: `${model.id}-select-${encodeURIComponent(row.id)}`,
-      label: `Select row ${row.id}`,
-      checked: row.getIsSelected(),
-      indeterminate: !row.getIsSelected() && row.getIsSomeSelected(),
-      disabled: !row.getCanSelect(),
-      onToggle: (selected) => M.ToggledRow({ rowId: row.id, selected }),
-      size: props.size,
-      radius: props.radius,
+    contents = Tooltip(h, {
+      key: `tip-select-${row.id}`,
+      props: {
+        content: rowSelectTip(row.getIsSelected()),
+        shortcut: [...rowSelectKeys],
+        side: 'top',
+        hoverable: false,
+        radius: props.radius,
+        disabled: !row.getCanSelect(),
+      },
+      trigger: (element) =>
+        Checkbox(h, {
+          element,
+          id: `${model.id}-select-${encodeURIComponent(row.id)}`,
+          label: `Select row ${row.id}`,
+          checked: row.getIsSelected(),
+          indeterminate: !row.getIsSelected() && row.getIsSomeSelected(),
+          disabled: !row.getCanSelect(),
+          onToggle: (selected) => M.ToggledRow({ rowId: row.id, selected }),
+          size: props.size,
+          radius: props.radius,
+        }),
     });
   else if (column.id === 'drag')
     contents =
       props.reorderRows && row.depth === 0
-        ? Button(h, {
-            element: DragHandle(
-              h,
-              model,
-              'row',
-              rowItemId(model.id, row.id),
-              model.rowDrag.id,
-              dragIndex,
-            ),
-            label: `Move row ${row.id}`,
-            className: `${dt.rowHandle} -my-(--table-cell-py) hidden h-[calc(1lh+2*var(--table-cell-py))] w-4 cursor-grab touch-none items-center justify-center text-foreground outline-none select-none [[data-row-reorder=true]_&]:flex [&>span:first-child]:hidden ${props.size === 'compact' ? '[&_svg]:size-3.5' : '[&_svg]:size-4'}`,
-            children: Icon<Msg>('grip-vertical', props.icons),
-            variant: 'ghost',
-            size: 'icon-compact',
-            radius: props.radius,
+        ? Tooltip(h, {
+            key: `tip-handle-${row.id}`,
+            props: {
+              content: rowMoveTip,
+              shortcut: rowMoveKeys(),
+              side: 'top',
+              hoverable: false,
+              radius: props.radius,
+            },
+            trigger: (element) =>
+              Button(h, {
+                element: DragHandle(
+                  h,
+                  model,
+                  'row',
+                  rowItemId(model.id, row.id),
+                  model.rowDrag.id,
+                  dragIndex,
+                  element,
+                ),
+                label: `Move row ${row.id}`,
+                className: `${dt.rowHandle} -my-(--table-cell-py) hidden h-[calc(1lh+2*var(--table-cell-py))] w-4 cursor-grab touch-none items-center justify-center text-foreground outline-none select-none [[data-row-reorder=true]_&]:flex [&>span:first-child]:hidden ${props.size === 'compact' ? '[&_svg]:size-3.5' : '[&_svg]:size-4'}`,
+                children: Icon<Msg>('grip-vertical', props.icons),
+                variant: 'ghost',
+                size: 'icon-compact',
+                radius: props.radius,
+              }),
           })
         : null;
   else if (column.id !== 'actions') {
@@ -585,6 +638,14 @@ function BodyCell<R>(
     .attrs({
       ...cell.attrs,
       'data-tree': inTree ? '' : undefined,
+      'data-text-editor': isCellText(
+        props.editable,
+        editor,
+        model.columnLines[column.id] ?? metaOf(column).lines ?? 1,
+        model.linkEditor === JSON.stringify([row.id, column.id]),
+      )
+        ? ''
+        : undefined,
       'data-check-revealed':
         column.id === 'select' ? String(row.getIsSelected() || row.getIsSomeSelected()) : undefined,
     })
@@ -769,6 +830,7 @@ function TableFrame<R>(
       'data-frozen-id': model.id,
       'data-selection-column': String(columns.some((column) => column.id === 'select')),
       'data-row-reorder': String(markers.reorder),
+      'data-fast-selection': String(!!model.selectDrag?.moving),
       'data-carried-check': String(markers.boxLeft >= 0 && props.rowHover !== false),
     },
   })
@@ -827,7 +889,7 @@ export const FluidDataTable = Html.component({
   model: DataTableModel,
   message: M,
   events: DataTableEvents,
-  slots: ['toolbar', 'views', 'filterActions', 'emptyAction'],
+  slots: ['toolbar', 'views', 'filterActions', 'emptyAction', 'tools'],
 }).make({
   init: ({ props }) => initModel(props.config, props.id),
   update: ($, message) => {
@@ -845,6 +907,9 @@ export const FluidDataTable = Html.component({
     };
     const act = (action: TableAction) => applied(apply($.model, props, action));
     const change = (fn: Parameters<typeof withTable>[2]) => $.set(withTable($.model, props, fn));
+    // The menu closing: focus stays on the Actions button only when a key
+    // pressed it.
+    const settles = $.model.actionsOpen && !returnsToActionsButton($.model.actionsKeyed);
     return M.match(message, {
       ReportedTable: ({ action }) => act(action),
       PickedMenuAction: ({ value }) => act(JSON.parse(value) as TableAction),
@@ -858,7 +923,11 @@ export const FluidDataTable = Html.component({
               FocusElement.make({ id: `${$.model.id}-g${$.model.generation}-search` }),
             ),
       BlurredSearch: () => $.evolve({ searchOpen: false }),
-      ClickedFilters: () => $.evolve({ filtersHidden: (hidden) => !hidden }),
+      // The reader's own press; a new filter showing the row doesn't emit.
+      ClickedFilters: () =>
+        $.evolve({ filtersHidden: (hidden) => !hidden }).emit(
+          DataTableEvents.FiltersHiddenChanged({ hidden: !$.model.filtersHidden }),
+        ),
       ClickedRemoveFilter: ({ columnId }) => act({ _tag: 'FilterRemoved', columnId }),
       PickedFilterDate: ({ columnId, value }) =>
         change((table) =>
@@ -885,6 +954,7 @@ export const FluidDataTable = Html.component({
             ? act({ _tag: 'ActionsOpened' })
             : $.model,
       ClickedSelectionActions: () => act({ _tag: 'ActionsOpened' }),
+      KeyedSelectionActions: () => act({ _tag: 'ActionsOpened', keyed: true }),
       OpenedPopup: ({ key }) => $.evolve({ open: (open) => ({ ...open, [key]: true }) }),
       ClosedPopup: ({ key }) =>
         $.evolve({
@@ -909,12 +979,16 @@ export const FluidDataTable = Html.component({
       },
       ClickedCancelMove: () => $.evolve({ pendingMove: null, confirmOpen: false }),
       RequestedCloseConfirm: () => $.evolve({ pendingMove: null, confirmOpen: false }),
-      RequestedCloseActions: () => $.evolve({ actionsOpen: false }),
+      RequestedCloseActions: () => {
+        const closed = $.evolve({ actionsOpen: false });
+        return settles ? closed.run(SettleActionsFocus.make({ id: $.model.id })) : closed;
+      },
       PickedSelectionAction: ({ value }) => {
         const ids = T.selectedLeafIds(engine(props, $.model.table));
-        return $.evolve({ actionsOpen: false }).emit(
+        const closed = $.evolve({ actionsOpen: false }).emit(
           DataTableEvents.SelectionAction({ rowIds: ids, action: value }),
         );
+        return settles ? closed.run(SettleActionsFocus.make({ id: $.model.id })) : closed;
       },
       PickedContextAction: ({ value }) =>
         $.model.context
@@ -957,8 +1031,9 @@ export const FluidDataTable = Html.component({
     const props = h.props.config;
     const original = engine(props, model.table);
     const instance = engine(props, drawnState(model, props));
+    const tools = h.props.slotted.tools;
     const toolbar =
-      props.title || props.filters || props.viewOptions || props.search
+      props.title || props.filters || props.viewOptions || props.search || tools
         ? h.div
             .attr('data-slot', 'data-table-toolbar')
             .class(dt.toolbar)
@@ -967,11 +1042,14 @@ export const FluidDataTable = Html.component({
               h.span.class('ml-auto'),
               h.div
                 .attr('data-slot', 'data-table-tools')
-                .class(dt.tools)
+                // With the parent's own tools, a group that ends the row
+                // (upstream ToolsGroup); else the tools sit in the toolbar.
+                .class(tools ? dt.toolsGroup : dt.tools)
                 .children(
                   props.filters ? FiltersPart(h, model, props, instance) : null,
                   props.viewOptions ? ViewOptionsPart(h, model, props, instance) : null,
                   props.search ? SearchPart(h, model, props) : null,
+                  tools ? h.slots.tools : null,
                 ),
             )
         : null;
@@ -1152,6 +1230,8 @@ export interface DataTableSlots<Parent> {
   readonly views?: View.Content<Parent, Scope.Scope>;
   readonly filterActions?: View.Content<Parent, Scope.Scope>;
   readonly emptyAction?: View.Content<Parent, Scope.Scope>;
+  /** The parent's own controls, last in the toolbar's tools (after the search). */
+  readonly tools?: View.Content<Parent, Scope.Scope>;
 }
 export interface DataTableOptions<Parent, R> {
   readonly key?: string;
@@ -1177,12 +1257,17 @@ export function DataTable<Parent, R>(h: Html.H<Parent>, options: DataTableOption
           | undefined
       )?.(event);
   const slots = options.slots ?? {};
+  // Slot content goes in as nodes: tsc can't check the parent's element
+  // builders against the slot types while Parent is generic ("excessively
+  // deep"); a Node carries the same Parent and nothing else.
+  const node = (content: View.Content<Parent, Scope.Scope> | undefined) =>
+    content === undefined ? null : View.toNode(content);
   return FluidDataTable(h, {
     key: options.key,
     props: {
       id: options.id,
       config: options.props as EffectProps<unknown>,
-      slotted: { toolbar: !!slots.toolbar, emptyAction: !!slots.emptyAction },
+      slotted: { toolbar: !!slots.toolbar, emptyAction: !!slots.emptyAction, tools: !!slots.tools },
       request: options.request,
       header: options.header,
     },
@@ -1196,12 +1281,14 @@ export function DataTable<Parent, R>(h: Html.H<Parent>, options: DataTableOption
       Undo: relay('Undo'),
       Redo: relay('Redo'),
       StateChanged: relay('StateChanged'),
+      FiltersHiddenChanged: relay('FiltersHiddenChanged'),
     },
     slots: {
-      toolbar: slots.toolbar ?? null,
-      views: slots.views ?? null,
-      filterActions: slots.filterActions ?? null,
-      emptyAction: slots.emptyAction ?? null,
+      toolbar: node(slots.toolbar),
+      views: node(slots.views),
+      filterActions: node(slots.filterActions),
+      emptyAction: node(slots.emptyAction),
+      tools: node(slots.tools),
     },
   });
 }

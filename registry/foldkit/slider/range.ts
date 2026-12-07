@@ -184,11 +184,16 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
         ],
         [
           h.span(
-            [h.DataAttribute('slot', 'slider-tooltip-bubble'), h.Class(style.tooltipBubble)],
+            [
+              h.DataAttribute('slot', 'slider-tooltip-bubble'),
+              h.DataAttribute('hover-value', String(model.low.lastHover)),
+              h.Class(style.tooltipBubble),
+            ],
             [format(model.low.lastHover)],
           ),
         ],
       ),
+      h.span([h.DataAttribute('slot', 'slider-step-tooltip'), h.Class(style.stepTooltipHost)], []),
       props.showValue !== false && (position === 'left' || position === 'top') ? display() : null,
       h.div(
         [h.DataAttribute('slot', 'slider-track'), h.Class(style.track), h.OnPointerDown(pointer)],

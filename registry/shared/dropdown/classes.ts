@@ -18,7 +18,12 @@ export const menu = (sub = false, className?: string) =>
     className,
   );
 export const search =
-  'group/search sticky top-0 z-20 -mx-1 -mt-1 mb-1 box-content flex shrink-0 items-center border-b border-border/60 py-1 bg-surface-3 h-9 gap-2 px-3 group-data-[size=compact]/popup:h-7 group-data-[size=compact]/popup:gap-1 group-data-[size=compact]/popup:px-2.5 cursor-text [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:size-4 group-data-[size=compact]/popup:[&>svg]:size-3.5 focus-within:[&>svg]:text-foreground focus-within:[&>svg]:stroke-2';
+  'group/search sticky top-0 z-20 -mx-1 -mt-1 mb-1 box-content flex shrink-0 items-center border-b border-border/60 py-1 bg-surface-3 h-9 gap-2 px-3 group-data-[size=compact]/popup:h-7 group-data-[size=compact]/popup:gap-1 group-data-[size=compact]/popup:px-2.5 cursor-text [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:transition-[color,stroke-width] [&>svg]:duration-80 [&>svg]:size-4 group-data-[size=compact]/popup:[&>svg]:size-3.5 hover:[&>svg]:text-foreground focus-within:[&>svg]:text-foreground focus-within:[&>svg]:stroke-2';
+/** Hover fill behind the search band: a row's fill and radius, inset 4px like
+ * a row (the band bleeds 4px into the popup's padding). It steps back while
+ * the field has focus, as Input's hover fill does. */
+export const searchHover =
+  'pointer-events-none absolute inset-1 -z-10 bg-transparent transition-[background-color] duration-80 group-hover/search:bg-hover group-focus-within/search:bg-transparent! rounded-lg group-data-[radius=sharp]/popup:rounded-[1px]';
 export const input =
   'min-w-0 flex-1 rounded-none bg-transparent text-foreground placeholder:text-muted-foreground outline-none font-[inherit] text-[length:var(--fs-body,13px)] leading-6 group-data-[size=compact]/popup:text-[length:var(--fs-body-compact,12px)] group-data-[size=compact]/popup:leading-5';
 export const empty =

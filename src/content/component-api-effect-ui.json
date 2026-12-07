@@ -3000,6 +3000,12 @@
           "optional": false,
           "type": "{ view: { readonly sorting: readonly { readonly id: string; readonly desc: boolean; }[]; readonly columnFilters: readonly { readonly id: string; readonly value: unknown; }[]; readonly columnVisibility: { readonly [x: string]: boolean; }; readonly columnOrder: readonly string[]; readonly globalFilter: unknown; readonly columnLines: { readonly [x: string]: 1 | 2 | \"wrap\"; }; }; pageSize: number }",
           "description": ""
+        },
+        {
+          "name": "FiltersHiddenChanged",
+          "optional": false,
+          "type": "{ hidden: boolean }",
+          "description": ""
         }
       ]
     },
@@ -3088,7 +3094,7 @@
           "name": "resizeColumns",
           "optional": true,
           "type": "boolean",
-          "description": ""
+          "description": "Drag a header's right edge, or press ←/→ on it, to set a width, 64px at\nthe least. Double-click resets."
         },
         {
           "name": "reorderColumns",
@@ -3372,7 +3378,7 @@
         {
           "name": "slotted",
           "optional": false,
-          "type": "{ readonly toolbar: boolean; readonly emptyAction: boolean; }",
+          "type": "{ readonly toolbar: boolean; readonly emptyAction: boolean; readonly tools?: boolean | undefined; }",
           "description": "Which slots the parent passed: a slot's outlet can't say."
         },
         {
@@ -3462,6 +3468,12 @@
           "optional": true,
           "type": "((event: { readonly _tag: \"StateChanged\"; readonly view: { readonly sorting: readonly { readonly id: string; readonly desc: boolean; }[]; readonly columnFilters: readonly { readonly id: string; readonly value: unknown; }[]; readonly columnVisibility: { readonly [x: string]: boolean; }; readonly columnOrder: readonly string[]; readonly globalFilter: unknown; readonly columnLines: { readonly [x: string]: 1 | 2 | \"wrap\"; }; }; readonly pageSize: number; }) => Parent | undefined)",
           "description": ""
+        },
+        {
+          "name": "FiltersHiddenChanged",
+          "optional": true,
+          "type": "((event: { readonly _tag: \"FiltersHiddenChanged\"; readonly hidden: boolean; }) => Parent | undefined)",
+          "description": ""
         }
       ]
     },
@@ -3491,6 +3503,12 @@
           "optional": true,
           "type": "View.Content<Parent, Scope.Scope>",
           "description": ""
+        },
+        {
+          "name": "tools",
+          "optional": true,
+          "type": "View.Content<Parent, Scope.Scope>",
+          "description": "The parent's own controls, last in the toolbar's tools (after the search)."
         }
       ]
     },
@@ -3802,7 +3820,7 @@
           "name": "resizeColumns",
           "optional": true,
           "type": "boolean",
-          "description": ""
+          "description": "Drag a header's right edge, or press ←/→ on it, to set a width, 64px at\nthe least. Double-click resets."
         },
         {
           "name": "reorderColumns",
@@ -8504,6 +8522,12 @@
           "optional": true,
           "type": "(item: HTMLElement) => boolean",
           "description": ""
+        },
+        {
+          "name": "ownsTarget",
+          "optional": true,
+          "type": "(target: EventTarget | null) => boolean",
+          "description": "Ignore pointer and focus events bubbling from nested scopes."
         },
         {
           "name": "enabled",

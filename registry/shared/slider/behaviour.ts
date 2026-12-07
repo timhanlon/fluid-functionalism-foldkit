@@ -1,5 +1,6 @@
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { fractionOfValue, nearestIndex, snapAndClamp } from './values';
+import { glides, mountStepHover } from './step-hover';
 
 export interface SliderVisualCallbacks {
   /** The mouse hovers the track at this value. */
@@ -122,6 +123,7 @@ export function mountSliderVisuals(
       : x / Math.max(1, width);
   };
   let hoverFrame = 0;
+  const stepHover = mountStepHover(root);
   const move = (event: PointerEvent) => {
     if (
       event.pointerType !== 'mouse' ||
@@ -162,6 +164,8 @@ export function mountSliderVisuals(
       root.style.setProperty('--slider-hover-left', `${Math.min(handleX, edge)}px`);
       root.style.setProperty('--slider-hover-width', `${Math.abs(edge - handleX)}px`);
       root.dataset.hoverDirection = cursor > handleX ? 'right' : 'left';
+      root.dataset.hoverGlide = String(glides({ compact, width, min, max, step, steps }));
+      stepHover.target(value, cursor);
       callbacks.hovered(value);
     });
   };
@@ -272,6 +276,7 @@ export function mountSliderVisuals(
     highMotion?.stop();
     highFillMotion?.stop();
     cancelAnimationFrame(hoverFrame);
+    stepHover.dispose();
     track.removeEventListener('pointerenter', hoverMove);
     track.removeEventListener('pointermove', hoverMove);
     track.removeEventListener('pointerleave', leave);

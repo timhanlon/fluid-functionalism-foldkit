@@ -147,16 +147,28 @@ export function moveColumn<T>(table: Table<T>, columnId: string, direction: -1 |
   );
 }
 
+/** The narrowest a column drags or steps to: room for a short header. */
+export const MIN_COLUMN_WIDTH = 64;
+/** Keyboard resizing moves a column this many px per arrow press. */
+export const RESIZE_STEP = 16;
+
+/** A width the reader dragged or stepped to. It stops at MIN_COLUMN_WIDTH,
+ * or at the column's own width when that is already narrower, so
+ * max(min(from, 64), width). Only the resized column: measured and saved
+ * widths pass as they are. */
 export function resizeColumn<T>(table: Table<T>, columnId: string, width: number): void {
   const column = table.getColumn(columnId);
-  if (column && Number.isFinite(width))
-    table.setColumnSizing((old) => ({
-      ...old,
-      [columnId]: Math.max(
-        Math.max(48, column.columnDef.minSize ?? 0),
-        Math.min(column.columnDef.maxSize ?? Number.MAX_SAFE_INTEGER, width),
-      ),
-    }));
+  if (!column || !Number.isFinite(width)) return;
+  const from = column.getSize();
+  const floored =
+    width >= MIN_COLUMN_WIDTH || width >= from ? width : Math.min(from, MIN_COLUMN_WIDTH);
+  table.setColumnSizing((old) => ({
+    ...old,
+    [columnId]: Math.max(
+      column.columnDef.minSize ?? 0,
+      Math.min(column.columnDef.maxSize ?? Number.MAX_SAFE_INTEGER, floored),
+    ),
+  }));
 }
 
 export function resetColumn<T>(table: Table<T>, columnId: string): void {

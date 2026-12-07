@@ -256,7 +256,10 @@ function layout<Msg>(h: Html.H<Msg>, select: SelectParts, options: SelectOptions
                           )
                         : null,
                       select
-                        .group({ element: h.div.key(`group-${group}`), group })
+                        .group({
+                          element: h.div.key(`group-${group}`).class(popupStyle.selectGroup),
+                          group,
+                        })
                         .children(
                           group
                             ? select

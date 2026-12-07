@@ -69,8 +69,12 @@ function nativeCheckbox<Msg>(h: Html.H<Msg>, props: CheckboxProps<Msg>) {
     );
 }
 
-/** A labelled checkbox row, as CheckboxGroup lists them. */
-export function Checkbox<Msg>(h: Html.H<Msg>, options: CheckboxProps<Msg>) {
+/** A labelled checkbox row, as CheckboxGroup lists them. `element` is
+ * another part's button for the row, such as a tooltip's trigger. */
+export function Checkbox<Msg>(
+  h: Html.H<Msg>,
+  options: CheckboxProps<Msg> & { readonly element?: ButtonElement<Msg> },
+) {
   if (options.checked === undefined) return nativeCheckbox(h, options);
   const props = { ...options, checked: options.checked };
   return KitCheckbox(h, {
@@ -89,7 +93,7 @@ export function Checkbox<Msg>(h: Html.H<Msg>, options: CheckboxProps<Msg>) {
       h.div.attr('data-slot', 'checkbox-item').children(
         checkbox
           .root(
-            h.button
+            (props.element ?? h.button)
               .id(props.id)
               .class(classes.row(props))
               .attr('data-slot', 'checkbox-row')

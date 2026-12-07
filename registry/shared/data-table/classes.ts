@@ -71,6 +71,21 @@ export const frozenParts = {
   'pin-mirror': 'absolute left-0 top-0 h-0',
   'pin-hover':
     'absolute inset-y-0 bg-hover data-[side=left]:left-0 data-[side=left]:w-(--pin-l) data-[side=left]:rounded-l-[var(--data-table-head-radius)] data-[side=right]:right-0 data-[side=right]:w-(--pin-r) data-[side=right]:rounded-r-[var(--data-table-head-radius)]',
+  // The box and grip the highlight carries, over frozen leading columns
+  // (whose opaque cells hide the highlight's own): a band that follows the
+  // highlight, its host as wide as the left frozen columns.
+  'marker-band': 'absolute inset-0 [clip-path:inset(var(--ff-head,0px)_0_0_0)]',
+  'marker-host':
+    'absolute inset-y-0 left-(--ff-inset-l,0px) w-[calc(var(--pin-l,0px)-var(--ff-inset-l,0px))] overflow-hidden',
+  // The selection and hover fills again over the bottom scroll fade,
+  // between the frozen columns: only the rows' content fades, a selected or
+  // hovered row keeps its fill. Masked by the fade's own gradient, so the
+  // copy comes in as the fill under the fade goes out.
+  'bottom-fills':
+    'absolute inset-0 opacity-0 transition-opacity duration-80 group-data-more-below/scroll:opacity-100 [clip-path:inset(0_var(--pin-r,0px)_0_var(--pin-l,0px))] [mask-image:linear-gradient(to_top,black,transparent)] [mask-position:bottom] [mask-repeat:no-repeat] [mask-size:100%_var(--ff-fade,48px)]',
+  'bottom-runs': '',
+  'bottom-run': 'absolute inset-x-0 bg-[var(--active)]',
+  'bottom-hover': 'absolute inset-x-0 top-0 bg-hover opacity-0',
   'fade-band':
     'absolute w-(--ff-fade,48px) opacity-0 data-[side=left]:left-(--pin-l,0px) data-[side=left]:bg-linear-to-r data-[side=right]:right-(--pin-r,0px) data-[side=right]:bg-linear-to-l from-active to-transparent [[data-part=hover-band]_&]:inset-y-0 [[data-part=hover-band]_&]:from-hover',
 };
@@ -79,23 +94,30 @@ export const root =
 export const frameClasses = (fill: boolean) =>
   cn('group/pin isolate w-full', fill && 'group/scroll min-h-0 flex-1');
 export const element =
-  'table-fixed min-w-max border-separate border-spacing-0 [&_[data-column=select]+[data-column]]:pl-2 [&_tr[data-row-dragging]]:opacity-40! [&[data-measuring]_:is(th,td)]:w-auto! [&[data-measuring]_:is(th,td)]:max-w-none! [&[data-measuring]_*]:whitespace-nowrap! group-data-[fill=true]/data-table:[&>thead]:sticky group-data-[fill=true]/data-table:[&>thead]:top-0 group-data-[fill=true]/data-table:[&>thead]:z-30';
+  'table-fixed min-w-max border-separate border-spacing-0 [&_td[data-column=select]]:touch-none [&_[data-column=select]+[data-column]]:pl-2 [&_tr[data-row-dragging]]:opacity-40! [&[data-measuring]_:is(th,td)]:w-auto! [&[data-measuring]_:is(th,td)]:max-w-none! [&[data-measuring]_*]:whitespace-nowrap! group-data-[fill=true]/data-table:[&>thead]:sticky group-data-[fill=true]/data-table:[&>thead]:top-0 group-data-[fill=true]/data-table:[&>thead]:z-30';
 export const cell = cn(
   '[&[data-slot=table-head]]:text-muted-foreground [&[data-slot=table-cell]]:text-foreground relative [overflow-wrap:anywhere] align-middle group-data-[align=top]/data-table:align-top',
   '[--expander-pl:12px] group-data-[size=compact]/data-table:[--expander-pl:10px] [[data-column=select]+&]:[--expander-pl:8px] data-[tree]:overflow-visible!',
   'data-[pinned]:sticky data-[pinned]:z-[2] data-[pinned]:bg-[var(--surface,var(--background))] [&[data-slot=table-head][data-pinned]]:z-[4]',
-  'data-[lines="1"]:truncate data-[lines="2"]:overflow-hidden data-[lines=wrap]:whitespace-normal',
+  // Body cells clip their own text; a header's label clips itself, so the
+  // header cell doesn't cut off the resize handle's half past its edge.
+  '[&[data-slot=table-cell][data-lines="1"]]:truncate [&[data-slot=table-cell][data-lines="2"]]:overflow-hidden data-[lines=wrap]:whitespace-normal',
+  // A one-line text editor cuts its own text short, and its raised field
+  // shows past the cell, over its neighbours.
+  'data-[text-editor]:overflow-visible!',
   'data-[pin-edge]:after:pointer-events-none data-[pin-edge]:after:absolute data-[pin-edge]:after:inset-y-0 data-[pin-edge]:after:w-px data-[pin-edge]:after:bg-foreground/[0.08] data-[pin-edge=left]:after:right-0 data-[pin-edge=left]:after:opacity-[var(--ff-pin,0)] data-[pin-edge=right]:after:left-0 data-[pin-edge=right]:after:opacity-[var(--ff-pin,0)]',
   'data-[column=actions]:[&>div]:flex data-[column=actions]:[&>div]:h-[1lh] data-[column=actions]:[&>div]:items-center data-[column=actions]:[&>div]:justify-end data-[column=actions]:px-1 data-[column=select]:pl-2 data-[column=select]:pr-1 data-[column=drag]:pl-1 data-[column=drag]:pr-0 data-[column=select]:border-b-transparent data-[column=drag]:border-b-transparent [[data-subrows-continue=true]>&]:border-b-transparent',
   'data-[column=select]:[&_[data-slot=checkbox-label]]:sr-only data-[column=select]:[&_[data-slot=checkbox-row]]:min-h-0 data-[column=select]:[&_[data-slot=checkbox-row]]:h-[1lh] data-[column=select]:[&_[data-slot=checkbox-row]]:p-0 data-[column=select]:[&_[data-slot=checkbox-row]]:gap-0',
   '[&_[data-slot=checkbox-item]]:opacity-0 data-[check-revealed=true]:[&_[data-slot=checkbox-item]]:opacity-100 [&_[data-slot=checkbox-item]:hover]:opacity-100 [[data-row-id]:focus-within_&_[data-slot=checkbox-item]]:opacity-100',
   '[&>[data-slot=input]]:h-[1lh] [&>[data-slot=input]]:min-h-0 [&>[data-slot=input]]:p-0 [&>[data-slot=input]]:border-0 [&>[data-slot=input]]:bg-transparent [&>[data-slot=input]]:shadow-none [&>[data-slot=input]:not(:focus)]:text-ellipsis',
   '[&>[data-slot=combobox-field]]:-my-(--table-cell-py) [&_[data-slot=combobox-chips]]:flex-nowrap [&_[data-slot=combobox-chips]]:overflow-hidden [&_[data-slot=combobox-input-wrapper]]:border-transparent [&_[data-slot=combobox-input-wrapper]]:bg-transparent [&_[data-slot=combobox-input-wrapper]]:shadow-none [&>[data-slot=select-field]]:-my-(--table-cell-py) [&_[data-slot=select-trigger]]:h-[calc(1lh+2*var(--table-cell-py))] [&_[data-slot=select-trigger]]:border-0 [&_[data-slot=select-trigger]]:p-0',
-  '[[data-carried-check=false]_.is-active_&_[data-slot=checkbox-item]]:opacity-100 [[data-slot=table-row].is-active>&[data-pinned]_[data-slot=checkbox-item]]:opacity-100 [[data-slot=table-row].is-active[data-selectable=false]_&_[data-slot=checkbox-item]]:opacity-100 [thead_tr:hover_&_[data-slot=checkbox-item]]:opacity-100 pointer-coarse:[&_[data-slot=checkbox-item]]:opacity-100',
+  '[[data-carried-check=false]_.is-active_&_[data-slot=checkbox-item]]:opacity-100 [:not([data-carry-box])>[data-table-root]_[data-slot=table-row].is-active>&[data-pinned]_[data-slot=checkbox-item]]:opacity-100 [[data-slot=table-row].is-active[data-selectable=false]_&_[data-slot=checkbox-item]]:opacity-100 [thead_tr:hover_&_[data-slot=checkbox-item]]:opacity-100 pointer-coarse:[&_[data-slot=checkbox-item]]:opacity-100',
   '[[data-context-open]>&]:bg-hover data-[dragged=true]:opacity-40',
 );
 export const toolbar = 'flex flex-wrap items-center justify-between gap-1 mb-1';
 export const tools = 'contents';
+/** The tools with a parent's own controls after them (upstream ToolsGroup). */
+export const toolsGroup = 'flex min-w-0 flex-1 basis-72 items-center justify-end gap-1';
 export const search =
   'relative block min-w-0 shrink w-56 max-w-full [&_[data-slot=input]]:pl-9 group-data-[size=compact]/data-table:[&_[data-slot=input]]:pl-7 [&_[data-slot=input]]:border-transparent [&_[data-slot=input]:focus]:bg-hover';
 export const searchIcon =
@@ -103,7 +125,7 @@ export const searchIcon =
 export const title =
   "text-[length:var(--fs-display)] leading-[var(--lh-display)] [font-variation-settings:'wght'_550,'opsz'_18] text-foreground group-data-[size=compact]/data-table:text-[length:var(--fs-display-compact)] group-data-[size=compact]/data-table:leading-[var(--lh-display-compact)] data-[leading=select]:pl-7 data-[leading=drag]:pl-5 data-[leading=both]:pl-12";
 export const heading =
-  'in-[[data-measuring]]:w-max group/heading relative flex min-w-0 items-center justify-between gap-0.5';
+  'in-[[data-measuring]]:w-max group/heading relative flex min-w-0 items-center justify-between gap-0.5 [&>*]:min-w-0 [&>*]:max-w-full';
 export const headerTrigger =
   'in-[[data-measuring]]:w-max group/sort inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[4px] align-top outline-none transition-colors duration-80 aria-expanded:text-foreground data-[sorted=true]:text-foreground after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:bottom-px after:hidden after:border after:border-[color:var(--focus-ring,#6B97FF)] focus-visible:after:block after:rounded-[var(--data-table-head-radius)]';
 export const headerLabel = 'inline-flex min-w-0 max-w-full items-center gap-1 truncate align-top';
@@ -117,6 +139,9 @@ export const resizeLine =
 
 export const columnHandle =
   'absolute right-0 top-1/2 -translate-y-1/2 opacity-0 group-hover/heading:opacity-100 focus-visible:opacity-100';
+/** Foldkit's tooltip trigger around a leading column's box or grip: the
+ * pointer's hover target and the bubble's anchor. */
+export const leadingTip = 'flex w-max items-center';
 export const rowHandle =
   'opacity-0 transition-opacity duration-80 hover:opacity-100 focus-visible:opacity-100 [[data-row-id]:hover_&]:opacity-100';
 export const text =

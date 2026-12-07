@@ -49,6 +49,19 @@ export const PIN_CSS = `
   [data-ff-table] [data-slot='scroll-area-viewport'][data-scroll-held] {
     overflow: hidden !important;
   }
+  [data-ff-table] tr[data-raised-editor] {
+    z-index: 30 !important;
+  }
+  /* A cell's text field being typed in (cell-text.ts): no row lights up,
+     and the boxes and grips the highlight would reveal stay out of sight. */
+  [data-ff-table][data-text-editing] [data-slot='fluid-hover-highlight'],
+  [data-ff-table][data-text-editing] [data-part='hover-band'],
+  [data-ff-table][data-text-editing] [data-part='bottom-hover'],
+  [data-ff-table][data-text-editing] [data-part='marker-band'],
+  [data-ff-table][data-text-editing] tbody td[data-column='select'] [role='checkbox'][aria-checked='false'],
+  [data-ff-table][data-text-editing] tbody [data-row-handle] {
+    visibility: hidden;
+  }
   .ff-fade-l,
   .ff-fade-r {
     opacity: 0;

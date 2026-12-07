@@ -1,4 +1,5 @@
 import * as dt from '../../shared/data-table/classes';
+import * as CellText from '../../shared/data-table/cell-text';
 // The Effect UI DataTable's cell editors, as the Foldkit index.ts draws them:
 // select, number (a creatable combobox when it has options), date, tags,
 // links (a link until F2 or a click edits it), and text.
@@ -197,6 +198,31 @@ export function CellEditor<T>(
       radius: props.radius,
     }).on('focus', M.FocusedEditor());
   const linkEditing = model.linkEditor === key;
+  if (type === 'text') {
+    // One line: raised and grown past the cell while it's typed in
+    // (shared/data-table/cell-text.ts); at rest, the text cut short.
+    const text = valueText(value),
+      placeholder =
+        typeof editor === 'object' && editor.type === 'text' ? editor.placeholder : undefined;
+    const field = h.textarea
+      .id(`${model.id}-cell-${encodeURIComponent(key)}`)
+      .attr('data-cell-text', '')
+      .class(CellText.field(props.radius))
+      .attrs({ rows: '1', 'aria-label': label, placeholder })
+      .value(text)
+      .on('input', ({ value }) => edited(value))
+      .on('focus', M.FocusedEditor());
+    return h.div
+      .attr('data-slot', 'data-table-cell-text')
+      .class(CellText.box)
+      .children(
+        linkEditing ? field.on('blur', M.BlurredLinkEditor()) : field,
+        h.span
+          .class(CellText.rest)
+          .attrs({ 'data-empty': String(!text), 'aria-hidden': 'true' })
+          .children(text || placeholder || ''),
+      );
+  }
   return Input(h, {
     id: `${model.id}-cell-${encodeURIComponent(key)}`,
     value: valueText(value),

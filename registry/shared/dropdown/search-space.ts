@@ -1,10 +1,14 @@
+import { mountSearchBandFocus } from './search-band';
 /** Source search-space retention, scoped to the actual field/viewport.
  * Only an input event samples layout. Commits count rows and update the empty
- * footer; they never measure geometry or retain references to row elements. */
+ * footer; they never measure geometry or retain references to row elements.
+ * Both flavours mount this with the field, so it also makes the whole band
+ * focus the input (search-band.ts). */
 export function mountSearchSpace(input: HTMLInputElement): () => void {
   const viewport = input.closest<HTMLElement>('[data-popup-viewport]');
   const header = input.closest<HTMLElement>('[data-dropdown-search]');
   if (!viewport || !header) return () => {};
+  const disposeBand = mountSearchBandFocus(header, input);
   const property = '--dropdown-empty-height';
   const previous = viewport.style.getPropertyValue(property);
   let shown = 0;
@@ -46,6 +50,7 @@ export function mountSearchSpace(input: HTMLInputElement): () => void {
   viewport.addEventListener('input', record, true);
   return () => {
     disposed = true;
+    disposeBand();
     observer.disconnect();
     viewport.removeEventListener('input', record, true);
     if (previous) viewport.style.setProperty(property, previous);

@@ -445,9 +445,14 @@ export const Slider = Html.component({
               .children(
                 h.span
                   .attr('data-slot', 'slider-tooltip-bubble')
+                  .attr('data-hover-value', String(model.lastHover))
                   .class(style.tooltipBubble)
                   .children(format(model.lastHover)),
               ),
+            h.span
+              .key('step-tooltip')
+              .attr('data-slot', 'slider-step-tooltip')
+              .class(style.stepTooltipHost),
             compact && props.showValue !== false && (position === 'left' || position === 'top')
               ? display()
               : null,
@@ -804,9 +809,14 @@ export const RangeSlider = Html.component({
               .children(
                 h.span
                   .attr('data-slot', 'slider-tooltip-bubble')
+                  .attr('data-hover-value', String(model.lastHover))
                   .class(style.tooltipBubble)
                   .children(format(model.lastHover)),
               ),
+            h.span
+              .key('step-tooltip')
+              .attr('data-slot', 'slider-step-tooltip')
+              .class(style.stepTooltipHost),
             props.showValue !== false && (position === 'left' || position === 'top')
               ? display()
               : null,

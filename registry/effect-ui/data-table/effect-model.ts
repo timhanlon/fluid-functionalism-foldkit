@@ -11,6 +11,7 @@ import { Selection } from '../../shared/calendar/selection';
 import { initDrag, DragModel, stepDrag, type DragEvent } from '../../shared/drag-and-drop/machine';
 import { engine } from '../../shared/data-table/engine';
 import type { TableEvent } from '../../shared/data-table/behaviour';
+import { applySelectDrag, SelectDrag } from '../../shared/data-table/select-drag';
 import * as T from '../../shared/data-table/transitions';
 import type { ColumnLines, FilterValue, Props, RowMove } from '../../shared/data-table/types';
 
@@ -43,6 +44,7 @@ export const DataTableModel = Schema.Struct({
   filtersHidden: Schema.Boolean,
   searchOpen: Schema.Boolean,
   selectionAnchor: Schema.NullOr(Schema.String),
+  selectDrag: SelectDrag,
   context: Schema.NullOr(
     Schema.Struct({
       rowId: Schema.String,
@@ -61,6 +63,8 @@ export const DataTableModel = Schema.Struct({
   pendingMove: Schema.NullOr(Move),
   confirmOpen: Schema.Boolean,
   actionsOpen: Schema.Boolean,
+  /** Whether a key pressed the Actions button that opened the menu. */
+  actionsKeyed: Schema.Boolean,
   /** Counts context requests: each mounts a fresh menu at its point. */
   contextRequest: Schema.Number,
 });
@@ -125,6 +129,8 @@ export const DataTableMessage = UiSchema.TaggedEnum({
   ClickedClearSelection: {},
   PressedSelectionKey: { key: Schema.String, command: Schema.Boolean },
   ClickedSelectionActions: {},
+  /** Enter or Space on the Actions button. */
+  KeyedSelectionActions: {},
   OpenedPopup: { key: Schema.String },
   ClosedPopup: { key: Schema.String },
   FocusedEditor: {},
@@ -169,6 +175,8 @@ export const DataTableEvents = UiSchema.TaggedEnum({
    * clamps) and page size, on mount and whenever they change: a parent
    * saving views captures them from here. */
   StateChanged: { view: Opaque<ViewState>(), pageSize: Schema.Number },
+  /** The reader showed or hid the filter chips with the Filters button. */
+  FiltersHiddenChanged: { hidden: Schema.Boolean },
 });
 export type DataTableEvents = typeof DataTableEvents.Type;
 
@@ -189,6 +197,7 @@ export function initModel<T>(props: EffectProps<T>, id: string): DataTableModel 
     filtersHidden: props.filtersHidden ?? false,
     searchOpen: false,
     selectionAnchor: null,
+    selectDrag: null,
     context: null,
     open: {},
     heldOrder: null,
@@ -202,6 +211,7 @@ export function initModel<T>(props: EffectProps<T>, id: string): DataTableModel 
     pendingMove: null,
     confirmOpen: false,
     actionsOpen: false,
+    actionsKeyed: false,
     contextRequest: 0,
   };
 }
@@ -267,6 +277,10 @@ export function apply<T>(model: DataTableModel, props: EffectProps<T>, act: Tabl
     case 'FiltersCleared':
       T.clearFilters(table);
       break;
+    case 'SelectionCleared':
+      T.clearSelection(table);
+      next = { ...next, selectionAnchor: null };
+      break;
     case 'RowSelected': {
       const selectionAnchor = T.selectRow(
         table,
@@ -276,6 +290,17 @@ export function apply<T>(model: DataTableModel, props: EffectProps<T>, act: Tabl
         act.range,
       );
       next = { ...next, selectionAnchor };
+      break;
+    }
+    case 'SelectDragStarted':
+    case 'SelectDragMoved':
+    case 'SelectDragEnded': {
+      const result = applySelectDrag(table, model.selectDrag, act);
+      next = {
+        ...next,
+        selectDrag: result.drag,
+        ...(result.anchor ? { selectionAnchor: result.anchor } : {}),
+      };
       break;
     }
     case 'RowExpanded':
@@ -379,7 +404,7 @@ export function apply<T>(model: DataTableModel, props: EffectProps<T>, act: Tabl
       };
     case 'ActionsOpened':
       return T.selectedLeafIds(table).length && props.selectionActions?.length
-        ? { model: { ...model, actionsOpen: true } }
+        ? { model: { ...model, actionsOpen: true, actionsKeyed: !!act.keyed } }
         : { model };
     case 'Undo':
       return { model, emit: DataTableEvents.Undo() };

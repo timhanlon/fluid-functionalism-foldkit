@@ -8,6 +8,7 @@ import * as ContextMenu from '../context-menu';
 import * as Dialog from '../dialog';
 import * as Actions from '../command-menu/dialog';
 import * as Select from '../select';
+import { applySelectDrag, SelectDrag } from '../../shared/data-table/select-drag';
 import * as Calendar from '../calendar';
 import { Day } from '../../shared/calendar/dates';
 import * as DatePicker from '../date-picker';
@@ -18,6 +19,7 @@ import { engine } from '../../shared/data-table/engine';
 import type { Options } from '../../shared/data-table/types';
 import type { Props } from './view-types';
 import * as T from '../../shared/data-table/transitions';
+import { returnsToActionsButton, settleActionsFocus } from '../../shared/data-table/actions-focus';
 
 // TanStack's state is plain data. Validate its boundary rather than retain an
 // engine instance with closures, caches and imperative setters in the Model.
@@ -43,6 +45,7 @@ export const Model = Schema.Struct({
   filtersHidden: Schema.Boolean,
   searchOpen: Schema.Boolean,
   selectionAnchor: Schema.NullOr(Schema.String),
+  selectDrag: SelectDrag,
   context: Schema.NullOr(
     Schema.Struct({
       rowId: Schema.String,
@@ -54,6 +57,8 @@ export const Model = Schema.Struct({
   contextMenu: ContextMenu.Model,
   confirmation: Dialog.Model,
   actions: Actions.Model,
+  /** Whether a key pressed the Actions button that opened the menu. */
+  actionsKeyed: Schema.Boolean,
   heldOrder: Schema.NullOr(Schema.Array(Schema.String)),
   linkEditor: Schema.NullOr(Schema.String),
   rowDrag: DragAndDrop.Model,
@@ -125,6 +130,9 @@ export const Message = defineMessageUnion({
     selected: Schema.Boolean,
     range: Schema.optionalKey(Schema.Boolean),
   },
+  SelectDragStarted: { rowId: Schema.String, selected: Schema.Boolean },
+  SelectDragMoved: { rowIds: Schema.Array(Schema.String) },
+  SelectDragEnded: { keep: Schema.Boolean, anchorId: Schema.optionalKey(Schema.String) },
   AllSelected: { selected: Schema.Boolean },
   SelectionCleared: {},
   RowExpanded: { rowId: Schema.String, expanded: Schema.optionalKey(Schema.Boolean) },
@@ -165,7 +173,8 @@ export const Message = defineMessageUnion({
   ColumnDrag: { generation: Schema.optionalKey(Schema.Number), message: DragAndDrop.Message },
   RowMoved: { rowId: Schema.String, direction: Schema.Literals([-1, 1]) },
   Actions: { message: Actions.Message },
-  ActionsOpened: {},
+  /** `keyed`: Enter or Space on the Actions button (not a click or ⌘K). */
+  ActionsOpened: { keyed: Schema.optionalKey(Schema.Boolean) },
   ConfirmDialog: { message: Dialog.Message },
   MoveConfirmed: {},
   MoveCancelled: {},
@@ -213,10 +222,12 @@ export function init<T>(options: Options<T> & { readonly id: string }): Model {
     filtersHidden: options.filtersHidden ?? false,
     searchOpen: false,
     selectionAnchor: null,
+    selectDrag: null,
     context: null,
     contextMenu: ContextMenu.init({ id: `${options.id}-context` }),
     confirmation: Dialog.init({ id: `${options.id}-confirm-move` }),
     actions: Actions.init({ id: `${options.id}-selection-actions` }),
+    actionsKeyed: false,
     heldOrder: null,
     linkEditor: null,
     rowDrag: DragAndDrop.init({ id: `${options.id}-rows`, activationThreshold: 4 }),
@@ -255,6 +266,18 @@ export const columnSubscriptions = Subscription.lift({
   toParentMessage: (message) => Message.ColumnDrag({ message }),
 });
 export const subscriptions = Subscription.aggregate(rowSubscriptions, columnSubscriptions);
+
+/** Once the actions menu closes, sends focus that returns to the Actions
+ * button on to the table's row (see actions-focus.ts). */
+export const SettleActionsFocus = Command.define('DataTable.SettleActionsFocus', {
+  args: { id: Schema.String },
+  messages: [Message.FocusRestored],
+  execute: ({ id }) =>
+    Effect.sync(() => {
+      settleActionsFocus(id);
+      return Message.FocusRestored();
+    }),
+});
 
 export const RestoreFocus = Command.define('DataTable.RestoreFocus', {
   args: { id: Schema.String },
@@ -607,11 +630,23 @@ export function update<T>(
       next = { ...next, selectionAnchor };
       break;
     }
+    case 'SelectDragStarted':
+    case 'SelectDragMoved':
+    case 'SelectDragEnded': {
+      const result = applySelectDrag(table, model.selectDrag, message);
+      next = {
+        ...next,
+        selectDrag: result.drag,
+        ...(result.anchor ? { selectionAnchor: result.anchor } : {}),
+      };
+      break;
+    }
     case 'AllSelected':
       T.selectAll(table, message.selected);
       break;
     case 'SelectionCleared':
       T.clearSelection(table);
+      next = { ...next, selectionAnchor: null };
       break;
     case 'RowExpanded':
       T.expandRow(table, message.rowId, message.expanded);
@@ -749,17 +784,27 @@ export function update<T>(
     }
     case 'ActionsOpened':
       return selected().length && props.selectionActions?.length
-        ? update(model, Message.Actions({ message: Actions.Message.Opened() }), props)
+        ? update(
+            { ...model, actionsKeyed: !!message.keyed },
+            Message.Actions({ message: Actions.Message.Opened() }),
+            props,
+          )
         : { model };
     case 'Actions': {
       const result = Actions.update(model.actions, message.message, {
         items: props.selectionActions ?? [],
       });
+      const closed = model.actions.dialog.isOpen && !result.model.dialog.isOpen;
       return {
         model: { ...model, actions: result.model },
-        commands: result.commands?.map((command) =>
-          Command.mapMessage(command, (message) => Message.Actions({ message })),
-        ),
+        commands: [
+          ...(result.commands ?? []).map((command) =>
+            Command.mapMessage(command, (message) => Message.Actions({ message })),
+          ),
+          ...(closed && !returnsToActionsButton(model.actionsKeyed)
+            ? [SettleActionsFocus({ id: model.id })]
+            : []),
+        ],
         ...(result.outMessage?._tag === 'Selected'
           ? {
               outMessage: OutMessage.SelectionAction({

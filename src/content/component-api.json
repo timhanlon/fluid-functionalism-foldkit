@@ -3726,7 +3726,7 @@
           "name": "resizeColumns",
           "optional": true,
           "type": "boolean",
-          "description": ""
+          "description": "Drag a header's right edge, or press ←/→ on it, to set a width, 64px at\nthe least. Double-click resets."
         },
         {
           "name": "reorderColumns",
@@ -8398,6 +8398,12 @@
           "optional": true,
           "type": "(item: HTMLElement) => boolean",
           "description": ""
+        },
+        {
+          "name": "ownsTarget",
+          "optional": true,
+          "type": "(target: EventTarget | null) => boolean",
+          "description": "Ignore pointer and focus events bubbling from nested scopes."
         },
         {
           "name": "enabled",

@@ -1,3 +1,4 @@
+import { spring } from '../motion';
 import { shapeRadius } from '../shape';
 import { animate, type AnimationPlaybackControls } from 'motion';
 import {
@@ -199,6 +200,10 @@ export function mountSelections(
       if (snapping || b.instant || reduced.matches || (fresh && !b.enterFrom))
         set({ ...geometry, ...corners(b.radii) });
       else {
+        // Edges on the fast spring while the selection follows the pointer
+        // (a drag down a DataTable's boxes): the moderate one trails a row.
+        const fast = root.dataset.fastSelection === 'true';
+        const duration = fast ? spring.fast.duration : 0.16;
         for (const node of [entry.node, ...entry.mirrors.values()]) {
           const { opacity, ...bounds } = geometry;
           const restoringFill = node.hasAttribute('data-selection-restored');
@@ -206,15 +211,15 @@ export function mountSelections(
           entry.animations.set(node, [
             animate(node, restoringFill ? bounds : geometry, {
               type: 'spring',
-              duration: 0.16,
+              duration,
               bounce: 0,
               opacity: { duration: 0.08 },
             }),
             animate(node, corners(b.radii), {
               type: 'spring',
-              duration: 0.16,
+              duration,
               bounce: 0,
-              delay: b.cornerDelay ?? 0,
+              delay: fast ? 0 : (b.cornerDelay ?? 0),
             }),
           ]);
         }

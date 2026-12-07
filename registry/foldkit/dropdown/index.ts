@@ -197,6 +197,7 @@ export const view = Submodel.defineView<Model, Message, Props>((model, props, h)
             }
           : undefined;
       },
+      groupClassName: popupStyle.group,
       separatorClassName: popupStyle.separator,
       itemToConfig: (value) => {
         const selection = props.selection;

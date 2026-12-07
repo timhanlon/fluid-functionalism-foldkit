@@ -17,8 +17,17 @@ export const panel = cn(
 export const positioner = 'm-0 p-0 border-0 bg-transparent overflow-visible text-inherit';
 export const shield =
   'pointer-events-auto fixed inset-0 z-[calc(var(--z-popover,60)-1)] [&[popover]]:w-auto [&[popover]]:h-auto [&[popover]]:m-0 [&[popover]]:p-0 [&[popover]]:border-0 [&[popover]]:bg-transparent [&[popover]]:overflow-visible';
+// Rows sharing one fluid hover sit a 2px seam apart (upstream's list is
+// `relative flex flex-col gap-0.5 p-1`), so a lit row and a selected
+// neighbour read as two shapes. The hover engine holds the lit row across it.
 export const viewport =
-  '!h-auto max-h-[inherit] [&>div[style]]:!block [&>div[style]]:!min-w-0 [--scroll-fade-size:32px] relative min-h-0 overflow-auto overscroll-contain p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+  '!h-auto max-h-[inherit] [&>div[style]]:!block [&>div[style]]:!min-w-0 [--scroll-fade-size:32px] relative flex flex-col gap-0.5 min-h-0 overflow-auto overscroll-contain p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+/** A menu group: upstream's menu rows, labels and radio groups are direct
+ * children of the gapped list, so a group passes the seam on. */
+export const group = 'flex flex-col gap-0.5';
+/** Upstream's SelectGroup is a plain block: inside a headed group the label
+ * and rows sit flush. The ungrouped run keeps the list's seam. */
+export const selectGroup = cn(group, 'has-[>*>[data-popup-heading]]:gap-0');
 export const row =
   'relative z-10 flex h-9 shrink-0 items-center gap-2 rounded-lg px-2 cursor-pointer outline-none group/popup-row group-data-[size=compact]/popup:h-7 group-data-[size=compact]/popup:gap-1 group-data-[size=compact]/popup:px-1.5 group-data-[radius=sharp]/popup:rounded-[1px] aria-disabled:opacity-50 aria-disabled:pointer-events-none data-[disabled]:opacity-50 data-[disabled]:pointer-events-none';
 export const content = 'contents';

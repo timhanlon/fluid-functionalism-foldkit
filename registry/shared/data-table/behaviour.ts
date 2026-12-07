@@ -8,6 +8,10 @@ import { mountSortArrows } from './sort-arrows';
 import { mountLoadingSwap } from './loading-swap';
 import { mountAdmission } from './row-admission';
 import { mountColumnSizing } from './sizing-runtime';
+import { startSelectDrag, type SelectDragEvent } from './select-drag';
+import { mountCellText } from './cell-text';
+import { markActionsClicks } from './actions-focus';
+import { RESIZE_STEP } from './transitions';
 
 /** A drag cancelled by the browser (the handle's pointercancel). */
 export interface CancelledDragEvent {
@@ -46,9 +50,11 @@ export type TableEvent =
   | { readonly _tag: 'EditEnded' }
   | { readonly _tag: 'Undo' }
   | { readonly _tag: 'Redo' }
-  | { readonly _tag: 'ActionsOpened' }
+  | { readonly _tag: 'ActionsOpened'; readonly keyed?: boolean }
+  | { readonly _tag: 'SelectionCleared' }
   | { readonly _tag: 'ColumnMoved'; readonly columnId: string; readonly direction: -1 | 1 }
-  | { readonly _tag: 'LinkEditStarted'; readonly rowId: string; readonly columnId: string };
+  | { readonly _tag: 'LinkEditStarted'; readonly rowId: string; readonly columnId: string }
+  | SelectDragEvent;
 
 type Fields<K extends TableEvent['_tag']> = Omit<Extract<TableEvent, { _tag: K }>, '_tag'>;
 const event =
@@ -71,6 +77,7 @@ const Message = {
   Undo: event('Undo'),
   Redo: event('Redo'),
   ActionsOpened: event('ActionsOpened'),
+  SelectionCleared: event('SelectionCleared'),
   ColumnMoved: event('ColumnMoved'),
   LinkEditStarted: event('LinkEditStarted'),
 };
@@ -90,6 +97,8 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
     ),
   );
   const disposeSortArrows = mountSortArrows(root);
+  const disposeActionsClicks = markActionsClicks(root.ownerDocument);
+  const disposeCellText = mountCellText(root);
   // A popup drawn in the table's DOM (the Effect UI kit keeps its popovers
   // beside their trigger) is not the table's: its clicks and keys are the
   // control's, as they are when the popup sits in the body.
@@ -105,6 +114,14 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
   const down = (event: PointerEvent) => {
     if (!(event.target instanceof Element) || !owns(event.target)) return;
     pressedControl = !!event.target.closest(control);
+    // Press and drag down the boxes to select or clear a run of rows.
+    const box = event.target.closest<HTMLElement>('td[data-column=select]');
+    if (
+      box &&
+      !event.target.closest('[data-disabled],:disabled') &&
+      startSelectDrag(event, box, send)
+    )
+      return;
     const drag = event.target.closest<HTMLElement>('[data-draggable-id]');
     const surface = drag?.closest<HTMLElement>('th,tr');
     if (surface) {
@@ -129,16 +146,36 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
       handle,
     };
   };
+  // While a column drags wider, its edge stays in view: past the box's
+  // right edge (or under the frozen columns there) the table scrolls with
+  // it, so the last column can grow. Checked each frame of the drag, after
+  // the view has drawn the new width. A right-frozen column never scrolls.
+  let follow = 0;
+  const followEdge = () => {
+    follow = 0;
+    if (!resizing) return;
+    const viewport = root.querySelector<HTMLElement>('[data-table-root]');
+    const th = viewport?.querySelector<HTMLElement>(
+      `thead th[data-column="${CSS.escape(resizing.id)}"]`,
+    );
+    if (viewport && th && th.dataset.pinned !== 'right') {
+      let edge = viewport.getBoundingClientRect().right;
+      for (const pinned of viewport.querySelectorAll<HTMLElement>('thead th[data-pinned="right"]'))
+        edge = Math.min(edge, pinned.getBoundingClientRect().left);
+      const over = th.getBoundingClientRect().right - edge;
+      if (over > 0.5) viewport.scrollLeft += over;
+    }
+    follow = requestAnimationFrame(followEdge);
+  };
   const move = (event: PointerEvent) => {
     if (!resizing || event.pointerId !== resizing.pointer) return;
-    send(
-      Message.ColumnResized({
-        columnId: resizing.id,
-        width: resizing.width + event.clientX - resizing.origin,
-      }),
-    );
+    const width = resizing.width + event.clientX - resizing.origin;
+    send(Message.ColumnResized({ columnId: resizing.id, width }));
+    if (!follow) follow = requestAnimationFrame(followEdge);
   };
   const up = () => {
+    cancelAnimationFrame(follow);
+    follow = 0;
     if (resizing?.handle.hasPointerCapture(resizing.pointer))
       resizing.handle.releasePointerCapture(resizing.pointer);
     resizing?.handle.removeAttribute('data-resizing');
@@ -251,8 +288,39 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
       }),
     );
   };
+  // Whether a key other than Escape was pressed since the pointer last
+  // pressed in the table: any key makes the browser ring what has focus.
+  let keyedSincePointer = true;
+  const pointerPressed = () => {
+    keyedSincePointer = false;
+  };
+  const keyPressed = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') keyedSincePointer = true;
+  };
   const key = (event: KeyboardEvent) => {
     if (!(event.target instanceof HTMLElement) || !owns(event.target)) return;
+    // ← / → on a resize handle steps its column, from the width it is
+    // drawn at (the column taking the rest is wider than its size).
+    const handle = event.target.closest<HTMLElement>('[data-resize-column]');
+    if (handle) {
+      if (
+        (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+        !event.altKey &&
+        !event.metaKey &&
+        !event.ctrlKey
+      ) {
+        event.preventDefault();
+        const drawn = handle.closest('th')?.getBoundingClientRect().width ?? 0;
+        const from = Math.max(Number(handle.getAttribute('aria-valuenow')) || 0, drawn);
+        send(
+          Message.ColumnResized({
+            columnId: handle.dataset.resizeColumn!,
+            width: from + (event.key === 'ArrowLeft' ? -RESIZE_STEP : RESIZE_STEP),
+          }),
+        );
+      }
+      return;
+    }
     const link = event.target.closest<HTMLElement>('[data-link-editor]');
     if (event.key === 'F2' && link) {
       event.preventDefault();
@@ -261,6 +329,31 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
       return;
     }
     const inEditor = event.target.closest('input,textarea,[contenteditable="true"]');
+    // Escape in the table (a row, a box, a header) clears the selection;
+    // with nothing selected it stays the page's (closing what it has open).
+    if (
+      event.key === 'Escape' &&
+      !inEditor &&
+      !event.target.closest('select') &&
+      // A row or column drag's Escape puts it back and nothing more.
+      !root.querySelector('[data-hold-row-highlight="true"], th[data-dragged="true"]') &&
+      !event.defaultPrevented &&
+      event.target.closest('table') &&
+      event.target.closest<HTMLElement>('[data-selection-column]')?.dataset.selectionColumn ===
+        'true' &&
+      Number(root.dataset.selectedCount) > 0
+    ) {
+      event.preventDefault();
+      send(Message.SelectionCleared());
+      // After a click (on Select all, say), focused again as the click left
+      // it: the key would otherwise make the browser show the focus ring.
+      if (!keyedSincePointer) {
+        const target = event.target;
+        target.blur();
+        target.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+      }
+      return;
+    }
     if (inEditor) {
       // An Escape the control already took (closing its list) stays its own.
       if (event.key === 'Escape' && !event.defaultPrevented) {
@@ -479,12 +572,16 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
   root.addEventListener('click', click);
   root.addEventListener('contextmenu', context);
   root.addEventListener('keydown', key);
+  root.addEventListener('pointerdown', pointerPressed, true);
+  root.addEventListener('keydown', keyPressed, true);
   root.addEventListener('keydown', headerKey, true);
   root.addEventListener('focusin', focus);
   root.addEventListener('focusout', blur);
   return () => {
     expansion.dispose();
     disposeSortArrows();
+    disposeActionsClicks();
+    disposeCellText();
     disposeSizing();
     disposeAdmission();
     disposeLoadingSwap();
@@ -501,6 +598,8 @@ export function mountTable(root: HTMLElement, send: (message: TableEvent) => voi
     root.removeEventListener('click', click);
     root.removeEventListener('contextmenu', context);
     root.removeEventListener('keydown', key);
+    root.removeEventListener('pointerdown', pointerPressed, true);
+    root.removeEventListener('keydown', keyPressed, true);
     root.removeEventListener('keydown', headerKey, true);
     root.removeEventListener('focusin', focus);
     root.removeEventListener('focusout', blur);

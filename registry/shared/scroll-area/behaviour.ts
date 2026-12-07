@@ -16,14 +16,20 @@ export function mountScrollArea(
     dragging = false;
   const touch = matchMedia('(pointer: coarse)');
   const nativeWasHidden = viewport.classList.contains('base-ui-disable-scrollbar');
+  // A viewport the view left in the Tab order (`viewportFocusable`) is
+  // reached by Tab only while it has something to scroll, as upstream's Base
+  // UI viewport (tabIndex -1 while neither axis overflows). Otherwise a
+  // dialog whose form fits would focus the viewport, not its first field.
+  const focusable = viewport.getAttribute('tabindex') === '0';
   const cleanups: (() => void)[] = [];
   const sync = () => {
     frame = 0;
-    const both =
-      root.dataset.scrollOrientation === 'both' &&
-      viewport.scrollWidth > viewport.clientWidth + 1 &&
-      viewport.scrollHeight > viewport.clientHeight + 1;
+    const overflowsX = viewport.scrollWidth > viewport.clientWidth + 1,
+      overflowsY = viewport.scrollHeight > viewport.clientHeight + 1;
+    const both = root.dataset.scrollOrientation === 'both' && overflowsX && overflowsY;
     const isTouch = touch.matches && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+    // Upstream's touch scroll area is a native one, always in the Tab order.
+    if (focusable) viewport.tabIndex = isTouch || overflowsX || overflowsY ? 0 : -1;
     if (nativeWasHidden) viewport.classList.toggle('base-ui-disable-scrollbar', !isTouch);
     if (options.manageAria !== false) {
       // Upstream: a touch scroll area is a "scroll area" group; otherwise
@@ -182,6 +188,8 @@ export function mountScrollArea(
     root.removeEventListener('pointermove', move);
     root.removeEventListener('pointerout', leave);
     viewport.removeEventListener('scroll', scroll);
+    // Back as the view drew it, for a later mount on the same element.
+    if (focusable) viewport.tabIndex = 0;
     cleanups.forEach((cleanup) => cleanup());
   };
 }

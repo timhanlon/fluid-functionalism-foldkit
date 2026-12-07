@@ -24,8 +24,12 @@ type RuntimeMessage = Extract<
       | 'Undo'
       | 'Redo'
       | 'ActionsOpened'
+      | 'SelectionCleared'
       | 'ColumnMoved'
-      | 'LinkEditStarted';
+      | 'LinkEditStarted'
+      | 'SelectDragStarted'
+      | 'SelectDragMoved'
+      | 'SelectDragEnded';
   }
 >;
 /** Native event/geometry work belongs to this scoped Mount. It proposes
@@ -47,8 +51,12 @@ export const Mounted = Mount.defineStream('DataTable.Native', {
     Message.Undo,
     Message.Redo,
     Message.ActionsOpened,
+    Message.SelectionCleared,
     Message.ColumnMoved,
     Message.LinkEditStarted,
+    Message.SelectDragStarted,
+    Message.SelectDragMoved,
+    Message.SelectDragEnded,
   ],
   execute: ({ element }) =>
     Stream.callback<RuntimeMessage>((queue) =>

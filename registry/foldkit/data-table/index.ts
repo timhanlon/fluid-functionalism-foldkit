@@ -1,6 +1,7 @@
 import { admittedRows, admissionIds } from '../../shared/data-table/row-admission';
 import { PIN_CSS } from '../../shared/data-table/pin-css';
 import * as dt from '../../shared/data-table/classes';
+import * as CellText from '../../shared/data-table/cell-text';
 // Ported from mickadesign/fluid-functionalism at f801409896c2bb3f34c67a82e1e70c3dd3f47c8e:
 // registry/default/data-table.tsx. Interaction state belongs to Foldkit; table
 // calculations use the same TanStack core as the source React adapter.
@@ -8,7 +9,13 @@ import { scrollClasses } from '../../shared/data-table/classes';
 import { DragAndDrop } from '@foldkit/ui';
 import { Submodel } from 'foldkit';
 import { Option } from 'effect';
-import { childAttributes, type Attribute, type Html, type HtmlBuilder } from 'foldkit/html';
+import {
+  childAttributes,
+  type Attribute,
+  type ChildAttribute,
+  type Html,
+  type HtmlBuilder,
+} from 'foldkit/html';
 import type { Column, Row, Table as Engine } from '@tanstack/table-core';
 import * as Table from '../table';
 import * as ContextMenu from '../context-menu';
@@ -27,13 +34,30 @@ import {
   drawnColumns,
   displayedRows,
 } from '../../shared/data-table/engine';
-import { Message, type Model, action, dateModel, numberModel, tagsModel } from './state';
+import {
+  Message,
+  type Model,
+  action,
+  dateModel,
+  numberModel,
+  tagsModel,
+  tooltipModel,
+} from './state';
+import * as Tooltip from '../tooltip';
+import {
+  rowMoveKeys,
+  rowMoveTip,
+  rowSelectKeys,
+  rowSelectTip,
+  selectAllTip,
+} from '../../shared/data-table/tooltips';
 import type { ColumnDef } from '../../shared/data-table/types';
 import type { Props } from './view-types';
 import * as Parts from './parts';
 import { optionOf, filterOf, emptyFilter } from '../../shared/data-table/filters';
 import { Mounted } from './runtime';
 import { restColumn, sizingConfig } from '../../shared/data-table/sizing';
+import { MIN_COLUMN_WIDTH } from '../../shared/data-table/transitions';
 import { Surface } from './expansion';
 import { carriedRows, ghosts } from './drag';
 import { hoverMarkers, markerColumns } from './hover-markers';
@@ -71,6 +95,45 @@ function pinEdge(
 function pinClass(column: Parameters<typeof pinEdge>[0]) {
   const edge = pinEdge(column);
   return edge ? dt.pinEdgeClass(edge) : '';
+}
+
+/** A tooltip naming what the next click on a leading column's control does
+ * (upstream 0a430b9). Pointer only: the trigger drops the tooltip's focus
+ * and Escape handlers, so arrow keys or Escape's refocus landing on a box
+ * open nothing and Escape stays the table's (clearing the selection). */
+function leadingTip(
+  model: Model,
+  props: Props<unknown>,
+  key: string,
+  content: string,
+  shortcut: readonly string[],
+  disabled: boolean,
+  trigger: (attributes: readonly ChildAttribute[]) => Html,
+  h: HtmlBuilder<Message>,
+): Html {
+  return h.submodel({
+    slotId: `tip-${key}`,
+    model: tooltipModel(model, key),
+    view: Tooltip.view,
+    toParentMessage: (message) => Message.Tooltip({ generation: model.generation, key, message }),
+    viewInputs: {
+      content,
+      shortcut,
+      side: 'top',
+      hoverable: false,
+      disabled,
+      radius: props.radius,
+      renderTrigger: (attributes) =>
+        trigger(
+          attributes.filter(
+            (attribute) =>
+              !['OnFocus', 'OnKeyDownPreventDefault', 'Type'].includes(
+                (attribute.attribute as { _tag?: string })._tag ?? '',
+              ),
+          ),
+        ),
+    },
+  });
 }
 
 function cellAttributes<T>(
@@ -144,16 +207,31 @@ function header<T>(model: Model, props: Props<T>, table: Engine<T>, h: HtmlBuild
                       ),
                     ],
                     children: [
-                      Checkbox.view(
-                        {
-                          id: `${model.id}-select-all`,
-                          label: 'Select all rows',
-                          checked: table.getIsAllRowsSelected(),
-                          indeterminate: table.getIsSomeRowsSelected(),
-                          onToggle: (selected) => Message.AllSelected({ selected }),
-                          size: props.size,
-                          radius: props.radius,
-                        },
+                      leadingTip(
+                        model,
+                        props as Props<unknown>,
+                        'select-all',
+                        selectAllTip(table),
+                        [],
+                        false,
+                        (attributes) =>
+                          h.span(
+                            [...attributes, h.Class(dt.leadingTip)],
+                            [
+                              Checkbox.view(
+                                {
+                                  id: `${model.id}-select-all`,
+                                  label: 'Select all rows',
+                                  checked: table.getIsAllRowsSelected(),
+                                  indeterminate: table.getIsSomeRowsSelected(),
+                                  onToggle: (selected) => Message.AllSelected({ selected }),
+                                  size: props.size,
+                                  radius: props.radius,
+                                },
+                                h,
+                              ),
+                            ],
+                          ),
                         h,
                       ),
                     ],
@@ -384,17 +462,9 @@ function header<T>(model: Model, props: Props<T>, table: Engine<T>, h: HtmlBuild
                             h.Attribute('aria-orientation', 'vertical'),
                             h.Attribute('aria-valuenow', String(column.getSize())),
                             h.DataAttribute('resize-column', column.id),
+                            h.Attribute('aria-valuemin', String(MIN_COLUMN_WIDTH)),
                             h.OnDoubleClick(Message.ColumnReset({ columnId: column.id })),
-                            h.OnKeyDownPreventDefault((key) =>
-                              key === 'ArrowLeft' || key === 'ArrowRight'
-                                ? Option.some(
-                                    Message.ColumnResized({
-                                      columnId: column.id,
-                                      width: column.getSize() + (key === 'ArrowLeft' ? -16 : 16),
-                                    }),
-                                  )
-                                : Option.none(),
-                            ),
+                            // ← / → step the width in the shared runtime (behaviour.ts).
                           ],
                           [h.span([h.Class(dt.resizeLine)], [])],
                         )
@@ -438,17 +508,32 @@ function bodyCell<T>(
   ];
   if (column.id === 'select')
     contents = [
-      Checkbox.view(
-        {
-          id: `${model.id}-select-${encodeURIComponent(row.id)}`,
-          label: `Select row ${row.id}`,
-          checked: row.getIsSelected(),
-          indeterminate: !row.getIsSelected() && row.getIsSomeSelected(),
-          disabled: !row.getCanSelect(),
-          onToggle: (selected) => Message.RowSelected({ rowId: row.id, selected }),
-          size: props.size,
-          radius: props.radius,
-        },
+      leadingTip(
+        model,
+        props as Props<unknown>,
+        `select-${row.id}`,
+        rowSelectTip(row.getIsSelected()),
+        rowSelectKeys,
+        !row.getCanSelect(),
+        (attributes) =>
+          h.span(
+            [...attributes, h.Class(dt.leadingTip)],
+            [
+              Checkbox.view(
+                {
+                  id: `${model.id}-select-${encodeURIComponent(row.id)}`,
+                  label: `Select row ${row.id}`,
+                  checked: row.getIsSelected(),
+                  indeterminate: !row.getIsSelected() && row.getIsSomeSelected(),
+                  disabled: !row.getCanSelect(),
+                  onToggle: (selected) => Message.RowSelected({ rowId: row.id, selected }),
+                  size: props.size,
+                  radius: props.radius,
+                },
+                h,
+              ),
+            ],
+          ),
         h,
       ),
     ];
@@ -456,33 +541,51 @@ function bodyCell<T>(
     contents =
       props.reorderRows && row.depth === 0
         ? [
-            Button.view<Message>(
-              {
-                label: `Move row ${row.id}`,
-                className: `${dt.rowHandle} -my-(--table-cell-py) hidden h-[calc(1lh+2*var(--table-cell-py))] w-4 cursor-grab touch-none items-center justify-center text-foreground outline-none select-none [[data-row-reorder=true]_&]:flex [&>span:first-child]:hidden ${props.size === 'compact' ? '[&_svg]:size-3.5' : '[&_svg]:size-4'}`,
-                children: [icon('grip-vertical', props.icons, h)],
-                variant: 'ghost',
-                size: 'icon-compact',
-                radius: props.radius,
-                attributes: [
-                  h.DataAttribute('row-handle', ''),
-                  ...DragAndDrop.draggable(
-                    {
-                      model: model.rowDrag,
-                      itemId: `${model.id}-row-${encodeURIComponent(row.id)}`,
-                      containerId: model.rowDrag.id,
-                      index: dragIndex,
-                      toParentMessage: (message) =>
-                        Message.RowDrag({ generation: model.generation, message }),
-                    },
-                    h,
-                  ).filter(
-                    (attribute) =>
-                      attribute._tag !== 'Role' &&
-                      !(attribute._tag === 'DataAttribute' && attribute.key === 'sortable-id'),
-                  ),
-                ],
-              },
+            leadingTip(
+              model,
+              props as Props<unknown>,
+              `handle-${row.id}`,
+              rowMoveTip,
+              rowMoveKeys(),
+              false,
+              (attributes) =>
+                h.span(
+                  [...attributes, h.Class(dt.leadingTip)],
+                  [
+                    Button.view<Message>(
+                      {
+                        label: `Move row ${row.id}`,
+                        className: `${dt.rowHandle} -my-(--table-cell-py) hidden h-[calc(1lh+2*var(--table-cell-py))] w-4 cursor-grab touch-none items-center justify-center text-foreground outline-none select-none [[data-row-reorder=true]_&]:flex [&>span:first-child]:hidden ${props.size === 'compact' ? '[&_svg]:size-3.5' : '[&_svg]:size-4'}`,
+                        children: [icon('grip-vertical', props.icons, h)],
+                        variant: 'ghost',
+                        size: 'icon-compact',
+                        radius: props.radius,
+                        attributes: [
+                          h.DataAttribute('row-handle', ''),
+                          ...DragAndDrop.draggable(
+                            {
+                              model: model.rowDrag,
+                              itemId: `${model.id}-row-${encodeURIComponent(row.id)}`,
+                              containerId: model.rowDrag.id,
+                              index: dragIndex,
+                              toParentMessage: (message) =>
+                                Message.RowDrag({ generation: model.generation, message }),
+                            },
+                            h,
+                          ).filter(
+                            (attribute) =>
+                              attribute._tag !== 'Role' &&
+                              !(
+                                attribute._tag === 'DataAttribute' &&
+                                attribute.key === 'sortable-id'
+                              ),
+                          ),
+                        ],
+                      },
+                      h,
+                    ),
+                  ],
+                ),
               h,
             ),
           ]
@@ -699,6 +802,35 @@ function bodyCell<T>(
           h,
         ),
       ];
+    } else if (type === 'text') {
+      // One line: raised and grown past the cell while it's typed in
+      // (shared/data-table/cell-text.ts); at rest, the text cut short.
+      const text = valueText(value),
+        placeholder =
+          typeof editor === 'object' && editor.type === 'text' ? editor.placeholder : undefined;
+      contents = [
+        h.div(
+          [h.DataAttribute('slot', 'data-table-cell-text'), h.Class(CellText.box)],
+          [
+            h.textarea([
+              h.Id(`${model.id}-cell-${encodeURIComponent(key)}`),
+              h.DataAttribute('cell-text', ''),
+              h.Class(CellText.field(props.radius)),
+              h.Rows(1),
+              h.Value(text),
+              h.AriaLabel(`${column.columnDef.header ?? column.id} for row ${row.id}`),
+              ...(placeholder ? [h.Placeholder(placeholder)] : []),
+              h.OnInput(changed),
+              h.OnFocus(Message.EditStarted()),
+              ...(model.linkEditor === key ? [h.OnBlur(Message.LinkEditEnded())] : []),
+            ]),
+            h.span(
+              [h.Class(CellText.rest), h.DataAttribute('empty', String(!text)), h.AriaHidden(true)],
+              [text || placeholder || ''],
+            ),
+          ],
+        ),
+      ];
     } else
       contents = [
         Input.view(
@@ -727,6 +859,14 @@ function bodyCell<T>(
       attributes: [
         ...cellAttributes(model, column, h, props.size, rest),
         ...(tree.columnId === column.id ? [h.DataAttribute('tree', '')] : []),
+        ...(CellText.isCellText(
+          props.editable,
+          editor,
+          model.columnLines[column.id] ?? metaOf(column).lines ?? 1,
+          model.linkEditor === JSON.stringify([row.id, column.id]),
+        )
+          ? [h.DataAttribute('text-editor', '')]
+          : []),
         ...(column.id === 'select'
           ? [
               h.DataAttribute(
@@ -963,6 +1103,7 @@ export function table<T>(model: Model, props: Props<T>, h: HtmlBuilder<Message>)
           String(columns.some((column) => column.id === 'select')),
         ),
         h.DataAttribute('row-reorder', String(markers.reorder)),
+        h.DataAttribute('fast-selection', String(!!model.selectDrag?.moving)),
         h.DataAttribute('carried-check', String(markers.boxLeft >= 0 && props.rowHover !== false)),
       ],
       children: [header(model, props, instance, h), ...bodies],

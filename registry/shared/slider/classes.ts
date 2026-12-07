@@ -54,7 +54,7 @@ const tooltip =
   'absolute -translate-x-1/2 pointer-events-none z-20 text-base leading-6 whitespace-nowrap text-background opacity-0 translate-y-1 transition-[opacity,translate] duration-[60ms] motion-reduce:transition-none';
 export const hoverTooltip = cn(
   tooltip,
-  'top-[var(--slider-tooltip-y,-20px)] left-[var(--slider-tooltip-x,0px)] group-[:not([data-engine=compact])]/slider:-mt-2.5 group-data-[hover-tooltip=true]/slider:opacity-100 group-data-[hover-tooltip=true]/slider:translate-y-0',
+  'top-[var(--slider-tooltip-y,-20px)] left-[var(--slider-tooltip-x,0px)] group-[:not([data-engine=compact])]/slider:-mt-2.5 group-data-[hover-tooltip=true]/slider:opacity-100 group-data-[hover-tooltip=true]/slider:translate-y-0 group-data-[hover-glide=true]/slider:invisible',
 );
 export const thumbTooltip = cn(
   tooltip,
@@ -68,3 +68,5 @@ export const rangeSeparator = 'mx-1 text-muted-foreground';
 
 export const rangeValuesContent = 'whitespace-nowrap [&_[data-slot=slider-value-sizer]]:hidden';
 export const semanticTrack = 'absolute! inset-0 pointer-events-none';
+/** The empty host of the gliding step bubble (shared/slider/step-hover). */
+export const stepTooltipHost = 'contents';

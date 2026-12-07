@@ -1,3 +1,4 @@
+import { actionsButtonId } from '../../shared/data-table/actions-focus';
 import * as dt from '../../shared/data-table/classes';
 import * as dStyle from '../../shared/dropdown/classes';
 // The Effect UI DataTable's toolbar, pagination and selection bar, drawn as
@@ -379,7 +380,16 @@ export function SelectionBarPart<T>(
         ),
       props.selectionActions?.length
         ? Button(h, {
-            element: h.button.attr('aria-keyshortcuts', 'Meta+k Control+k'),
+            element: h.button
+              .attr('id', actionsButtonId(model.id))
+              .attr('aria-keyshortcuts', 'Meta+k Control+k')
+              // Pressed from the keyboard: the menu hands focus back here.
+              .on(
+                'keydown',
+                ({ key }) =>
+                  key === 'Enter' || key === ' ' ? M.KeyedSelectionActions() : undefined,
+                { preventDefault: true },
+              ),
             children: ['Actions', KeyCaps(h, { keys: ['⌘', 'K'], className: dt.actionShortcut })],
             className: props.size === 'compact' ? 'ml-1 pr-2' : 'ml-1 pr-3',
             onPress: M.ClickedSelectionActions(),

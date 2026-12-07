@@ -1,3 +1,4 @@
+import { actionsButtonId } from '../../shared/data-table/actions-focus';
 import * as dt from '../../shared/data-table/classes';
 import * as chipStyle from '../../shared/filter-chips/classes';
 import type { Table as Engine } from '@tanstack/table-core';
@@ -693,7 +694,7 @@ export function selectionBar<T>(
             key === 'Escape'
               ? Option.some(Message.SelectionCleared())
               : (modifiers.metaKey || modifiers.ctrlKey) && key.toLowerCase() === 'k'
-                ? Option.some(Message.ActionsOpened())
+                ? Option.some(Message.ActionsOpened({}))
                 : Option.none(),
           ),
         ],
@@ -737,10 +738,17 @@ export function selectionBar<T>(
                   ],
                   className: props.size === 'compact' ? 'ml-1 pr-2' : 'ml-1 pr-3',
                   attributes: [
+                    h.Id(actionsButtonId(model.id)),
                     h.Attribute('aria-keyshortcuts', 'Meta+k Control+k'),
                     h.DataAttribute('trailing', ''),
+                    // Pressed from the keyboard: the menu hands focus back here.
+                    h.OnKeyDownPreventDefault((key) =>
+                      key === 'Enter' || key === ' '
+                        ? Option.some(Message.ActionsOpened({ keyed: true }))
+                        : Option.none(),
+                    ),
                   ],
-                  onClick: Message.ActionsOpened(),
+                  onClick: Message.ActionsOpened({}),
                   variant: 'ghost',
                   size: props.size,
                   radius: props.radius,

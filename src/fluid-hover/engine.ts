@@ -43,6 +43,17 @@ export interface HoverEngine {
   readonly active: number | null;
   readonly items: readonly HTMLElement[];
 }
+// Rows in a list sit a hairline apart (2px). A pointer crossing that seam is
+// still between two items, not in empty space: the item it just left stays
+// lit, so the highlight glides on instead of fading out and back, and a click
+// there goes to it.
+const SEAM = 4;
+const distanceToRect = (r: DOMRect, point: { x: number; y: number }) =>
+  Math.hypot(
+    Math.max(r.left - point.x, 0, point.x - r.right),
+    Math.max(r.top - point.y, 0, point.y - r.bottom),
+  );
+
 /** A mounted DOM projection: geometry is cached on resize, pointer moves are
  * coalesced to one pick per frame, and same-size travel writes only transform. */
 export function mountHover(container: HTMLElement, options: HoverOptions): HoverEngine {
@@ -298,6 +309,23 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
     cancelAnimationFrame(measureFrame);
     measureFrame = requestAnimationFrame(refreshGeometry);
   };
+  // The lit item, when the point sits in the seam between it and another
+  // item: within SEAM of both, inside neither.
+  const seamHold = (point: { x: number; y: number }): number | null => {
+    if (active === null) return null;
+    const lit = items[active];
+    if (!lit || disabled(lit)) return null;
+    const d = distanceToRect(lit.getBoundingClientRect(), point);
+    // Callers only ask when the point hit neither item, so an edge (distance
+    // 0, as the pointer sits exactly on a row's bottom) is still the seam.
+    if (d > SEAM) return null;
+    for (const [i, item] of items.entries()) {
+      if (i === active || item.contains(lit) || lit.contains(item) || disabled(item)) continue;
+      const other = distanceToRect(item.getBoundingClientRect(), point);
+      if (other <= SEAM) return active;
+    }
+    return null;
+  };
   const pick = () => {
     moveFrame = 0;
     if (disposed || !latest) return;
@@ -321,19 +349,31 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
           return !item || disabled(item);
         },
       });
-    else if (point.target instanceof Node) {
+    else {
       let hit: HTMLElement | undefined;
-      items.forEach((item, i) => {
-        if (
-          !disabled(item) &&
-          item.contains(point.target instanceof Node ? point.target : null) &&
-          (!hit || hit.contains(item))
-        ) {
-          hit = item;
-          next = i;
-        }
-      });
+      if (point.target instanceof Node)
+        items.forEach((item, i) => {
+          if (
+            !disabled(item) &&
+            item.contains(point.target instanceof Node ? point.target : null) &&
+            (!hit || hit.contains(item))
+          ) {
+            hit = item;
+            next = i;
+          }
+        });
+      // In the seam between the lit item and its neighbour (or in a parent
+      // row around sub-rows a seam apart), the lit item holds. Only read
+      // layout where that can change the pick.
+      const held = active;
+      const heldItem = held === null ? undefined : items[held];
+      if (held !== null && held !== next && (!hit || (heldItem && hit.contains(heldItem))))
+        if (seamHold(point) === held) next = held;
     }
+    // Entered onto the item already lit (by the keyboard, or a list that
+    // lights its first row on open): the pointer takes that highlight over,
+    // so leaving the item glides it on instead of fading out and back in.
+    if (next !== null && next === active && layer) sessionPending = false;
     show(next, point);
   };
   const move = (x: number, y: number, target?: EventTarget | null) => {
@@ -384,6 +424,12 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
     if (options.focusHighlight === false) return;
     if (options.ownsTarget && !options.ownsTarget(e.target)) return;
     if (options.tabs && pointerInside) return;
+    // A list that focuses its hovered row hands focus back up to itself when
+    // the pointer leaves the row (Effect UI's kit does). The pointer still
+    // owns the highlight then: across a seam the row holds, and empty space
+    // puts it out on the next move.
+    if (pointerInside && e.relatedTarget instanceof Node && e.relatedTarget.contains(container))
+      return;
     if (!(e.relatedTarget instanceof Node) || !container.contains(e.relatedTarget)) leave();
   };
   const onKey = (e: KeyboardEvent) => {
@@ -410,12 +456,15 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
   let pressedOnItem = false;
   const onPress = (e: PointerEvent) => {
     const target = e.target instanceof Node ? e.target : null;
+    // A popup the list itself sits in (a select's own [popover]) is not
+    // another popup: a press in its gaps is still a gap press.
+    const popup =
+      target instanceof Element ? target.closest('[popover],[data-slot=popup-shield]') : null;
     pressedOnItem =
-      items.some((item) => item.contains(target)) ||
-      (target instanceof Element && !!target.closest('[popover],[data-slot=popup-shield]'));
+      items.some((item) => item.contains(target)) || (!!popup && !popup.contains(container));
   };
   const onClick = (e: MouseEvent) => {
-    if (!options.nearest || active === null || (!options.enabled?.() && options.enabled)) return;
+    if (active === null || (!options.enabled?.() && options.enabled)) return;
     if (!(e.target instanceof Element) || !container.contains(e.target)) return;
     if (items.some((item) => item.contains(e.target instanceof Node ? e.target : null))) return;
     if (e.target.closest('input,textarea,select,button,a,summary,[contenteditable],[role=button]'))
@@ -424,7 +473,13 @@ export function mountHover(container: HTMLElement, options: HoverOptions): Hover
     // started on a row (or a popup) and was released elsewhere, such as on
     // a menu's backdrop drawn over its trigger, is not a gap press.
     if (pressedOnItem) return;
-    const item = items[active];
+    // Without nearest nothing is lit between items, except across the seam
+    // between two rows, where the row just left holds. The highlight updates
+    // a frame late, so one still lit from further away must not take a click
+    // that landed in a wider gap.
+    const index = options.nearest ? active : seamHold({ x: e.clientX, y: e.clientY });
+    if (index === null) return;
+    const item = items[index];
     if (!item || disabled(item)) return;
     const control = item.matches('button,a,[role]')
       ? item

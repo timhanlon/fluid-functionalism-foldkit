@@ -43,10 +43,20 @@ export function mountFrozen(host: HTMLElement): () => void {
   const fadeHover = part(backRide, 'hover-band');
   for (const side of ['left', 'right']) part(fadeHover, 'fade-band', side);
   const front = part(host, 'pin-plane');
+  // First: the fills below draw over the carried box as they draw over a
+  // row's own, and the bottom fade covers it as it covers the row.
+  const markerBand = part(front, 'marker-band');
+  const markerRide = part(markerBand, 'ride');
+  const markerHover = part(markerRide, 'hover-band');
+  const markerHost = part(markerHover, 'marker-host');
   const fade = make(front, bottomFade);
   fade.dataset.slot = 'data-table-bottom-fade';
   make(fade, fadeGradient);
   make(fade, fadeHairline);
+  const bottomFills = part(front, 'bottom-fills');
+  const bottomRide = part(bottomFills, 'ride');
+  const bottomRuns = part(bottomRide, 'bottom-runs');
+  const bottomHover = part(bottomRide, 'bottom-hover');
   const mirrors = ['left', 'right'].map((side) => {
     const clip = part(front, 'pin-clip', side);
     const rider = part(clip, 'ride');
@@ -55,7 +65,13 @@ export function mountFrozen(host: HTMLElement): () => void {
   const hoverRide = part(front, 'ride');
   const pinHover = part(hoverRide, 'hover-band');
   for (const side of ['left', 'right']) part(pinHover, 'pin-hover', side);
-  const riders = [backRide, hoverRide, ...mirrors.map((node) => node.parentElement!)];
+  const riders = [
+    backRide,
+    hoverRide,
+    markerRide,
+    bottomRide,
+    ...mirrors.map((node) => node.parentElement!),
+  ];
   const properties = new Map<string, string>();
   const set = (key: string, value: string) => {
     if (!properties.has(key)) properties.set(key, frame.style.getPropertyValue(key));
@@ -181,8 +197,18 @@ export function mountFrozen(host: HTMLElement): () => void {
       mirror.style.transform = `translateX(${index === 0 ? 0 : pinRight - total}px)`;
     });
     const next = JSON.stringify(runs);
+    // Rebuilt only when the selected runs change (upstream bandsKey).
     if (next !== signature) {
       signature = next;
+      bottomRuns.replaceChildren(
+        ...runs.map((run) => {
+          const band = doc.createElement('div');
+          band.className = frozenParts['bottom-run'];
+          band.style.top = `${run.top}px`;
+          band.style.height = `${run.bottom - run.top}px`;
+          return band;
+        }),
+      );
       bands.replaceChildren(
         ...runs.flatMap((run) =>
           ['left', 'right'].map((side) => {
@@ -199,7 +225,79 @@ export function mountFrozen(host: HTMLElement): () => void {
       );
     }
     paintScroll(scrollState);
+    carry();
   };
+  // The box and grip the highlight carries, copied from Table's marker
+  // carrier while a frozen leading column covers the carrier's own.
+  const carrier = viewport.querySelector<HTMLElement>(':scope > [data-slot=table-marker-carrier]');
+  const store = viewport.querySelector<HTMLElement>(':scope > [data-slot=table-markers]');
+  let carried = '';
+  const carry = () => {
+    const pinned = (column: string) =>
+      !!table.querySelector(`thead th[data-column="${column}"][data-pinned="left"]`);
+    const has = (slot: string) =>
+      !!store?.querySelector(`[data-slot=${slot}]`) ||
+      !!carrier?.querySelector(`[data-slot=${slot}]`);
+    const box = pinned('select') && has('data-table-marker-check');
+    const grip = pinned('drag') && has('data-table-marker-grip');
+    frame.toggleAttribute('data-carry-box', box);
+    frame.toggleAttribute('data-carry-grip', grip);
+    const source = box || grip ? carrier?.firstElementChild : null;
+    const html = source ? `${box}${grip}${source.outerHTML}` : '';
+    if (html === carried) return ownMarkers();
+    carried = html;
+    if (!source) {
+      markerHost.replaceChildren();
+      return;
+    }
+    const copy = source.cloneNode(true) as HTMLElement;
+    copy.removeAttribute('id');
+    copy.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+    if (!box) copy.querySelector('[data-slot=data-table-marker-check]')?.remove();
+    if (!grip) copy.querySelector('[data-slot=data-table-marker-grip]')?.remove();
+    markerHost.replaceChildren(copy);
+    ownMarkers();
+  };
+  // Each carried marker steps aside where the row shows its own: the
+  // pointer on its box (or on the row, which shows its grip), or keyboard
+  // focus in the row. Read from the DOM on pointer and focus events. All of
+  // it hides while a field in the body is being typed in.
+  const ownMarkers = () => {
+    const index = markerHost.querySelector<HTMLElement>('[data-table-hover-marker]')?.dataset
+      .tableHoverMarker;
+    const row =
+      index === undefined
+        ? null
+        : table.querySelector<HTMLElement>(`tbody tr[data-fluid-hover-index="${index}"]`);
+    const focused =
+      !!row && (row.matches(':focus-visible') || !!row.querySelector(':focus-visible'));
+    const ownBox =
+      focused || !!row?.querySelector('td[data-column=select] [data-slot=checkbox-item]:hover');
+    const ownGrip = focused || !!row?.matches(':hover');
+    const check = markerHost.querySelector<HTMLElement>('[data-slot=data-table-marker-check]');
+    const handle = markerHost.querySelector<HTMLElement>('[data-slot=data-table-marker-grip]');
+    if (check) check.style.opacity = ownBox ? '0' : '';
+    if (handle) handle.style.opacity = ownGrip ? '0' : '';
+    const active = viewport.ownerDocument.activeElement;
+    const typing =
+      active instanceof HTMLElement &&
+      table.contains(active) &&
+      !!active.closest('tbody') &&
+      active.matches('input,textarea,[contenteditable="true"]');
+    markerBand.style.visibility = typing ? 'hidden' : '';
+  };
+  const carrierObserver = new MutationObserver(() => carry());
+  if (carrier)
+    carrierObserver.observe(carrier, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-shown', 'data-table-hover-marker'],
+    });
+  const pointerEvents = ['pointerover', 'pointerout', 'focusin', 'focusout'] as const;
+  // On focusout the focus has already left (and lands with focusin).
+  const refreshOwn = () => queueMicrotask(ownMarkers);
+  for (const type of pointerEvents) viewport.addEventListener(type, refreshOwn);
   const observer = new MutationObserver((records) => {
     if (
       records.some(
@@ -235,7 +333,7 @@ export function mountFrozen(host: HTMLElement): () => void {
       layout();
     },
     frame: (box: HighlightFrame) => {
-      for (const band of [fadeHover, pinHover])
+      for (const band of [fadeHover, pinHover, bottomHover, markerHover])
         Object.assign(band.style, {
           transform: `translateY(${box.y}px)`,
           height: `${box.height}px`,
@@ -250,6 +348,8 @@ export function mountFrozen(host: HTMLElement): () => void {
     disposed = true;
     projections.delete(viewport);
     observer.disconnect();
+    carrierObserver.disconnect();
+    for (const type of pointerEvents) viewport.removeEventListener(type, refreshOwn);
     resize.disconnect();
     viewport.removeEventListener('scroll', scroll);
     back.remove();
@@ -263,6 +363,8 @@ export function mountFrozen(host: HTMLElement): () => void {
       'data-more-below',
       'data-frozen-left',
       'data-frozen-right',
+      'data-carry-box',
+      'data-carry-grip',
     ])
       frame.removeAttribute(name);
   };

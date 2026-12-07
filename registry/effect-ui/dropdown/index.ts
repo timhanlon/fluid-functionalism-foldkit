@@ -639,6 +639,7 @@ function layout<Msg>(
                         .class(dStyle.search)
                         .onMount(SearchSpace({}))
                         .children(
+                          h.span.attr('aria-hidden', 'true').class(dStyle.searchHover),
                           options.searchIcon ?? Icon<Msg>('search', options.icons),
                           menu.input(
                             h.input
@@ -666,7 +667,10 @@ function layout<Msg>(
                           )
                         : null,
                       menu
-                        .group({ element: h.div.key(`group-${group}`), group })
+                        .group({
+                          element: h.div.key(`group-${group}`).class(popupStyle.group),
+                          group,
+                        })
                         .children(
                           label
                             ? menu
