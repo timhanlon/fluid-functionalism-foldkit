@@ -8365,6 +8365,84 @@
       ]
     }
   ],
+  "table-of-contents": [
+    {
+      "name": "TableOfContentsItem",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string",
+          "description": "The id of the destination heading, without the hash."
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "level",
+          "optional": true,
+          "type": "1 | 2 | 3",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "Props",
+      "fields": [
+        {
+          "name": "items",
+          "optional": false,
+          "type": "readonly TableOfContentsItem[]",
+          "description": "Headings in document order."
+        },
+        {
+          "name": "side",
+          "optional": true,
+          "type": "'left' | 'right'",
+          "description": "Margin where the rail sits. Defaults to left."
+        },
+        {
+          "name": "activeId",
+          "optional": true,
+          "type": "string | null",
+          "description": "Omit for scroll tracking. Pass null to mark no section."
+        },
+        {
+          "name": "onActiveChange",
+          "optional": true,
+          "type": "(id: string | null) => Message",
+          "description": ""
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "'default' | 'compact'",
+          "description": ""
+        },
+        {
+          "name": "radius",
+          "optional": true,
+          "type": "Radius",
+          "description": ""
+        },
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "optional": true,
+          "type": "string",
+          "description": ""
+        }
+      ]
+    }
+  ],
   "fluid-hover": [
     {
       "name": "HoverOptions",

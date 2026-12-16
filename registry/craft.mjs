@@ -27,6 +27,8 @@ export const craft = {
   calendar:
     'Selection, booking/disabled restrictions and the displayed month are different concerns. The range band previews an end before committing. Preserve keyboard navigation and month-transition geometry; applications provide their own today and restrictions.',
   card: 'Compose layout and selection in the parent. One group owns the hover geometry; avoid a background per item that fights the group highlight. Keep overlay actions independently accessible.',
+  'table-of-contents':
+    'Place the rail in a stationary margin beside the scrolling content. Give each heading a unique id and set scroll-margin-top to clear any sticky header. Keep the same native links mounted as the rail opens and closes.',
   'carousel-dots':
     'The parent owns the slide value. Autoplay progress is feedback for that value; removing/reordering slides must not leave the selection outside the available range. Keep pause and reduced-motion behavior explicit.',
   'chat-message':

@@ -24,6 +24,7 @@ Install editable native Foldkit source with the standard shadcn CLI. Tailwind CS
 - [InputGroup](https://fff.timhanlon.com/docs/input-group.md): A group of labelled input fields with shared hover, sizing and corners. [Craft](craft.md#input-group).
 - [Card](https://fff.timhanlon.com/docs/card.md): Selectable and dismissible cards with compound content and grouped hover. [Craft](craft.md#card).
 - [Banner](https://fff.timhanlon.com/docs/banner.md): Animated status banners with dismissal and retained exits. [Craft](craft.md#banner).
+- [TableOfContents](https://fff.timhanlon.com/docs/table-of-contents.md): A rail of heading links that expands on hover or focus and tracks the current section. [Craft](craft.md#table-of-contents).
 - [CarouselDots](https://fff.timhanlon.com/docs/carousel-dots.md): Controlled slide indicators with optional autoplay and progress. [Craft](craft.md#carousel-dots).
 - [ThinkingIndicator](https://fff.timhanlon.com/docs/thinking-indicator.md): An accessible thinking status with scoped cycling visuals. [Craft](craft.md#thinking-indicator).
 - [ThinkingSteps](https://fff.timhanlon.com/docs/thinking-steps.md): Controlled reasoning disclosure with progressive step content. [Craft](craft.md#thinking-steps).

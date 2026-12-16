@@ -134,6 +134,12 @@ Dismissal requests and the completed retained exit are separate events. Keep the
 
 [Complete Banner guide](https://fff.timhanlon.com/docs/banner.md)
 
+## table-of-contents
+
+Place the rail in a stationary margin beside the scrolling content. Give each heading a unique id and set scroll-margin-top to clear any sticky header. Keep the same native links mounted as the rail opens and closes.
+
+[Complete TableOfContents guide](https://fff.timhanlon.com/docs/table-of-contents.md)
+
 ## carousel-dots
 
 The parent owns the slide value. Autoplay progress is feedback for that value; removing/reordering slides must not leave the selection outside the available range. Keep pause and reduced-motion behavior explicit.

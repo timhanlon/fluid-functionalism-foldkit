@@ -6,6 +6,7 @@
 @import '../registry/shared/typography/registry.css';
 @import '../registry/shared/button/registry.css';
 @import '../registry/shared/scroll-area/registry.css';
+@import '../registry/shared/table-of-contents/registry.css';
 @import '../registry/shared/thinking-indicator/registry.css';
 @source "./";
 @source "../registry/foldkit";

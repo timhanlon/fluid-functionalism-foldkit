@@ -1,0 +1,155 @@
+@layer components {
+  :where([data-slot='table-of-contents']) {
+    --pitch: 10px;
+    --row: 28px;
+    --inset: 8px;
+    --indent: 12px;
+    --curve: 12px;
+    --pivot: calc(4px + var(--inset));
+    --zoom: 0.333333;
+    --shown: 0;
+    flex-shrink: 0;
+    width: 16px;
+    height: calc(var(--toc-count) * var(--pitch));
+    font-size: var(--fs-body, 13px);
+  }
+  [data-slot='table-of-contents'][data-size='compact'] {
+    --pitch: 8px;
+    --row: 24px;
+    --inset: 6px;
+    --indent: 10px;
+    --zoom: 0.307692;
+    font-size: var(--fs-caption, 12px);
+  }
+  [data-slot='table-of-contents'][data-side='right'] {
+    --pivot: calc(100% - 4px - var(--inset));
+  }
+  [data-slot='table-of-contents'][data-radius='sharp'] {
+    --curve: 1px;
+  }
+  [data-slot='table-of-contents'][data-radius='pill'] {
+    --curve: 20px;
+  }
+  [data-slot='table-of-contents']::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+  [data-slot='table-of-contents-panel'] {
+    position: absolute;
+    top: 0;
+    left: calc(-4px - var(--inset));
+    width: max-content;
+    min-width: 8rem;
+    max-width: min(17.5rem, 100vw - 2rem);
+    pointer-events: none;
+    transform-origin: var(--pivot) 0;
+    transform: translateY(var(--offset, 0px)) scale(var(--zoom));
+  }
+  [data-side='right'] > [data-slot='table-of-contents-panel'] {
+    left: auto;
+    right: calc(-4px - var(--inset));
+  }
+  [data-open] > [data-slot='table-of-contents-panel'] {
+    pointer-events: auto;
+    z-index: var(--z-popover, 60);
+  }
+  [data-slot='table-of-contents-surface'] {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--curve);
+    opacity: var(--shown);
+    pointer-events: none;
+  }
+  [data-slot='table-of-contents-list'] {
+    position: relative;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+  [data-slot='table-of-contents-list'] > ul {
+    margin: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+    position: relative;
+    z-index: 1;
+  }
+  [data-slot='table-of-contents-link'] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: var(--row);
+    padding: 0 var(--inset);
+    outline: none;
+    white-space: nowrap;
+    color: var(--muted-foreground);
+    text-decoration: none;
+    transition: color 80ms;
+  }
+  [data-slot='table-of-contents-link']:is(
+    [aria-current],
+    [data-fluid-hover-active],
+    :focus-visible
+  ) {
+    color: var(--foreground);
+  }
+  [data-slot='table-of-contents-bar'] {
+    position: absolute;
+    left: var(--inset);
+    height: 2px;
+    width: 16px;
+    border-radius: 999px;
+    background: var(--foreground);
+    transform-origin: left center;
+    transform: scale(calc(1 / var(--zoom)));
+    opacity: var(--tone, 0.25);
+  }
+  [data-slot='table-of-contents'][data-side='right'] [data-slot='table-of-contents-bar'] {
+    left: auto;
+    right: var(--inset);
+    transform-origin: right center;
+  }
+  [data-level='2'] > [data-slot='table-of-contents-bar'] {
+    width: 12px;
+  }
+  [data-level='3'] > [data-slot='table-of-contents-bar'] {
+    width: 6px;
+  }
+  [aria-current] > [data-slot='table-of-contents-bar'] {
+    --tone: 1;
+  }
+  :focus-visible > [data-slot='table-of-contents-bar'] {
+    background: var(--focus-ring, #6b97ff);
+  }
+  [data-slot='table-of-contents-label'] {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    opacity: var(--shown);
+    text-align: left;
+  }
+  [data-level='2'] > [data-slot='table-of-contents-label'] {
+    padding-left: var(--indent);
+  }
+  [data-level='3'] > [data-slot='table-of-contents-label'] {
+    padding-left: calc(2 * var(--indent));
+  }
+  [data-slot='table-of-contents-label'] > span {
+    grid-area: 1/1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variation-settings:
+      'wght' 550,
+      'opsz' 18;
+  }
+  [data-slot='table-of-contents-label'] > [aria-hidden] {
+    visibility: hidden;
+  }
+  [data-slot='table-of-contents-link']:not([aria-current]) [data-slot='table-of-contents-text'] {
+    font-variation-settings:
+      'wght' 400,
+      'opsz' 14;
+  }
+}

@@ -111,6 +111,8 @@ export function registryGuides() {
     card: 'Card is a controlled view helper: the parent owns selection, dismissal and visibility. Use stable keys and accessible labels for action overlays. Card.group owns scoped hover geometry; preserve its Mount cleanup. Consumer images or logos are supplied by the application, not fetched by the registry. No child Model, Commands or subscriptions are required.',
     banner:
       'Store Banner.Model in the parent, wrap its Messages and map all returned Commands. Dismissed announces the request; Hidden is emitted after the retained exit completes. Keep rendering the child during exits. The scoped Mount settles the animation and moves focus out of dismissing content. This example uses the default uncontrolled Banner.update behavior; controlled applications must own visibility and issue Showed/Hid themselves. No additional lifted subscriptions are exported.',
+    'table-of-contents':
+      'Supply items in page order. Omit activeId to follow scrolling, or supply activeId and handle onActiveChange in your parent update. For editable content, subscribe with observeHeadings in a scoped mount and call the returned cleanup on release. It reads h2 and h3 by default.',
     'carousel-dots':
       'The parent owns the numeric slide index and handles onValueChange for manual and autoplay sources. Keep the index in range for count. Autoplay is a scoped Mount clock: duration is milliseconds, paused preserves its progress, and unmount releases its frames, observer and hover engine. An explicit progress value overrides the internal clock. Reduced-motion disables automatic advancement. No child Model, Commands or lifted subscriptions are required.',
     'thinking-indicator':

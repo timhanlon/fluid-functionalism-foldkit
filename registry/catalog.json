@@ -124,6 +124,12 @@
       "description": "Animated status banners with dismissal and retained exits."
     },
     {
+      "name": "table-of-contents",
+      "title": "TableOfContents",
+      "description": "A rail of heading links that expands on hover or focus and tracks the current section.",
+      "exampleDependencies": ["scroll-area"]
+    },
+    {
       "name": "carousel-dots",
       "title": "CarouselDots",
       "description": "Controlled slide indicators with optional autoplay and progress."
