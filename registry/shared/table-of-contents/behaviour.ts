@@ -12,6 +12,14 @@ function landingOf(heading: Element) {
   return margin > 0 ? margin : 24;
 }
 
+function landingTop(heading: HTMLElement, pane: HTMLElement | null) {
+  const y = heading.getBoundingClientRect().top;
+  const position = pane
+    ? pane.scrollTop + (y - pane.getBoundingClientRect().top) / (drawnScale(pane) || 1)
+    : scrollY + y;
+  return position - landingOf(heading);
+}
+
 /** Hands focus to a heading, as the browser's own fragment navigation does,
  *  so the next Tab goes on from the section. A heading that takes no focus
  *  gets tabindex -1 for as long as it holds it. In text being edited the
@@ -97,8 +105,8 @@ export function mountTableOfContents(nav: HTMLElement, change?: (id: string | nu
     hidden = 0,
     offset = 0;
   let inside = false,
-    hold = false,
-    locked = false;
+    hold = false;
+  let landing: { heading: HTMLElement; pane: HTMLElement | null; top: number } | undefined;
   let pointerY = 0,
     delay = 0,
     settle = 0,
@@ -192,7 +200,7 @@ export function mountTableOfContents(nav: HTMLElement, change?: (id: string | nu
   }
   function spy() {
     frame = 0;
-    if (locked || nav.dataset.track !== 'true') return;
+    if (landing || nav.dataset.track !== 'true') return;
     const top = root?.getBoundingClientRect().top ?? 0;
     const scale = root ? drawnScale(root) : 1;
     let current = ids[0] ?? null;
@@ -210,22 +218,33 @@ export function mountTableOfContents(nav: HTMLElement, change?: (id: string | nu
       current = ids.at(-1) ?? current;
     select(current);
   }
-  const release = () => {
+  const cancelLanding = () => {
     clearTimeout(settle);
-    locked = false;
+    landing = undefined;
+  };
+  const finishLanding = () => {
+    if (!landing) return;
+    const { heading, pane, top } = landing;
+    cancelLanding();
+    // Lazy content can grow above the link while the browser scrolls. Only
+    // correct a completed jump, never pull a reader back after an interruption.
+    if (!heading.isConnected || Math.abs((pane?.scrollTop ?? scrollY) - top) > 1) return;
+    const current = landingTop(heading, pane);
+    if (Math.abs(current - top) > 1)
+      (pane ?? window).scrollTo({ top: current, behavior: 'instant' });
   };
   function onScroll(e: Event) {
     if (e.target !== (root ?? document)) return;
-    if (locked) {
+    if (landing) {
       clearTimeout(settle);
-      settle = window.setTimeout(release, 'onscrollend' in window ? 1000 : 150);
+      settle = window.setTimeout(finishLanding, 'onscrollend' in window ? 1000 : 150);
     } else if (!frame) frame = requestAnimationFrame(spy);
   }
   document.addEventListener('scroll', onScroll, { capture: true, passive: true, signal });
   document.addEventListener(
     'scrollend',
     (e) => {
-      if (e.target === (root ?? document)) release();
+      if (e.target === (root ?? document)) finishLanding();
     },
     { capture: true, signal },
   );
@@ -441,22 +460,12 @@ export function mountTableOfContents(nav: HTMLElement, change?: (id: string | nu
       event.preventDefault();
       const pane = scrollerOf(heading);
       const behavior = reduced.matches ? 'instant' : 'smooth';
-      release();
-      locked = true;
-      settle = window.setTimeout(release, 150);
-      const y = heading.getBoundingClientRect().top;
-      if (pane)
-        pane.scrollTo({
-          top:
-            pane.scrollTop +
-            (y - pane.getBoundingClientRect().top) / (drawnScale(pane) || 1) -
-            landingOf(heading),
-          behavior,
-        });
-      else {
-        window.scrollTo({ top: scrollY + y - landingOf(heading), behavior });
-        history.replaceState(history.state, '', '#' + id);
-      }
+      cancelLanding();
+      const top = landingTop(heading, pane);
+      landing = { heading, pane, top };
+      settle = window.setTimeout(finishLanding, 150);
+      (pane ?? window).scrollTo({ top, behavior });
+      if (!pane) history.replaceState(history.state, '', '#' + id);
       select(id);
       hold = true;
       close();
@@ -519,7 +528,7 @@ export function mountTableOfContents(nav: HTMLElement, change?: (id: string | nu
     resize.disconnect();
     hover.dispose();
     clearTimeout(delay);
-    release();
+    cancelLanding();
     cancelAnimationFrame(frame);
     cancelAnimationFrame(trailFrame);
     zoom?.stop();
